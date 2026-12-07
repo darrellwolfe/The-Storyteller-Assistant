@@ -19,6 +19,16 @@ python -m venv .venv
 python -m pip install -e ".[test]"
 ```
 
+Voice Capture can record and save audio without additional packages. To enable
+offline transcription, install the optional dependency:
+
+```powershell
+python -m pip install -e ".[voice]"
+```
+
+The app does not download speech models. Obtain and unpack a Vosk model
+separately, then choose its folder in the **Voice Capture** tab.
+
 ## Start the application
 
 ```powershell
@@ -64,6 +74,13 @@ and tests do not rebuild the EXE.
    project file.
 3. Choose **New Item**, select **scene**, and enter a title.
 4. Use **Open Project** later to return to the same folder.
+5. Choose **Close Project** to close the current folder and clear the workspace
+   without exiting the application. Pending editor changes and review notes are
+   saved before the project closes.
+6. Use **Recent Projects** above the project tree to reopen one of the ten most
+   recent project folders. The app remembers project paths in your local
+   settings, skips folders that are no longer available, and does not store
+   story content in this list.
 
 Your writing is stored in Markdown under folders such as `Scenes`,
 `Characters`, `Locations`, `Plotlines`, `Research`, `Assets`, and `Inbox`.
@@ -117,6 +134,12 @@ are retained across reindexing and travel with the project folder.
   scene without editing it, and see its current timeline warnings. Write
   separate review notes; they autosave to Markdown sidecars under
   `.storyteller\review-notes` and never alter the scene document.
+- Use **Voice Capture** to record a microphone note, transcribe it locally
+  with your selected Vosk model, and review or edit the transcript before
+  saving. The app keeps the WAV under `Assets\Voice Notes` and creates a linked
+  Markdown note in `Inbox`. You can save the recording without transcription.
+  Recordings are never uploaded; pending recordings prompt you to save, discard,
+  or cancel before project switching or app closure.
 - Drag a Markdown file onto a folder to move it. Drag it above or below another
   Markdown file in the same folder to change its order. Manual order is saved
   in the Markdown frontmatter as `sort_order`.
@@ -174,6 +197,7 @@ python -m pytest
 Application logs are stored in `%USERPROFILE%\.storyteller\logs` and rotate
 automatically. Settings such as the Ollama model are stored in
 `%USERPROFILE%\.storyteller\settings.json`.
+The selected local Vosk model folder is also stored in these user settings.
 
 ## AI policy
 

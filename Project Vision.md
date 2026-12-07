@@ -183,6 +183,10 @@ New content lands in Inbox until classified as:
 - Plotline
 - Research
 
+Voice notes may also be captured into Inbox with an optional, fully local
+transcription workflow. The original recording remains an ordinary project
+asset linked from the Markdown note.
+
 ## AI System
 
 AI is optional and provider-based.

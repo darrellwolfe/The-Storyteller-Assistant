@@ -4,6 +4,10 @@ As a writer, I want metadata fields exposed through dropdowns, so that I never n
 
 As a power user, I want access to the underlying markdown files, so that I retain ownership of my content.
 
+As a writer, I want to close the current project without exiting the application, so that I can clear the workspace or move on to another project.
+
+As a writer, I want to reopen one of my recent projects quickly, so that I can return to ongoing work without browsing for its folder each time.
+
 AI: As a geek minded yet purist creative, I want to use AI when I see fit for editing, pointing out story holes and flaws, and as an assistant. Under no circumstances should AI ever write my story for me, not even a senetence. AI can act as an editor speaking to the craft elements, but never write for me. 
 
 ## Phase 3 AI behavior boundary
@@ -21,3 +25,13 @@ Review Mode presents scenes in story-day order, shows their current timeline
 warnings, and keeps scene prose read-only. User-authored review notes are stored
 as separate Markdown files under the project's `.storyteller/review-notes`
 directory and never modify scene prose or metadata.
+
+## Phase 4 Voice Capture
+
+Voice Capture lets a user explicitly record a voice note, transcribe it with a
+locally selected Vosk model, review and edit the transcript, and save it as an
+Inbox Markdown note linked to its WAV recording under `Assets/Voice Notes`.
+Audio stays on the user's device; the app does not download speech models or
+send recordings to a remote service. Recording and audio-note saving do not
+require the optional Vosk dependency. Pending recordings must be saved,
+discarded, or canceled before closing or switching projects.

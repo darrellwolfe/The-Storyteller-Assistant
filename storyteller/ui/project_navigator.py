@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
 from storyteller.models.project import StoryEntity
@@ -31,6 +31,7 @@ class ProjectNavigator(QTreeWidget):
         visible_paths: set[Path] | None = None,
     ) -> None:
         selected_path = self._path_for_item(self.currentItem())
+        signal_blocker = QSignalBlocker(self)
         self.project_root = project_root.resolve()
         self.clear()
         self.setHeaderLabel(self.project_root.name)
@@ -63,6 +64,7 @@ class ProjectNavigator(QTreeWidget):
             selected = self._find_item(selected_path)
             if selected is not None:
                 self.setCurrentItem(selected)
+        del signal_blocker
 
     def selected_folder(self) -> Path | None:
         if self.project_root is None:

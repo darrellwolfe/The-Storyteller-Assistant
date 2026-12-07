@@ -63,6 +63,15 @@ storyteller/
 - Persist review notes as separate Markdown files under `.storyteller/review-notes`
 - Keep review notes outside the disposable SQLite cache and scene documents
 
+### VoiceCapture
+- Capture microphone audio through Qt Multimedia as mono 16-bit PCM WAV
+- Keep recordings temporary until the user saves or discards them
+- Transcribe locally through an optional, lazily imported Vosk dependency and a
+  user-selected model folder; never download models or send audio remotely
+- Save audio under the project's configured Assets folder in `Voice Notes` and
+  create a user-reviewed Inbox Markdown note with an audio link
+- Protect pending recordings during project switching and application close
+
 ### FileWatcher
 - Detect create/modify/delete
 - Trigger reindexing
@@ -71,7 +80,8 @@ storyteller/
 
 ### Logging and Settings
 - Write rotating application logs under the user's `.storyteller/logs` directory
-- Preserve provider/model preferences in the user's `.storyteller/settings.json`
+- Preserve provider/model preferences and up to ten recent project paths in the
+  user's `.storyteller/settings.json`
 - Surface recoverable filesystem, project, and provider errors in the UI
 
 ## Storage
@@ -90,6 +100,8 @@ storyteller/
 
 ## UI
 - Theme selector with Light, Dark, and Sepia presets persisted in application settings
+- Project creation, opening, and closing without exiting the application
+- Recent-project selector for reopening known project folders
 - Folder navigator with manual Markdown file ordering
 - Editor
 - Type-aware editor with entity-specific fields and relationship selectors
@@ -97,6 +109,7 @@ storyteller/
 - Relationship Explorer
 - Context Builder
 - Review Mode
+- Voice Capture
 
 The initial timeline view is read-only. Scene ordering is derived from each
 scene's `story_day` frontmatter value, and warnings are recalculated from

@@ -51,7 +51,8 @@
 
 ## Phase 4
 - Mobile companion app
-- Voice capture
+- [x] Voice capture with local transcription, editable transcript review, and
+  linked audio stored in the project
 - [x] Review Mode with story-day scene navigation and current continuity warnings
 - [x] Read-only scene text and separate autosaved Markdown review notes
 

@@ -2,9 +2,19 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+import tempfile
 from threading import Thread
+import wave
+from datetime import datetime
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QIODevice, Qt, QTimer, Signal
+from PySide6.QtMultimedia import (
+    QAudio,
+    QAudioDevice,
+    QAudioFormat,
+    QAudioSource,
+    QMediaDevices,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -29,6 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from storyteller.engine.story_engine import StoryEngine
+from storyteller.engine.voice_capture import save_voice_capture
 from storyteller.ai.context import build_project_context
 from storyteller.ai.models import (
     AIProviderError,
@@ -44,7 +55,11 @@ from storyteller.ui.themes import THEMES, apply_theme
 from storyteller.ui.analysis_worker import AnalysisWorker
 from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
+from storyteller.ui.voice_transcription_worker import VoiceTranscriptionWorker
 from storyteller.watcher.file_watcher import ProjectFileWatcher
+
+
+MAX_RECENT_PROJECTS = 10
 
 
 class ExternalChangeSignal(QObject):
@@ -77,10 +92,19 @@ class MainWindow(QMainWindow):
         self.review_notes_signature: bytes | None = None
         self.review_notes_dirty = False
         self.loading_review_notes = False
+        self.voice_audio_path: Path | None = None
+        self.voice_temporary_directory: tempfile.TemporaryDirectory | None = None
+        self.voice_wave_writer: wave.Wave_write | None = None
+        self.voice_audio_source: QAudioSource | None = None
+        self.voice_input_device: QIODevice | None = None
+        self.voice_is_recording = False
+        self.voice_transcription_worker: VoiceTranscriptionWorker | None = None
+        self.voice_transcription_thread: Thread | None = None
         self.change_signal = ExternalChangeSignal()
         self.change_signal.changed.connect(self.refresh_project)
 
         self._build_ui()
+        self.refresh_recent_projects()
         self.autosave_timer = QTimer(self)
         self.autosave_timer.setSingleShot(True)
         self.autosave_timer.setInterval(900)
@@ -89,9 +113,15 @@ class MainWindow(QMainWindow):
         self.review_autosave_timer.setSingleShot(True)
         self.review_autosave_timer.setInterval(900)
         self.review_autosave_timer.timeout.connect(self.autosave_review_notes)
+        self.voice_capture_timer = QTimer(self)
+        self.voice_capture_timer.setInterval(100)
+        self.voice_capture_timer.timeout.connect(self._write_voice_input)
         self._connect_autosave_signals()
         saved_model = str(self.app_settings.get("ollama_model", "llama3.2")).strip()
         self.analysis_model_input.setText(saved_model or "llama3.2")
+        saved_voice_model = str(self.app_settings.get("vosk_model_path", "")).strip()
+        self.voice_model_path_input.setText(saved_voice_model)
+        self.update_voice_capture_controls()
         saved_theme = str(self.app_settings.get("theme", "Light")).strip()
         if saved_theme not in THEMES:
             saved_theme = "Light"
@@ -112,10 +142,17 @@ class MainWindow(QMainWindow):
         self.theme_input.currentTextChanged.connect(self.change_theme)
         create_button = QPushButton("Create Project")
         open_button = QPushButton("Open Project")
+        self.recent_projects_input = QComboBox()
+        self.recent_projects_input.setToolTip("Open a recently used project")
+        self.recent_projects_input.setMaximumWidth(260)
+        self.recent_projects_input.activated.connect(self.open_recent_project)
+        self.close_project_button = QPushButton("Close Project")
+        self.close_project_button.setEnabled(False)
         new_entity_button = QPushButton("New Item")
         new_folder_button = QPushButton("New Folder")
         create_button.clicked.connect(self.create_project)
         open_button.clicked.connect(self.open_project)
+        self.close_project_button.clicked.connect(self.close_project)
         new_entity_button.clicked.connect(self.create_entity_dialog)
         new_folder_button.clicked.connect(self.create_folder)
         toolbar.addWidget(self.project_label)
@@ -125,6 +162,7 @@ class MainWindow(QMainWindow):
         toolbar.addWidget(self.theme_input)
         toolbar.addWidget(create_button)
         toolbar.addWidget(open_button)
+        toolbar.addWidget(self.close_project_button)
         toolbar.addWidget(new_folder_button)
         toolbar.addWidget(new_entity_button)
         root_layout.addLayout(toolbar)
@@ -134,6 +172,7 @@ class MainWindow(QMainWindow):
         left = QWidget()
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.addWidget(self.recent_projects_input)
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search title, body, or metadata")
         self.search_input.textChanged.connect(self.search)
@@ -246,11 +285,14 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.ai_analysis_tab, "AI Analysis")
         self.review_mode_tab = self._build_review_mode()
         self.editor_tabs.addTab(self.review_mode_tab, "Review Mode")
+        self.voice_capture_tab = self._build_voice_capture()
+        self.editor_tabs.addTab(self.voice_capture_tab, "Voice Capture")
         self.editor_tabs.setTabEnabled(1, False)
         self.editor_tabs.setTabEnabled(2, False)
         self.editor_tabs.setTabEnabled(3, False)
         self.editor_tabs.setTabEnabled(4, False)
         self.editor_tabs.setTabEnabled(5, False)
+        self.editor_tabs.setTabEnabled(6, False)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -480,6 +522,420 @@ class MainWindow(QMainWindow):
         layout.addWidget(content)
         return review
 
+    def _build_voice_capture(self) -> QWidget:
+        voice = QWidget()
+        layout = QVBoxLayout(voice)
+        layout.addWidget(
+            QLabel(
+                "Record a voice note, transcribe it on this device with a local Vosk "
+                "model, then review and save it to Inbox. Audio is never uploaded."
+            )
+        )
+
+        model_row = QHBoxLayout()
+        self.voice_model_path_input = QLineEdit()
+        self.voice_model_path_input.setReadOnly(True)
+        self.voice_model_path_input.setPlaceholderText("Choose a local Vosk model folder")
+        self.voice_model_button = QPushButton("Choose Model Folder")
+        self.voice_model_button.clicked.connect(self.choose_voice_model_folder)
+        model_row.addWidget(self.voice_model_path_input, 1)
+        model_row.addWidget(self.voice_model_button)
+        layout.addLayout(model_row)
+
+        self.voice_title_input = QLineEdit()
+        self.voice_title_input.setPlaceholderText("Title for the Inbox voice note")
+        self.voice_title_input.textChanged.connect(self.update_voice_capture_controls)
+        layout.addWidget(self.voice_title_input)
+
+        controls = QHBoxLayout()
+        self.voice_record_button = QPushButton("Record")
+        self.voice_stop_button = QPushButton("Stop")
+        self.voice_transcribe_button = QPushButton("Transcribe Locally")
+        self.voice_save_button = QPushButton("Save to Inbox")
+        self.voice_discard_button = QPushButton("Discard")
+        self.voice_record_button.clicked.connect(self.start_voice_recording)
+        self.voice_stop_button.clicked.connect(self.stop_voice_recording)
+        self.voice_transcribe_button.clicked.connect(self.transcribe_voice_capture)
+        self.voice_save_button.clicked.connect(self.save_voice_note)
+        self.voice_discard_button.clicked.connect(self.discard_voice_capture)
+        for button in (
+            self.voice_record_button,
+            self.voice_stop_button,
+            self.voice_transcribe_button,
+            self.voice_save_button,
+            self.voice_discard_button,
+        ):
+            controls.addWidget(button)
+        layout.addLayout(controls)
+
+        self.voice_status_label = QLabel("Choose a local model folder to enable transcription.")
+        self.voice_status_label.setWordWrap(True)
+        layout.addWidget(self.voice_status_label)
+        layout.addWidget(QLabel("Transcript (editable before saving)"))
+        self.voice_transcript_editor = QPlainTextEdit()
+        self.voice_transcript_editor.setPlaceholderText(
+            "Your reviewed transcript will appear here."
+        )
+        layout.addWidget(self.voice_transcript_editor, 1)
+        return voice
+
+    def choose_voice_model_folder(self) -> None:
+        selected = QFileDialog.getExistingDirectory(
+            self,
+            "Choose local Vosk model folder",
+            self.voice_model_path_input.text(),
+        )
+        if not selected:
+            return
+        self.voice_model_path_input.setText(selected)
+        self.app_settings = load_settings()
+        self.app_settings["vosk_model_path"] = selected
+        if not save_settings(self.app_settings):
+            self.logger.error("Could not save local Vosk model folder setting")
+            QMessageBox.warning(
+                self,
+                "Settings not saved",
+                "The model folder is selected for this session, but could not be saved.",
+            )
+        self.update_voice_capture_controls()
+
+    def _supported_voice_format(
+        self, device: QAudioDevice
+    ) -> QAudioFormat | None:
+        for sample_rate in (16000, 22050, 44100, 48000):
+            audio_format = QAudioFormat()
+            audio_format.setSampleRate(sample_rate)
+            audio_format.setChannelCount(1)
+            audio_format.setSampleFormat(QAudioFormat.SampleFormat.Int16)
+            if device.isFormatSupported(audio_format):
+                return audio_format
+        return None
+
+    def start_voice_recording(self) -> None:
+        if not self.engine:
+            return
+        if self.voice_audio_path is not None:
+            QMessageBox.information(
+                self,
+                "Voice note pending",
+                "Save or discard the current voice note before recording another.",
+            )
+            return
+
+        device = QMediaDevices.defaultAudioInput()
+        if device.isNull():
+            QMessageBox.warning(
+                self,
+                "Microphone unavailable",
+                "No microphone is available. Connect a microphone and try again.",
+            )
+            return
+        audio_format = self._supported_voice_format(device)
+        if audio_format is None:
+            QMessageBox.warning(
+                self,
+                "Unsupported microphone format",
+                "The selected microphone does not support a mono 16-bit PCM format.",
+            )
+            return
+
+        try:
+            self.voice_temporary_directory = tempfile.TemporaryDirectory(
+                prefix="storyteller-voice-"
+            )
+        except OSError as error:
+            self.logger.exception("Unable to create temporary voice recording")
+            QMessageBox.warning(self, "Recording could not start", str(error))
+            return
+        self.voice_audio_path = Path(self.voice_temporary_directory.name) / "capture.wav"
+        if not self.voice_title_input.text().strip():
+            self.voice_title_input.setText(
+                f"Voice note {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+            )
+        audio_source: QAudioSource | None = None
+        try:
+            self.voice_wave_writer = wave.open(str(self.voice_audio_path), "wb")
+            self.voice_wave_writer.setnchannels(1)
+            self.voice_wave_writer.setsampwidth(2)
+            self.voice_wave_writer.setframerate(audio_format.sampleRate())
+            self.voice_wave_writer.setcomptype("NONE", "not compressed")
+            audio_source = QAudioSource(device, audio_format, self)
+            audio_source.stateChanged.connect(self._voice_audio_state_changed)
+            input_device = audio_source.start()
+            if audio_source.error() != QAudio.Error.NoError or input_device is None:
+                audio_source.stop()
+                audio_source.deleteLater()
+                self.voice_wave_writer.close()
+                self.voice_wave_writer = None
+                self._clear_pending_voice_capture()
+                QMessageBox.warning(
+                    self,
+                    "Recording could not start",
+                    "The microphone could not be opened for recording.",
+                )
+                return
+        except (OSError, RuntimeError, wave.Error) as error:
+            self.logger.exception("Unable to start voice recording")
+            if audio_source is not None:
+                audio_source.stop()
+                audio_source.deleteLater()
+            self._clear_pending_voice_capture()
+            QMessageBox.warning(self, "Recording could not start", str(error))
+            return
+
+        self.voice_audio_source = audio_source
+        self.voice_input_device = input_device
+        self.voice_is_recording = True
+        self.voice_capture_timer.start()
+        self.voice_status_label.setText(
+            f"Recording from {device.description()} at {audio_format.sampleRate()} Hz."
+        )
+        self.update_voice_capture_controls()
+
+    def _write_voice_input(self) -> None:
+        if (
+            not self.voice_is_recording
+            or self.voice_input_device is None
+            or self.voice_wave_writer is None
+        ):
+            return
+        try:
+            audio_data = self.voice_input_device.readAll()
+            if audio_data.isEmpty():
+                return
+            self.voice_wave_writer.writeframes(bytes(audio_data))
+        except (OSError, RuntimeError, ValueError, wave.Error) as error:
+            self.logger.exception("Unable to write voice recording")
+            self._stop_voice_audio(drain=False)
+            self._clear_pending_voice_capture()
+            QMessageBox.warning(self, "Recording failed", str(error))
+
+    def _voice_audio_state_changed(self, _state: QAudio.State) -> None:
+        if (
+            self.voice_is_recording
+            and self.voice_audio_source is not None
+            and self.voice_audio_source.error() != QAudio.Error.NoError
+        ):
+            error = self.voice_audio_source.error()
+            self.logger.error("Microphone recording stopped with audio error: %s", error)
+            self.stop_voice_recording()
+            self.voice_status_label.setText(
+                f"Recording stopped because of a microphone error: {error.name}."
+            )
+            self.update_voice_capture_controls()
+
+    def _stop_voice_audio(self, drain: bool = True) -> None:
+        self.voice_capture_timer.stop()
+        if drain:
+            self._write_voice_input()
+        self.voice_is_recording = False
+        source = self.voice_audio_source
+        self.voice_audio_source = None
+        self.voice_input_device = None
+        if source is not None:
+            source.stop()
+            source.deleteLater()
+        if not self._close_voice_wave_writer():
+            self._clear_pending_voice_capture()
+
+    def _close_voice_wave_writer(self) -> bool:
+        writer = self.voice_wave_writer
+        self.voice_wave_writer = None
+        if writer is None:
+            return True
+        try:
+            writer.close()
+        except (OSError, wave.Error) as error:
+            self.logger.exception("Unable to finalize voice recording")
+            QMessageBox.warning(self, "Recording failed", str(error))
+            return False
+        return True
+
+    def stop_voice_recording(self) -> None:
+        if not self.voice_is_recording:
+            return
+        self._stop_voice_audio()
+        if self.voice_audio_path is None:
+            return
+        try:
+            with wave.open(str(self.voice_audio_path), "rb") as recording:
+                if recording.getnframes() == 0:
+                    self._clear_pending_voice_capture()
+                    self.voice_status_label.setText(
+                        "No audio was captured. Check the microphone and try again."
+                    )
+                else:
+                    self.voice_status_label.setText(
+                        "Recording ready. Transcribe it locally or save the audio to Inbox."
+                    )
+        except (OSError, wave.Error) as error:
+            self.logger.exception("Unable to finalize voice recording")
+            self._clear_pending_voice_capture()
+            QMessageBox.warning(self, "Recording failed", str(error))
+        self.update_voice_capture_controls()
+
+    def transcribe_voice_capture(self) -> None:
+        if (
+            self.voice_audio_path is None
+            or self.voice_is_recording
+            or self.voice_transcription_thread is not None
+        ):
+            return
+        model_path_value = self.voice_model_path_input.text().strip()
+        if not model_path_value or not Path(model_path_value).is_dir():
+            QMessageBox.warning(
+                self,
+                "Local model unavailable",
+                "Choose an available local Vosk model folder before transcribing.",
+            )
+            return
+        model_path = Path(model_path_value)
+        self.voice_transcription_worker = VoiceTranscriptionWorker(
+            self.voice_audio_path, model_path
+        )
+        self.voice_transcription_worker.completed.connect(
+            self._voice_transcription_completed
+        )
+        self.voice_transcription_worker.failed.connect(self._voice_transcription_failed)
+        self.voice_transcription_thread = Thread(
+            target=self.voice_transcription_worker.run,
+            name="voice-transcription",
+            daemon=True,
+        )
+        self.voice_status_label.setText("Transcribing locally...")
+        self.update_voice_capture_controls()
+        try:
+            self.voice_transcription_thread.start()
+        except RuntimeError as error:
+            self.logger.exception("Unable to start local transcription")
+            self.voice_transcription_thread = None
+            self.voice_transcription_worker = None
+            self.voice_status_label.setText(f"Transcription could not start: {error}")
+            QMessageBox.warning(self, "Transcription could not start", str(error))
+            self.update_voice_capture_controls()
+
+    def _voice_transcription_completed(self, transcript: str) -> None:
+        self.voice_transcription_thread = None
+        self.voice_transcription_worker = None
+        self.voice_transcript_editor.setPlainText(transcript)
+        self.voice_status_label.setText("Transcription complete. Review or edit it before saving.")
+        self.update_voice_capture_controls()
+
+    def _voice_transcription_failed(self, message: str) -> None:
+        self.logger.error("Local voice transcription failed: %s", message)
+        self.voice_transcription_thread = None
+        self.voice_transcription_worker = None
+        self.voice_status_label.setText(f"Transcription failed: {message}")
+        QMessageBox.warning(self, "Transcription failed", message)
+        self.update_voice_capture_controls()
+
+    def save_voice_note(self) -> bool:
+        if self.voice_is_recording:
+            self.stop_voice_recording()
+        if not self.engine or self.voice_audio_path is None:
+            return False
+        try:
+            note = save_voice_capture(
+                self.engine,
+                self.voice_audio_path,
+                self.voice_title_input.text(),
+                self.voice_transcript_editor.toPlainText(),
+            )
+        except (OSError, RuntimeError, ValueError) as error:
+            self.logger.exception("Unable to save voice note")
+            QMessageBox.warning(self, "Unable to save voice note", str(error))
+            return False
+        self.logger.info("Saved voice note %s", note.path)
+        self._clear_pending_voice_capture()
+        self.refresh_project()
+        self.voice_status_label.setText("Voice note saved to Inbox.")
+        self.update_voice_capture_controls()
+        return True
+
+    def discard_voice_capture(self) -> None:
+        if self.voice_is_recording:
+            self._stop_voice_audio()
+        self._clear_pending_voice_capture()
+        self.voice_status_label.setText("Voice note discarded.")
+        self.update_voice_capture_controls()
+
+    def _clear_pending_voice_capture(self) -> None:
+        if self.voice_is_recording:
+            self._stop_voice_audio()
+        self._close_voice_wave_writer()
+        self.voice_audio_path = None
+        if self.voice_temporary_directory is not None:
+            try:
+                self.voice_temporary_directory.cleanup()
+            except OSError as error:
+                self.logger.exception("Unable to remove temporary voice recording")
+                QMessageBox.warning(
+                    self,
+                    "Temporary recording cleanup failed",
+                    str(error),
+                )
+            self.voice_temporary_directory = None
+        self.voice_transcript_editor.clear()
+        self.voice_title_input.clear()
+
+    def update_voice_capture_controls(self, *_args) -> None:
+        if not hasattr(self, "voice_record_button"):
+            return
+        transcribing = self.voice_transcription_thread is not None
+        pending = self.voice_audio_path is not None
+        model_path = self.voice_model_path_input.text().strip()
+        self.voice_record_button.setEnabled(
+            self.engine is not None
+            and not self.voice_is_recording
+            and not pending
+            and not transcribing
+        )
+        self.voice_stop_button.setEnabled(self.voice_is_recording)
+        self.voice_transcribe_button.setEnabled(
+            pending
+            and not self.voice_is_recording
+            and not transcribing
+            and bool(model_path)
+            and Path(model_path).is_dir()
+        )
+        self.voice_save_button.setEnabled(
+            pending
+            and not self.voice_is_recording
+            and not transcribing
+            and bool(self.voice_title_input.text().strip())
+            and self.engine is not None
+        )
+        self.voice_discard_button.setEnabled(pending and not transcribing)
+        self.voice_model_button.setEnabled(not self.voice_is_recording and not transcribing)
+
+    def _confirm_pending_voice_capture(self) -> bool:
+        if self.voice_transcription_thread is not None:
+            QMessageBox.information(
+                self,
+                "Transcription in progress",
+                "Wait for local transcription to finish before closing or switching projects.",
+            )
+            return False
+        if self.voice_is_recording:
+            self.stop_voice_recording()
+        if self.voice_audio_path is None:
+            return True
+        choice = QMessageBox.question(
+            self,
+            "Voice note not saved",
+            "Save this recording to Inbox before continuing?",
+            QMessageBox.StandardButton.Save
+            | QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if choice == QMessageBox.StandardButton.Save:
+            return self.save_voice_note()
+        if choice == QMessageBox.StandardButton.Discard:
+            self.discard_voice_capture()
+            return True
+        return False
+
     def create_project(self) -> None:
         parent = QFileDialog.getExistingDirectory(self, "Choose a parent folder")
         if not parent:
@@ -494,19 +950,25 @@ class MainWindow(QMainWindow):
             return
         root = Path(name)
         project = StoryEngine.create_project(root)
-        self.open_project_instance(project.root)
+        self.open_project_instance(project.root, remember_recent=True)
 
     def open_project(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Open Storyteller project")
         if folder:
-            self.open_project_instance(Path(folder))
+            self.open_project_instance(Path(folder), remember_recent=True)
 
-    def open_project_instance(self, root: Path) -> None:
+    def open_project_instance(self, root: Path, remember_recent: bool = False) -> None:
         if self.editor_dirty:
             self.save_current()
             if self.editor_dirty:
                 return
         if self.review_notes_dirty and not self.save_review_notes():
+            return
+        if not self._confirm_pending_voice_capture():
+            if self.editor_dirty:
+                self.autosave_timer.start()
+            if self.review_notes_dirty:
+                self.review_autosave_timer.start()
             return
         self.review_autosave_timer.stop()
         self.autosave_timer.stop()
@@ -522,12 +984,144 @@ class MainWindow(QMainWindow):
             self.logger.exception("Unable to open project %s", root)
             QMessageBox.warning(self, "Unable to open project", str(error))
             return
+        if remember_recent:
+            self._remember_recent_project(project.root)
         self.project_label.setText(project.name)
+        self.close_project_button.setEnabled(True)
         self.editor_tabs.setTabEnabled(4, True)
         self.editor_tabs.setTabEnabled(5, True)
+        self.editor_tabs.setTabEnabled(6, True)
+        self.update_voice_capture_controls()
         self.watcher = ProjectFileWatcher(root, self.change_signal.changed.emit)
         self.watcher.start()
         self.refresh_project()
+
+    def refresh_recent_projects(self) -> None:
+        recent_values = self.app_settings.get("recent_projects", [])
+        recent_paths: list[Path] = []
+        if isinstance(recent_values, list):
+            for value in recent_values:
+                if not isinstance(value, str) or not value.strip():
+                    continue
+                try:
+                    root = Path(value).expanduser().resolve()
+                except (OSError, RuntimeError):
+                    continue
+                if (
+                    root.is_dir()
+                    and (root / "storyteller.json").is_file()
+                    and root not in recent_paths
+                ):
+                    recent_paths.append(root)
+
+        self.recent_projects_input.blockSignals(True)
+        self.recent_projects_input.clear()
+        self.recent_projects_input.addItem("Recent Projects...", None)
+        for root in recent_paths[:MAX_RECENT_PROJECTS]:
+            self.recent_projects_input.addItem(
+                f"{root.name} - {root.parent}",
+                str(root),
+            )
+        self.recent_projects_input.setCurrentIndex(0)
+        self.recent_projects_input.blockSignals(False)
+
+    def open_recent_project(self, index: int) -> None:
+        path_value = self.recent_projects_input.itemData(index)
+        if not isinstance(path_value, str) or not path_value:
+            return
+        self.open_project_instance(Path(path_value), remember_recent=True)
+
+    def _remember_recent_project(self, root: Path) -> None:
+        root = root.expanduser().resolve()
+        settings = load_settings()
+        recent_values = settings.get("recent_projects", [])
+        recent_paths: list[str] = []
+        if isinstance(recent_values, list):
+            for value in recent_values:
+                if not isinstance(value, str) or not value.strip():
+                    continue
+                try:
+                    previous_path = Path(value).expanduser().resolve()
+                except (OSError, RuntimeError):
+                    continue
+                if (
+                    not previous_path.is_dir()
+                    or not (previous_path / "storyteller.json").is_file()
+                ):
+                    continue
+                previous = str(previous_path)
+                if previous != str(root) and previous not in recent_paths:
+                    recent_paths.append(previous)
+
+        settings["recent_projects"] = [
+            str(root),
+            *recent_paths[: MAX_RECENT_PROJECTS - 1],
+        ]
+        self.app_settings = settings
+        if not save_settings(settings):
+            self.logger.error("Could not save recent project settings")
+        self.refresh_recent_projects()
+
+    def close_project(self) -> None:
+        if not self.engine:
+            return
+        self.autosave_timer.stop()
+        if self.editor_dirty:
+            self.save_current()
+            if self.editor_dirty:
+                self.autosave_timer.start()
+                return
+        self.review_autosave_timer.stop()
+        if self.review_notes_dirty and not self.save_review_notes():
+            self.review_autosave_timer.start()
+            return
+        if not self._confirm_pending_voice_capture():
+            if self.editor_dirty:
+                self.autosave_timer.start()
+            if self.review_notes_dirty:
+                self.review_autosave_timer.start()
+            return
+
+        if self.watcher:
+            self.watcher.stop()
+        self.watcher = None
+        engine = self.engine
+        self.engine = None
+        engine.close()
+
+        self.current_entity = None
+        self.loaded_entity_signature = None
+        self.editor_dirty = False
+        self.review_scene = None
+        self.review_notes_signature = None
+        self.review_notes_dirty = False
+        self.loading_review_notes = True
+        self.review_notes_editor.clear()
+        self.review_notes_status.clear()
+        self.loading_review_notes = False
+        self.review_scene_selector.clear()
+        self.review_scene_summary.setText("Open a project to review its scenes.")
+        self.review_scene_warnings.clear()
+        self.review_scene_text.clear()
+        self.review_previous_button.setEnabled(False)
+        self.review_next_button.setEnabled(False)
+
+        self.project_navigator.clear()
+        self.project_navigator.project_root = None
+        self.project_navigator.setHeaderLabel("Project")
+        self.project_navigator.setDragEnabled(False)
+        self.search_input.clear()
+        self.timeline_table.setRowCount(0)
+        self.timeline_warnings.setText("Open a project to view its timeline.")
+        self.select_entity(None)
+        self.invalidate_analysis_preview()
+        self.project_label.setText("No project open")
+        self.save_status_label.clear()
+        self.close_project_button.setEnabled(False)
+        for index in range(4, 7):
+            self.editor_tabs.setTabEnabled(index, False)
+        self.update_voice_capture_controls()
+        self.logger.info("Closed project %s", engine.project.root)
 
     def refresh_project(self) -> None:
         if not self.engine:
@@ -558,12 +1152,16 @@ class MainWindow(QMainWindow):
             else:
                 self._handle_external_change(refreshed)
 
-        self.refresh_metadata_controls()
-        self.display_project(self.search_input.text())
-        self.refresh_timeline()
-        self.refresh_review_workspace()
-        self.invalidate_analysis_preview()
-        self.refreshing_project = False
+        self.loading_editor = True
+        try:
+            self.refresh_metadata_controls()
+            self.display_project(self.search_input.text())
+            self.refresh_timeline()
+            self.refresh_review_workspace()
+            self.invalidate_analysis_preview()
+        finally:
+            self.loading_editor = False
+            self.refreshing_project = False
 
     def refresh_metadata_controls(self) -> None:
         if not self.engine:
@@ -1513,6 +2111,12 @@ class MainWindow(QMainWindow):
             self.logger.info("Saved entity %s", entity.path)
             self.refresh_project()
             self.project_navigator.select_path(entity.path)
+            self.editor_dirty = False
+            self.autosave_timer.stop()
+            if self.current_entity is not None:
+                self.loaded_entity_signature = self._file_signature(
+                    self.current_entity.path
+                )
             self.save_status_label.setText("Saved")
         except (OSError, ValueError) as error:
             self.logger.exception("Unable to save current entity")
@@ -1612,6 +2216,13 @@ class MainWindow(QMainWindow):
                 return
         if self.review_notes_dirty and not self.save_review_notes():
             self.review_autosave_timer.start()
+            event.ignore()
+            return
+        if not self._confirm_pending_voice_capture():
+            if self.editor_dirty:
+                self.autosave_timer.start()
+            if self.review_notes_dirty:
+                self.review_autosave_timer.start()
             event.ignore()
             return
         if self.watcher:

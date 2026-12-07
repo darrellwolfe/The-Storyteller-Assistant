@@ -171,3 +171,43 @@ order.
 - Updated the product requirements, project vision, roadmap, architecture,
   and README for Phase 4 Review Mode.
 - Rebuilt and smoke-started the Windows EXE with Review Mode included.
+
+## 2026-12-06
+
+- Added a Close Project control that saves pending edits, stops project
+  monitoring, and clears project-specific UI state without exiting the app.
+- Added UI coverage for closing and reopening a project while preserving scene
+  content and separate review notes.
+- Updated the product requirements, architecture, and README.
+- Rebuilt and smoke-started the current Windows EXE with Close Project.
+
+## 2026-12-06
+
+- Added a Recent Projects selector that remembers up to ten available project
+  folders in local application settings and opens them without browsing.
+- Added UI tests for persistence, ordering, and reopening recent projects.
+- Updated the product requirements, architecture, and README.
+- Rebuilt the EXE with Recent Projects; Windows Application Control blocked
+  smoke testing, so the policy was not bypassed.
+
+## 2026-12-06
+
+- Added Voice Capture with microphone recording, optional local Vosk
+  transcription, editable transcript review, and explicit save/discard controls.
+- Stored saved WAV files under the project's Assets/Voice Notes folder and
+  created linked Inbox Markdown notes without changing story scenes.
+- Protected pending recordings during project switching and application close;
+  persisted the locally selected model folder without downloading or uploading
+  audio.
+- Added synthetic-audio tests for transcription behavior, invalid audio/model
+  errors, project storage, and project-dependent UI controls.
+- Updated the product requirements, project vision, roadmap, architecture, and
+  README. Installed the optional voice extra for local validation; no model was
+  downloaded and no EXE was built.
+
+## 2026-12-06
+
+- Preserved editor selection and dirty state during project-tree refreshes so
+  saving a voice note cannot discard or spuriously dirty current scene edits.
+- Added regression coverage for saving a voice note beside unsaved writing and
+  for project-close behavior.

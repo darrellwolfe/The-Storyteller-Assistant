@@ -303,3 +303,117 @@ def test_review_mode_navigates_scenes_and_autosaves_separate_notes(tmp_path: Pat
         assert window.review_notes_editor.toPlainText() == ""
     finally:
         window.close()
+
+
+def test_close_project_saves_pending_edits_and_keeps_application_open(
+    tmp_path: Path,
+):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "Arrival")
+    scene.body = "The train arrived."
+    engine.save_entity(scene)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        assert not window.close_project_button.isEnabled()
+        window.open_project_instance(project.root)
+        window.show()
+        application.processEvents()
+        assert window.close_project_button.isEnabled()
+        assert window.project_navigator.project_root == project.root
+
+        assert window.project_navigator.select_path(scene.path)
+        window.title_input.setText("Arrival Revised")
+        window.review_notes_editor.setPlainText("Check the arrival timeline.")
+        assert window.editor_dirty
+        assert window.review_notes_dirty
+        window.close_project_button.click()
+        application.processEvents()
+
+        assert window.isVisible()
+        assert window.engine is None
+        assert window.watcher is None
+        assert not window.close_project_button.isEnabled()
+        assert window.project_label.text() == "No project open"
+        assert window.project_navigator.project_root is None
+        assert window.project_navigator.topLevelItemCount() == 0
+        assert window.timeline_table.rowCount() == 0
+        assert not window.editor_tabs.isTabEnabled(4)
+        assert not window.editor_tabs.isTabEnabled(5)
+
+        saved = StoryEngine.open_project(project.root)
+        reopened_engine = StoryEngine(saved)
+        reopened_engine.reindex()
+        reopened_scene = next(
+            (
+                entity for entity in reopened_engine.entities
+                if entity.title == "Arrival Revised"
+            ),
+            None,
+        )
+        assert reopened_scene is not None, [
+            (entity.title, entity.path) for entity in reopened_engine.entities
+        ]
+        assert reopened_scene.body == "The train arrived."
+        assert (
+            reopened_engine.review_notes_for(reopened_scene).text
+            == "Check the arrival timeline."
+        )
+        reopened_engine.close()
+
+        window.open_project_instance(project.root)
+        assert window.engine is not None
+        assert window.close_project_button.isEnabled()
+    finally:
+        window.close()
+
+
+def test_recent_projects_persist_and_open_without_duplicates(
+    tmp_path: Path,
+    monkeypatch,
+):
+    application = QApplication.instance() or QApplication([])
+    settings = {}
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.load_settings",
+        lambda: dict(settings),
+    )
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.save_settings",
+        lambda value: settings.update(value) or True,
+    )
+    first_project = StoryEngine.create_project(tmp_path / "First Novel")
+    second_project = StoryEngine.create_project(tmp_path / "Second Novel")
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(first_project.root, remember_recent=True)
+        window.close_project()
+        window.open_project_instance(second_project.root, remember_recent=True)
+
+        assert settings["recent_projects"] == [
+            str(second_project.root),
+            str(first_project.root),
+        ]
+        assert window.recent_projects_input.count() == 3
+        assert window.recent_projects_input.itemData(1) == str(second_project.root)
+        assert window.recent_projects_input.itemData(2) == str(first_project.root)
+
+        settings["recent_projects"].append(str(tmp_path / "Unavailable"))
+        window.app_settings = dict(settings)
+        window.refresh_recent_projects()
+        assert window.recent_projects_input.count() == 3
+
+        window.close_project()
+        window.open_recent_project(2)
+        assert window.engine is not None
+        assert window.engine.project.root == first_project.root
+        assert settings["recent_projects"] == [
+            str(first_project.root),
+            str(second_project.root),
+        ]
+    finally:
+        window.close()
