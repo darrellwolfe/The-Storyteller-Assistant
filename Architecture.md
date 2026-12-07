@@ -39,6 +39,24 @@ storyteller/
 - Maintain entity relationships
 - Support graph queries
 
+### TimelineBuilder
+- Generate an ordered, read-only timeline from scene metadata
+- Report missing or invalid metadata, unresolved entity references, and gaps between story days
+- Keep timeline warnings derived from Markdown instead of persisting them
+
+### CharacterDashboard
+- Calculate scene appearances from character and POV metadata
+- Summarize related locations and plotlines without persisting generated data
+
+### RelationshipExplorer
+- Present direct relationships generated from scene frontmatter
+- Preserve separate relationship kinds between the same pair of entities
+
+### ContextBuilder
+- Assemble a deterministic, non-persisted preview from a selected entity and optional direct relationships
+- Let users exclude related items or Markdown body text
+- Keep copying explicit; do not make AI or network requests
+
 ### FileWatcher
 - Detect create/modify/delete
 - Trigger reindexing
@@ -49,15 +67,42 @@ storyteller/
 - Entity schemas
 
 ## AI Layer
-Provider-based architecture:
-- OpenAI
-- Claude
-- Gemini
-- Ollama
+- `AIProvider` protocol with structured analysis requests and findings
+- Local Ollama adapter over loopback HTTP; no cloud provider is enabled
+- Provider errors are surfaced to the user; malformed model responses are rejected
+- Continuity, character-consistency, and plot-tracking analysis modes
+- Analysis is user-triggered after context preview and explicit approval
+- Findings are advisory and are never written to Markdown
 
 ## UI
-- Navigator
+- Folder navigator with manual Markdown file ordering
 - Editor
-- Metadata Inspector
+- Type-aware editor with entity-specific fields and relationship selectors
 - Timeline
-- Relationship Graph
+- Relationship Explorer
+- Context Builder
+
+The initial timeline view is read-only. Scene ordering is derived from each
+scene's `story_day` frontmatter value, and warnings are recalculated from
+Markdown whenever the project is indexed. Continuity warnings also flag
+POV, character, location, or plotline names that do not resolve to a matching
+project entity.
+
+The project navigator mirrors project folders. Moving a Markdown file changes
+its path, while reordering Markdown files in one folder updates their
+`sort_order` frontmatter. User-created folders are ordinary project folders.
+
+Entity types are created in the corresponding configured project folder.
+Relationship fields are selected from indexed entities; reclassifying an item
+updates its frontmatter type and moves it to the matching folder.
+
+The Context Builder derives its preview from the selected Markdown entity and
+its direct graph relationships. It never writes generated context to project
+files and only places the preview on the clipboard after an explicit user
+action.
+
+AI analysis uses either the selected entity and its direct links or an
+explicitly chosen whole-project context. The exact context is previewed before
+the user approves a request to the local Ollama service. Analysis output is
+restricted to diagnostic observations, evidence, and questions; it cannot
+modify project content.

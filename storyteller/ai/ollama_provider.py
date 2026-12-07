@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+import http.client
+import json
+
+from storyteller.ai.models import (
+    AIProviderError,
+    AnalysisFinding,
+    AnalysisKind,
+    AnalysisRequest,
+    AnalysisResult,
+)
+from storyteller.ai.prompts import build_system_prompt
+
+
+_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "findings": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "topic": {"type": "string"},
+                    "observation": {"type": "string"},
+                    "evidence": {"type": "string"},
+                    "question": {"type": "string"},
+                },
+                "required": ["topic", "observation", "evidence", "question"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["findings"],
+    "additionalProperties": False,
+}
+
+
+class OllamaProvider:
+    def __init__(self, model: str, timeout: float = 90.0):
+        self.model = model.strip()
+        if not self.model:
+            raise ValueError("Enter an Ollama model name.")
+        if timeout <= 0:
+            raise ValueError("Ollama timeout must be greater than zero.")
+        self.timeout = timeout
+
+    @property
+    def display_name(self) -> str:
+        return f"Ollama (local) - {self.model}"
+
+    def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        payload = json.dumps(
+            {
+                "model": self.model,
+                "messages": [
+                    {"role": "system", "content": build_system_prompt(request.kind)},
+                    {"role": "user", "content": request.context},
+                ],
+                "stream": False,
+                "format": _RESPONSE_SCHEMA,
+            },
+            ensure_ascii=False,
+        )
+        connection = http.client.HTTPConnection("127.0.0.1", 11434, timeout=self.timeout)
+        try:
+            connection.request(
+                "POST",
+                "/api/chat",
+                body=payload.encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            response = connection.getresponse()
+            response_body = response.read()
+            if response.status != 200:
+                details = response_body.decode("utf-8", errors="replace")[:500]
+                raise AIProviderError(
+                    f"Local Ollama returned HTTP {response.status}: {details}"
+                )
+        except (OSError, http.client.HTTPException) as error:
+            raise AIProviderError(
+                "Could not reach Ollama at 127.0.0.1:11434. "
+                "Start Ollama locally and verify the selected model is available."
+            ) from error
+        finally:
+            connection.close()
+
+        try:
+            response_data = json.loads(response_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise AIProviderError("Ollama returned an invalid JSON response.") from error
+
+        if not isinstance(response_data, dict):
+            raise AIProviderError("Ollama returned an unexpected response shape.")
+        message = response_data.get("message")
+        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+            raise AIProviderError("Ollama response did not contain analysis content.")
+
+        try:
+            result_data = json.loads(message["content"])
+        except json.JSONDecodeError as error:
+            raise AIProviderError(
+                "The model response did not match the required analysis format."
+            ) from error
+        if not isinstance(result_data, dict) or not isinstance(
+            result_data.get("findings"), list
+        ):
+            raise AIProviderError("The model response did not contain a findings list.")
+
+        findings = tuple(self._parse_finding(item) for item in result_data["findings"])
+        return AnalysisResult(kind=request.kind, findings=findings)
+
+    @staticmethod
+    def _parse_finding(value: object) -> AnalysisFinding:
+        if not isinstance(value, dict):
+            raise AIProviderError("The model returned a malformed finding.")
+        fields = ("topic", "observation", "evidence", "question")
+        if any(not isinstance(value.get(field), str) for field in fields):
+            raise AIProviderError("The model returned a finding with invalid fields.")
+        finding = AnalysisFinding(
+            topic=value["topic"].strip(),
+            observation=value["observation"].strip(),
+            evidence=value["evidence"].strip(),
+            question=value["question"].strip(),
+        )
+        if not all(
+            (finding.topic, finding.observation, finding.evidence, finding.question)
+        ):
+            raise AIProviderError("The model returned an incomplete finding.")
+        return finding

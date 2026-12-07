@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "storyteller-assistant"
+version = "0.1.0"
+description = "An offline-first, Markdown-based story operating system"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "CC0-1.0" }
+dependencies = [
+    "PySide6>=6.7",
+    "watchdog>=4.0",
+    "python-frontmatter>=1.1",
+    "PyYAML>=6.0",
+    "rapidfuzz>=3.8",
+    "networkx>=3.3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+build = ["pyinstaller>=6.10"]
+
+[project.scripts]
+storyteller = "storyteller.app.main:main"
+
+[tool.setuptools.packages.find]
+include = ["storyteller*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

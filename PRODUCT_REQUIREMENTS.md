@@ -5,3 +5,12 @@ As a writer, I want metadata fields exposed through dropdowns, so that I never n
 As a power user, I want access to the underlying markdown files, so that I retain ownership of my content.
 
 AI: As a geek minded yet purist creative, I want to use AI when I see fit for editing, pointing out story holes and flaws, and as an assistant. Under no circumstances should AI ever write my story for me, not even a senetence. AI can act as an editor speaking to the craft elements, but never write for me. 
+
+## Phase 3 AI behavior boundary
+
+AI may provide evidence-based analysis, editorial observations, and questions
+for the author. It must not generate, rewrite, paraphrase, continue, or suggest
+replacement story prose, dialogue, plot events, or character actions. Analysis
+is optional, user-triggered, and never writes to Markdown files. The initial
+provider is local Ollama; project text is shown for review and requires
+explicit approval before it is sent to the local service.

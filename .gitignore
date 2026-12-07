@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.sqlite
+*.sqlite3
+storyteller_cache.db
+dist/
+build/
+*.spec
+*.egg-info/

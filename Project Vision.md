@@ -181,13 +181,16 @@ New content lands in Inbox until classified as:
 
 AI is optional and provider-based.
 
-Supported providers:
+Planned providers:
 
 - OpenAI
 - Claude
 - Gemini
 - Ollama
 - Local models
+
+The initial implementation supports local Ollama analysis. Cloud provider
+adapters are not enabled.
 
 AI focuses on:
 

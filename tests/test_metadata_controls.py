@@ -1,0 +1,38 @@
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+
+from storyteller.ui.metadata_controls import CheckableComboBox
+
+
+@pytest.fixture(scope="module")
+def application():
+    return QApplication.instance() or QApplication([])
+
+
+def test_checkable_dropdown_supports_multiple_selected_values(application):
+    combo = CheckableComboBox("Select characters")
+    combo.set_options(["Sarah", "David"])
+    combo.show()
+    combo.showPopup()
+    application.processEvents()
+
+    view = combo.view()
+    for row in (0, 1):
+        index = combo.model().index(row, 0)
+        QTest.mouseClick(
+            view.viewport(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            view.visualRect(index).center(),
+        )
+        application.processEvents()
+
+    assert set(combo.selected_values()) == {"Sarah", "David"}
+    assert view.isVisible()
+    combo.close()

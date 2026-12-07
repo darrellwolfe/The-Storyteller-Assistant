@@ -1,0 +1,143 @@
+# Revisions
+
+This document is append-only. Entries record project changes in chronological
+order.
+
+## 2026-12-06
+
+- Reviewed the product requirements, project vision, roadmap, architecture,
+  license, and existing workspace state.
+- Added the initial Python package structure for The Storyteller Assistant.
+- Added project creation and opening through `storyteller.json`.
+- Added Markdown/frontmatter parsing and save support.
+- Added standard project directories for scenes, characters, locations,
+  plotlines, research, assets, and inbox content.
+- Added a rebuildable SQLite cache with entity indexing and title, body, and
+  metadata search.
+- Added deterministic relationship generation for characters, locations, and
+  plotlines.
+- Added watchdog-based external Markdown file change detection.
+- Added the initial PySide6 desktop shell with project controls, navigator,
+  metadata inspector, search, scene creation, and Markdown editing.
+- Added focused tests for project creation, round-trip saves, external edits,
+  search, and relationship generation.
+- Replaced the empty README with a user-facing installation and usage guide.
+
+## 2026-12-06
+
+- Added VS Code launch configurations for running the application and tests.
+- Added VS Code tasks for launching the application, running tests, and
+  manually building a Windows EXE with PyInstaller.
+- Added the optional `build` dependency extra for PyInstaller.
+- Documented launching from VS Code and building a new EXE on request.
+- Added a verified PyInstaller build workflow and ignored generated build,
+  distribution, and spec artifacts.
+
+## 2026-12-06
+
+- Added a deterministic timeline model that sorts scenes by positive whole
+  story day and places unassigned/invalid days last.
+- Added timeline metadata warnings for missing or invalid story days, POV,
+  characters, and locations, plus gap detection.
+- Added a read-only Timeline tab that opens selected scenes in the editor.
+- Documented the current timeline behavior and marked completed Phase 2A
+  roadmap items.
+- Updated the architecture document to describe timeline generation as a
+  read-only derived view over Markdown metadata.
+- Added timeline ordering, warning, gap, same-day scene, and engine integration
+  tests.
+
+## 2026-12-06
+
+- Replaced the flat project list with a left-hand folder tree showing project
+  folders and files.
+- Added user-created nested folders and drag-to-move support for Markdown and
+  other project files.
+- Added drag-to-reorder support for Markdown files in a folder, persisting
+  order in their frontmatter.
+- Preserved the project configuration and internal SQLite cache from file
+  moves and the visible navigator.
+- Added engine tests for folder safety, file moves, and persistent ordering.
+- Updated the README, architecture, and roadmap to describe project
+  organization behavior.
+
+## 2026-12-06
+
+- Added type-specific creation for built-in story entities and route each type
+  into its configured project folder.
+- Added entity reclassification that updates Markdown type metadata and moves
+  the file to its corresponding folder.
+- Replaced comma-separated relationship fields with checkable dropdowns
+  populated from indexed characters, locations, and plotlines.
+- Added POV dropdown suggestions sourced from project characters and existing
+  POV values.
+- Updated the README, architecture, and roadmap to document these Phase 1
+  metadata workflows.
+
+## 2026-12-06
+
+- Added a deterministic Character Dashboard with scene appearances derived
+  from character and POV metadata.
+- Added calculated location and plotline involvement without storing generated
+  dashboard data in Markdown.
+- Added editable character description metadata and retained the character
+  Markdown body as the user-authored biography.
+- Added scene navigation from character appearance rows.
+- Updated the README, architecture, and roadmap for Phase 2B.
+- Added tests for appearance matching, ordering, derived summaries, and
+  non-mutating dashboard generation.
+
+## 2026-12-06
+
+- Made the editor form adapt to the selected entity type.
+- Limited POV, story day, and scene relationship selectors to scene editing.
+- Added type-specific labels and description fields for characters, locations,
+  plotlines, research, inbox notes, and assets.
+- Updated the README, architecture, and roadmap to describe the type-aware
+  editor.
+- Added tests for type-specific project paths and entity reclassification.
+
+## 2026-12-06
+
+- Added a Relationship Explorer tab for direct links to characters, scenes,
+  locations, and plotlines.
+- Preserved separate relationship kinds, including character appearance and
+  POV, when the same entities share multiple links.
+- Added double-click navigation to related entities.
+- Updated the README, architecture, and roadmap for Phase 2C.
+- Added tests for relationship labels, multiple links, and reverse navigation
+  semantics.
+
+## 2026-12-06
+
+- Added a deterministic Context Builder that previews a selected Markdown item
+  and its direct graph relationships without modifying project files.
+- Added controls to include related items and body text, plus an explicit
+  clipboard-copy action that makes no AI or network requests.
+- Updated the README, architecture, and roadmap for the completed Phase 2
+  Context Builder.
+- Added engine and UI tests for scope, options, stable output, non-mutation,
+  preview behavior, and explicit copying.
+
+## 2026-12-06
+
+- Extended timeline continuity warnings to identify unresolved POV, character,
+  location, and plotline references against project entities.
+- Matched names case-insensitively and documented the additional warnings.
+- Added focused tests covering missing references and case-insensitive matches.
+
+## 2026-12-06
+
+- Added a provider-neutral AI analysis contract and a local-only Ollama adapter
+  for structured diagnostic findings.
+- Added continuity, character-consistency, and plot-tracking analysis modes.
+- Added selected-item/direct-links and whole-project context previews with a
+  per-run approval step; analysis results are not persisted to Markdown.
+- Defined the product policy that AI may report evidence-based observations
+  and questions but may not write or rewrite story prose.
+- Updated the README, architecture, roadmap, product requirements, and AI
+  usage guidelines for Phase 3.
+- Added tests for provider output validation, bounded context, local request
+  behavior, analysis prompts, and approval flow.
+- Updated the project vision to distinguish planned cloud providers from the
+  current local-only implementation.

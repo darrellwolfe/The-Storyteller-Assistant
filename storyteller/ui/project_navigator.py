@@ -1,0 +1,293 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
+
+from storyteller.models.project import StoryEntity
+
+
+class ProjectNavigator(QTreeWidget):
+    entity_selected = Signal(object)
+    move_requested = Signal(str, str)
+    reorder_requested = Signal(str, list)
+
+    def __init__(self):
+        super().__init__()
+        self.project_root: Path | None = None
+        self.setHeaderLabel("Project")
+        self.setDragDropMode(QTreeWidget.DragDropMode.InternalMove)
+        self.setDropIndicatorShown(True)
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.setSelectionMode(QTreeWidget.SelectionMode.SingleSelection)
+        self.currentItemChanged.connect(self._selection_changed)
+
+    def rebuild(
+        self,
+        project_root: Path,
+        entities: list[StoryEntity],
+        visible_paths: set[Path] | None = None,
+    ) -> None:
+        selected_path = self._path_for_item(self.currentItem())
+        self.project_root = project_root.resolve()
+        self.clear()
+        self.setHeaderLabel(self.project_root.name)
+        self.setDragEnabled(visible_paths is None)
+
+        entity_by_path = {entity.path.resolve(): entity for entity in entities}
+        visible = {path.resolve() for path in visible_paths} if visible_paths is not None else None
+        for directory in sorted(
+            (path for path in self.project_root.iterdir() if path.is_dir() and path.name != ".storyteller"),
+            key=lambda path: path.name.casefold(),
+        ):
+            if visible is not None and not self._directory_has_visible_content(directory, visible):
+                continue
+            item = QTreeWidgetItem([directory.name])
+            item.setData(0, Qt.ItemDataRole.UserRole, str(directory))
+            item.setData(0, Qt.ItemDataRole.UserRole + 1, "folder")
+            self.addTopLevelItem(item)
+            self._add_directory(directory, item, entity_by_path, visible)
+        root_files = [
+            path
+            for path in self.project_root.iterdir()
+            if path.is_file()
+            and path.name != "storyteller.json"
+            and (visible is None or path.resolve() in visible)
+        ]
+        root_files.sort(key=lambda path: self._file_sort_key(path, entity_by_path))
+        for file_path in root_files:
+            self._add_file(file_path, None, entity_by_path)
+        if selected_path is not None:
+            selected = self._find_item(selected_path)
+            if selected is not None:
+                self.setCurrentItem(selected)
+
+    def selected_folder(self) -> Path | None:
+        if self.project_root is None:
+            return None
+        item = self.currentItem()
+        if item is None:
+            return self.project_root
+        path = self._path_for_item(item)
+        if path is None:
+            return self.project_root
+        if item.data(0, Qt.ItemDataRole.UserRole + 1) == "folder":
+            return path
+        return path.parent
+
+    def select_path(self, path: Path) -> bool:
+        item = self._find_item(path.resolve())
+        if item is None:
+            return False
+        self.setCurrentItem(item)
+        return True
+
+    def dragMoveEvent(self, event) -> None:
+        super().dragMoveEvent(event)
+        if event.isAccepted():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event) -> None:
+        source = self.currentItem()
+        if (
+            self.project_root is None
+            or source is None
+            or source.data(0, Qt.ItemDataRole.UserRole + 1) not in {"entity", "file"}
+        ):
+            event.ignore()
+            return
+
+        source_path = self._path_for_item(source)
+        if source_path is None:
+            event.ignore()
+            return
+
+        target = self.itemAt(event.position().toPoint())
+        indicator = self.dropIndicatorPosition()
+        target_type = target.data(0, Qt.ItemDataRole.UserRole + 1) if target else None
+
+        if target_type == "entity":
+            target_path = self._path_for_item(target)
+            if target_path is None:
+                event.ignore()
+                return
+            source_parent = source.parent()
+            target_parent = target.parent()
+            if (
+                source.data(0, Qt.ItemDataRole.UserRole + 1) == "entity"
+                and target_type == "entity"
+                and self._directory_path(source_parent) == self._directory_path(target_parent)
+            ):
+                siblings = self._entity_sibling_paths(source_parent)
+                siblings.remove(source_path)
+                insert_at = siblings.index(target_path)
+                if indicator == QTreeWidget.DropIndicatorPosition.BelowItem:
+                    insert_at += 1
+                siblings.insert(insert_at, source_path)
+                self.reorder_requested.emit(
+                    str(self._directory_path(source_parent)),
+                    [str(path) for path in siblings],
+                )
+            else:
+                self.move_requested.emit(str(source_path), str(self._directory_path(target_parent)))
+        elif target_type == "folder" and indicator == QTreeWidget.DropIndicatorPosition.OnItem:
+            target_path = self._path_for_item(target)
+            if target_path is None:
+                event.ignore()
+                return
+            self.move_requested.emit(str(source_path), str(target_path))
+        elif target is None and indicator == QTreeWidget.DropIndicatorPosition.OnViewport:
+            if source_path.parent == self.project_root:
+                event.ignore()
+                return
+            self.move_requested.emit(str(source_path), str(self.project_root))
+        else:
+            event.ignore()
+            return
+
+        event.acceptProposedAction()
+
+    def _add_directory(
+        self,
+        directory: Path,
+        parent_item: QTreeWidgetItem,
+        entities: dict[Path, StoryEntity],
+        visible_paths: set[Path] | None,
+    ) -> bool:
+        child_dirs = sorted(
+            (path for path in directory.iterdir() if path.is_dir() and path.name != ".storyteller"),
+            key=lambda path: path.name.casefold(),
+        )
+        child_files = [
+            path
+            for path in directory.iterdir()
+            if path.is_file()
+            and path.name != "storyteller.json"
+            and path.suffix.casefold() in {".md", ".markdown"}
+            and (visible_paths is None or path.resolve() in visible_paths)
+        ]
+        if visible_paths is None:
+            child_files.extend(
+                path
+                for path in directory.iterdir()
+                if path.is_file()
+                and path.name != "storyteller.json"
+                and path.suffix.casefold() not in {".md", ".markdown"}
+            )
+        child_files.sort(key=lambda path: self._file_sort_key(path, entities))
+
+        for child_directory in child_dirs:
+            has_visible_content = self._directory_has_visible_content(
+                child_directory, visible_paths
+            )
+            if visible_paths is not None and not has_visible_content:
+                continue
+            child_item = QTreeWidgetItem([child_directory.name])
+            child_item.setData(0, Qt.ItemDataRole.UserRole, str(child_directory))
+            child_item.setData(0, Qt.ItemDataRole.UserRole + 1, "folder")
+            parent_item.addChild(child_item)
+            self._add_directory(child_directory, child_item, entities, visible_paths)
+        for file_path in child_files:
+            self._add_file(file_path, parent_item, entities)
+        return bool(child_dirs or child_files)
+
+    def _directory_has_visible_content(self, directory: Path, visible_paths: set[Path] | None) -> bool:
+        if visible_paths is None:
+            return True
+        for path in directory.rglob("*"):
+            if path.is_dir() and path.name == ".storyteller":
+                continue
+            if path.is_file() and path.resolve() in visible_paths:
+                return True
+        return False
+
+    def _add_file(
+        self,
+        path: Path,
+        parent_item: QTreeWidgetItem | None,
+        entities: dict[Path, StoryEntity],
+    ) -> None:
+        entity = entities.get(path.resolve())
+        label = entity.title if entity else path.name
+        item = QTreeWidgetItem([label])
+        item.setData(0, Qt.ItemDataRole.UserRole, str(path))
+        item.setData(0, Qt.ItemDataRole.UserRole + 1, "entity" if entity else "file")
+        if parent_item is None:
+            self.addTopLevelItem(item)
+        else:
+            parent_item.addChild(item)
+
+    @staticmethod
+    def _file_sort_key(path: Path, entities: dict[Path, StoryEntity]) -> tuple:
+        entity = entities.get(path.resolve())
+        if entity is None:
+            return (1, 0, path.name.casefold())
+        order = entity.metadata.get("sort_order")
+        if isinstance(order, bool):
+            order = None
+        try:
+            numeric_order = int(order) if order is not None else None
+        except (TypeError, ValueError):
+            numeric_order = None
+        if numeric_order is None:
+            return (1, 0, entity.title.casefold(), path.name.casefold())
+        return (0, numeric_order, entity.title.casefold(), path.name.casefold())
+
+    def _entity_sibling_paths(self, parent: QTreeWidgetItem | None) -> list[Path]:
+        if parent is None:
+            items = [self.topLevelItem(index) for index in range(self.topLevelItemCount())]
+        else:
+            items = [parent.child(index) for index in range(parent.childCount())]
+        return [
+            path
+            for item in items
+            if item.data(0, Qt.ItemDataRole.UserRole + 1) == "entity"
+            and (path := self._path_for_item(item)) is not None
+        ]
+
+    def _directory_path(self, item: QTreeWidgetItem | None) -> Path:
+        if item is None:
+            if self.project_root is None:
+                raise RuntimeError("No project is open.")
+            return self.project_root
+        path = self._path_for_item(item)
+        if path is None:
+            if self.project_root is None:
+                raise RuntimeError("No project is open.")
+            return self.project_root
+        if item.data(0, Qt.ItemDataRole.UserRole + 1) == "folder":
+            return path
+        return path.parent
+
+    @staticmethod
+    def _path_for_item(item: QTreeWidgetItem | None) -> Path | None:
+        if item is None:
+            return None
+        value = item.data(0, Qt.ItemDataRole.UserRole)
+        return Path(value) if value else None
+
+    def _find_item(self, path: Path) -> QTreeWidgetItem | None:
+        def find(parent: QTreeWidgetItem | None) -> QTreeWidgetItem | None:
+            count = self.topLevelItemCount() if parent is None else parent.childCount()
+            for index in range(count):
+                item = self.topLevelItem(index) if parent is None else parent.child(index)
+                if self._path_for_item(item) == path:
+                    return item
+                result = find(item)
+                if result is not None:
+                    return result
+            return None
+
+        return find(None)
+
+    def _selection_changed(
+        self,
+        current: QTreeWidgetItem | None,
+        _previous: QTreeWidgetItem | None,
+    ) -> None:
+        if current is None or current.data(0, Qt.ItemDataRole.UserRole + 1) != "entity":
+            self.entity_selected.emit(None)
+            return
+        self.entity_selected.emit(self._path_for_item(current))

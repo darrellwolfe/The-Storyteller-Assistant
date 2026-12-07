@@ -10,18 +10,44 @@
 - Relationship graph
 - Search
 - Scene editor
+- [x] Type-specific creation for scenes, characters, locations, plotlines,
+  research, and inbox notes
+- [x] Dropdown-based type, status, POV, and relationship metadata editing
+- [x] Type-aware editor forms for scenes, characters, and other entity types
 
 ## Phase 2
 - Timeline view
 - Character dashboard
 - Relationship explorer
-- Context builder
+- [x] Deterministic Context Builder preview for a selected item and direct links
+- [x] Include-related and include-body controls with explicit clipboard copy
+
+### Phase 2A - Timeline foundation
+- [x] Read-only timeline ordered by story day
+- [x] Show missing/invalid story days and missing POV, characters, or locations
+- [x] Detect gaps between assigned story days
+- [x] Open a timeline scene in the editor
+- [x] Drag-and-drop ordering persisted to Markdown metadata
+- [x] Project tree with user-created folders and drag-to-move files
+- [x] Flag scene POV, character, location, and plotline references that do not resolve to project entities
+
+### Phase 2B - Character dashboard
+- [x] Edit user-authored character description and biography
+- [x] Calculate character scene appearances, locations, and plotlines
+- [x] Open a scene from the character appearance list
+
+### Phase 2C - Relationship explorer
+- [x] Explore direct links between scenes, characters, locations, and plotlines
+- [x] Distinguish multiple relationship kinds between the same entities
+- [x] Navigate to a linked item from the explorer
 
 ## Phase 3
-- AI provider framework
-- Continuity analysis
-- Character consistency analysis
-- Plot tracking
+- [x] Provider-neutral analysis interface and local Ollama adapter
+- [x] User-reviewed context preview and explicit approval before analysis
+- [x] Continuity analysis
+- [x] Character consistency analysis
+- [x] Plot tracking
+- [x] Keep findings advisory and prohibit generated/replaced story prose
 
 ## Phase 4
 - Mobile companion app

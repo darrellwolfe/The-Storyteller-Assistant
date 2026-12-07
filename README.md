@@ -1,0 +1,186 @@
+# The Storyteller Assistant
+
+The Storyteller Assistant is an offline-first desktop writing system that keeps
+your novel in ordinary Markdown files. It is built to organize stories, not
+write them.
+
+## Requirements
+
+- Windows 10 or later
+- Python 3.10 or later
+
+## Install
+
+From a terminal in the project folder:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[test]"
+```
+
+## Start the application
+
+```powershell
+storyteller
+```
+
+You can also run:
+
+```powershell
+python -m storyteller.app.main
+```
+
+### Launch from VS Code
+
+Open the repository, then press **F5** and choose
+**Storyteller: Run Application**. You can also use **Terminal > Run Task** and
+select **Storyteller: Launch Application**.
+
+The launch configuration uses VS Code's selected Python interpreter. Select
+the repository `.venv` interpreter if VS Code is not using it.
+
+### Build a Windows EXE
+
+Install the optional build dependency once:
+
+```powershell
+python -m pip install -e ".[build]"
+```
+
+To create a new EXE when needed:
+
+1. Press **Ctrl+Shift+B** and choose **Storyteller: Build Windows EXE**, or
+   open **Terminal > Run Task**.
+2. The EXE is written to `dist\StorytellerAssistant\StorytellerAssistant.exe`.
+
+Run the build task only when you want a new distributable. Normal launches
+and tests do not rebuild the EXE.
+
+## Create or open a project
+
+1. Choose **Create Project** and select a folder name.
+2. The application creates standard story folders and a `storyteller.json`
+   project file.
+3. Choose **New Item**, select **scene**, and enter a title.
+4. Use **Open Project** later to return to the same folder.
+
+Your writing is stored in Markdown under folders such as `Scenes`,
+`Characters`, `Locations`, `Plotlines`, `Research`, `Assets`, and `Inbox`.
+
+The SQLite cache in `.storyteller/cache.sqlite3` is disposable. The Markdown
+files and `storyteller.json` remain the source of truth.
+
+## Editing
+
+- Use the left-hand **Project** tree to browse folders and files. Search filters
+  the tree.
+- Edit title, type, status, point of view, story day, characters, locations,
+  and plotlines in the inspector.
+- Write in the Markdown editor.
+- Choose **Save** to update the Markdown file.
+- Changes made in VS Code or another editor are detected and reindexed
+  automatically.
+- Use **New Folder** to create a logical folder under the project or the
+  currently selected folder.
+- Use **New Item** to create a scene, character, location, plotline, research
+  item, or inbox note. The item is placed in its matching project folder.
+- The editor adapts to the selected type: scenes show story metadata,
+  characters show profile fields and biography, and other items show relevant
+  description and notes fields.
+- Change an item's type in the inspector to reclassify it into the matching
+  folder.
+- Choose POV from the character dropdown. Select characters, locations, and
+  plotlines from their multi-select dropdowns; create an entity first for it to
+  appear as a relationship choice.
+- Character items have editable description and biography fields. Open the
+  **Character Dashboard** tab to see calculated scene appearances, locations,
+  and plotlines; double-click an appearance to open that scene.
+- Select any item and open the **Relationship Explorer** tab to see its direct
+  links to characters, scenes, locations, and plotlines. Double-click a linked
+  item to navigate to it.
+- Open **Context Builder** for a deterministic preview of the selected
+  Markdown item and its direct relationships. Choose whether to include related
+  items and Markdown body text, then use **Copy context** when you explicitly
+  want the preview on your clipboard. This feature runs locally and does not
+  contact an AI service or change project files.
+- Drag a Markdown file onto a folder to move it. Drag it above or below another
+  Markdown file in the same folder to change its order. Manual order is saved
+  in the Markdown frontmatter as `sort_order`.
+- Other project files, such as assets, are visible and can be moved into
+  folders. The project configuration and internal cache are kept out of the
+  navigator.
+
+## Timeline
+
+Choose the **Timeline** tab in the project navigator to view scenes in
+story-day order. Click a scene to load it in the editor. Scenes without a
+valid positive whole-number `story_day` appear after numbered scenes. The
+timeline flags missing or invalid days and missing POV, character, and
+location metadata, unresolved POV/character/location/plotline references, and
+reports gaps between assigned story days. References are matched
+case-insensitively against project entities. Multiple scenes on the same day
+are supported.
+
+The timeline is currently read-only: it does not reorder scenes or modify
+Markdown files. Update scene metadata in the editor and save to change the
+timeline.
+
+## Markdown format
+
+The application writes YAML frontmatter followed by plain Markdown:
+
+```md
+---
+type: scene
+title: Arrival
+pov: Sarah
+characters:
+  - Sarah
+  - David
+locations:
+  - Spokane
+plotlines:
+  - Missing Artifact
+story_day: 14
+status: draft
+---
+
+Sarah stepped from the train...
+```
+
+You may edit these files outside the application. The application rebuilds
+its index and relationships from the files.
+
+## Run tests
+
+```powershell
+python -m pytest
+```
+
+## AI policy
+
+AI is optional. The **AI Analysis** tab provides continuity, character
+consistency, and plot-tracking analysis through a local Ollama instance. AI may
+offer evidence-based observations and questions, but it does not write,
+rewrite, or suggest replacement story prose. Analysis results are advisory
+and are never saved to Markdown files.
+
+To enable analysis:
+
+1. Install Ollama separately and download a model, for example
+   `ollama pull llama3.2`.
+2. Start Ollama locally and use a locally downloaded, non-cloud model. The
+   application itself connects only to `127.0.0.1:11434`; it does not contact
+   cloud AI providers. Ollama's own configuration is managed separately.
+3. In **AI Analysis**, choose an analysis type and context scope, then prepare
+   and review the exact context.
+4. Enter an installed model name, approve the local analysis, and select
+   **Analyze with local Ollama**.
+
+No analysis request occurs automatically. The application does not send
+project content until you have previewed it, checked the approval box, and
+started the analysis. Save Markdown changes before preparing context. The
+Context Builder remains local and does not send content to any provider.
+Whole-project context is limited to 100,000 characters; use the selected-item
+scope for larger projects.

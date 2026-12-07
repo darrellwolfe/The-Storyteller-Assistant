@@ -1,0 +1,268 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+from typing import Iterable
+
+from storyteller.engine.graph_manager import GraphManager
+from storyteller.engine.character_dashboard import CharacterDashboard, build_character_dashboard
+from storyteller.engine.context_builder import ContextBundle, build_context_bundle
+from storyteller.engine.metadata_parser import MetadataParser
+from storyteller.engine.relationship_explorer import EntityRelationship, build_relationships
+from storyteller.engine.timeline import TimelineReport, build_timeline
+from storyteller.models.project import Project, StoryEntity
+from storyteller.storage.cache import SQLiteCache
+
+
+class StoryEngine:
+    MARKDOWN_SUFFIXES = {".md", ".markdown"}
+
+    def __init__(self, project: Project):
+        self.project = project
+        self.parser = MetadataParser()
+        self.graph = GraphManager()
+        self.cache = SQLiteCache(project.root)
+        self.entities: list[StoryEntity] = []
+
+    @staticmethod
+    def create_project(root: Path, name: str | None = None) -> Project:
+        root = root.expanduser().resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        project_name = name or root.name
+        project = Project(root=root, name=project_name)
+        for directory in project.directories:
+            (root / directory).mkdir(parents=True, exist_ok=True)
+        (root / "storyteller.json").write_text(
+            json.dumps(
+                {
+                    "name": project_name,
+                    "version": 1,
+                    "directories": project.directories,
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        return project
+
+    @staticmethod
+    def open_project(root: Path) -> Project:
+        root = root.expanduser().resolve()
+        config_path = root / "storyteller.json"
+        if not config_path.is_file():
+            raise ValueError(f"Not a Storyteller project: {root}")
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        return Project(
+            root=root,
+            name=str(config.get("name", root.name)),
+            directories=dict(config.get("directories", {})),
+        )
+
+    def discover_markdown(self) -> Iterable[Path]:
+        return sorted(
+            path
+            for path in self.project.root.rglob("*")
+            if path.is_file()
+            and path.suffix.lower() in self.MARKDOWN_SUFFIXES
+            and ".storyteller" not in path.parts
+        )
+
+    def reindex(self) -> list[StoryEntity]:
+        entities = [self.parser.parse(path) for path in self.discover_markdown()]
+        relationships = self.graph.rebuild(entities)
+        self.cache.replace_entities(entities, relationships)
+        self.entities = entities
+        return entities
+
+    def search(self, query: str) -> list[dict]:
+        if not query.strip():
+            return []
+        return self.cache.search(query.strip())
+
+    def timeline(self) -> TimelineReport:
+        return build_timeline(self.entities)
+
+    def character_dashboard(self, character: StoryEntity) -> CharacterDashboard:
+        return build_character_dashboard(character, self.entities)
+
+    def relationships_for(self, entity: StoryEntity) -> list[EntityRelationship]:
+        return build_relationships(entity, self.graph, self.entities)
+
+    def build_context(
+        self,
+        entity: StoryEntity,
+        include_related: bool = True,
+        include_body: bool = True,
+    ) -> ContextBundle:
+        return build_context_bundle(
+            entity,
+            self.graph,
+            self.entities,
+            self.project.root,
+            include_related=include_related,
+            include_body=include_body,
+        )
+
+    def save_entity(self, entity: StoryEntity) -> StoryEntity:
+        self.parser.save(entity)
+        self.reindex()
+        return entity
+
+    def reclassify_entity(self, entity: StoryEntity, entity_type: str) -> StoryEntity:
+        directory = next(
+            (name for name, kind in self.project.directories.items() if kind == entity_type),
+            "Inbox",
+        )
+        destination = self.project.root / directory
+        destination.mkdir(parents=True, exist_ok=True)
+        entity.type = entity_type
+        entity.metadata["type"] = entity_type
+        if entity.path.parent.resolve() != destination.resolve():
+            return self.move_entity(entity, destination)
+        return self.save_entity(entity)
+
+    def create_entity(self, entity_type: str, title: str, directory: str | None = None) -> StoryEntity:
+        directory = directory or next(
+            (name for name, kind in self.project.directories.items() if kind == entity_type),
+            "Inbox",
+        )
+        path = self.project.root / directory
+        path.mkdir(parents=True, exist_ok=True)
+        filename = "".join(character if character.isalnum() or character in "._- " else "-" for character in title).strip()
+        filename = filename or "Untitled"
+        destination = path / f"{filename}.md"
+        counter = 2
+        while destination.exists():
+            destination = path / f"{filename}-{counter}.md"
+            counter += 1
+        entity = StoryEntity(
+            path=destination,
+            type=entity_type,
+            title=title,
+            body="",
+            metadata={"type": entity_type, "title": title, "status": "draft"},
+        )
+        self.save_entity(entity)
+        return entity
+
+    def create_folder(self, parent: Path, name: str) -> Path:
+        root = self.project.root.resolve()
+        parent = parent.resolve()
+        try:
+            parent.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Folders must be created inside the project.") from error
+        folder_name = name.strip()
+        if (
+            not folder_name
+            or folder_name in {".", ".."}
+            or Path(folder_name).name != folder_name
+            or folder_name.casefold() == ".storyteller"
+        ):
+            raise ValueError("Enter a folder name without a path.")
+        if not parent.is_dir():
+            raise ValueError(f"Folder does not exist: {parent}")
+        destination = parent / folder_name
+        destination.mkdir()
+        return destination
+
+    def move_entity(self, entity: StoryEntity, destination_directory: Path) -> StoryEntity:
+        root = self.project.root.resolve()
+        destination_directory = destination_directory.resolve()
+        try:
+            destination_directory.relative_to(root)
+            entity.path.resolve().relative_to(root)
+        except ValueError as error:
+            raise ValueError("Story files must stay inside the project.") from error
+        if not destination_directory.is_dir():
+            raise ValueError(f"Destination folder does not exist: {destination_directory}")
+        if entity.path.parent.resolve() == destination_directory:
+            return entity
+
+        destination_entities = [
+            item
+            for item in self.entities
+            if item.path.parent.resolve() == destination_directory
+        ]
+        destination_entities.sort(key=self._entity_order_key)
+        destination = destination_directory / entity.path.name
+        counter = 2
+        while destination.exists():
+            destination = destination_directory / f"{entity.path.stem}-{counter}{entity.path.suffix}"
+            counter += 1
+        shutil.move(str(entity.path), str(destination))
+        entity.path = destination
+        destination_entities.append(entity)
+        for index, sibling in enumerate(destination_entities):
+            sibling.metadata["sort_order"] = index
+            self.parser.save(sibling)
+        self.reindex()
+        return entity
+
+    def move_file(self, source: Path, destination_directory: Path) -> Path:
+        root = self.project.root.resolve()
+        source = source.resolve()
+        destination_directory = destination_directory.resolve()
+        try:
+            source.relative_to(root)
+            destination_directory.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Project files must stay inside the project.") from error
+        if source == root / "storyteller.json" or ".storyteller" in source.parts:
+            raise ValueError("Project configuration and cache files cannot be moved.")
+        if not source.is_file():
+            raise ValueError(f"File does not exist: {source}")
+        if not destination_directory.is_dir():
+            raise ValueError(f"Destination folder does not exist: {destination_directory}")
+        if source.parent == destination_directory:
+            return source
+
+        destination = destination_directory / source.name
+        counter = 2
+        while destination.exists():
+            destination = destination_directory / f"{source.stem}-{counter}{source.suffix}"
+            counter += 1
+        shutil.move(str(source), str(destination))
+        if source.suffix.casefold() in self.MARKDOWN_SUFFIXES:
+            self.reindex()
+        return destination
+
+    def reorder_entities(self, directory: Path, ordered_paths: list[Path]) -> None:
+        root = self.project.root.resolve()
+        directory = directory.resolve()
+        try:
+            directory.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Story files must stay inside the project.") from error
+
+        siblings = {
+            entity.path.resolve(): entity
+            for entity in self.entities
+            if entity.path.parent.resolve() == directory
+        }
+        normalized_paths = [path.resolve() for path in ordered_paths]
+        if len(normalized_paths) != len(set(normalized_paths)) or set(normalized_paths) != set(siblings):
+            raise ValueError("The new order must include every story file in the folder exactly once.")
+        for index, path in enumerate(normalized_paths):
+            entity = siblings[path]
+            entity.metadata["sort_order"] = index
+            self.parser.save(entity)
+        self.reindex()
+
+    @staticmethod
+    def _entity_order_key(entity: StoryEntity) -> tuple:
+        order = entity.metadata.get("sort_order")
+        if isinstance(order, bool):
+            order = None
+        try:
+            numeric_order = int(order) if order is not None else None
+        except (TypeError, ValueError):
+            numeric_order = None
+        if numeric_order is None:
+            return (1, 0, entity.title.casefold(), entity.path.name.casefold())
+        return (0, numeric_order, entity.title.casefold(), entity.path.name.casefold())
+
+    def close(self) -> None:
+        self.cache.close()
