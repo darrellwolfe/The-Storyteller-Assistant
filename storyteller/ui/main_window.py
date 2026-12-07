@@ -8,7 +8,7 @@ import wave
 from datetime import datetime
 
 from PySide6.QtCore import QObject, QIODevice, Qt, QTimer, Signal
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QFont, QIcon, QPixmap
 from PySide6.QtMultimedia import (
     QAudio,
     QAudioDevice,
@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QPlainTextEdit,
     QSplitter,
+    QSpinBox,
     QTabWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -131,6 +132,7 @@ class MainWindow(QMainWindow):
         self.theme_input.setCurrentText(saved_theme)
         self.theme_input.blockSignals(False)
         self._apply_theme_selector_font()
+        self._apply_editor_font_setting()
         self.refresh_recent_projects()
         self.autosave_timer = QTimer(self)
         self.autosave_timer.setSingleShot(True)
@@ -296,12 +298,16 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.voice_capture_tab, "Voice Capture")
         self.wiki_tab = self._build_wiki()
         self.editor_tabs.addTab(self.wiki_tab, "Wiki")
+        self.statistics_tab = self._build_statistics()
+        self.editor_tabs.addTab(self.statistics_tab, "Statistics")
         self.editor_tabs.setTabEnabled(1, False)
         self.editor_tabs.setTabEnabled(2, False)
         self.editor_tabs.setTabEnabled(3, False)
         self.editor_tabs.setTabEnabled(4, False)
         self.editor_tabs.setTabEnabled(5, False)
         self.editor_tabs.setTabEnabled(6, False)
+        self.editor_tabs.setTabEnabled(7, True)
+        self.editor_tabs.setTabEnabled(8, True)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -309,6 +315,41 @@ class MainWindow(QMainWindow):
         splitter.setSizes([280, 820])
         root_layout.addWidget(splitter)
         self.setCentralWidget(root)
+
+    def _build_statistics(self) -> QWidget:
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+
+        scene_header = QLabel("Scene Statistics")
+        scene_header.setStyleSheet("font-size: 18px; font-weight: bold;")
+        layout.addWidget(scene_header)
+        self.scene_statistics_label = QLabel(
+            "Select a scene to view live writing statistics."
+        )
+        self.scene_statistics_label.setWordWrap(True)
+        layout.addWidget(self.scene_statistics_label)
+
+        manuscript_header = QLabel("Manuscript Statistics")
+        manuscript_header.setStyleSheet("font-size: 18px; font-weight: bold;")
+        layout.addWidget(manuscript_header)
+        self.manuscript_statistics_label = QLabel("Open a project to view manuscript statistics.")
+        self.manuscript_statistics_label.setWordWrap(True)
+        layout.addWidget(self.manuscript_statistics_label)
+
+        target_layout = QHBoxLayout()
+        target_layout.addWidget(QLabel("Project target"))
+        self.project_target_input = QSpinBox()
+        self.project_target_input.setRange(0, 100_000_000)
+        self.project_target_input.setSingleStep(1000)
+        self.project_target_input.setSpecialValueText("No target")
+        self.project_target_input.setSuffix(" words")
+        self.project_target_input.valueChanged.connect(self.set_project_target)
+        target_layout.addWidget(self.project_target_input)
+        target_layout.addStretch()
+        layout.addLayout(target_layout)
+
+        layout.addStretch()
+        return widget
 
     def _build_menus(self) -> None:
         project_menu = self.menuBar().addMenu("&Project")
@@ -322,10 +363,171 @@ class MainWindow(QMainWindow):
         project_menu.addSeparator()
         project_menu.addAction("New Folder...", self.create_folder)
         project_menu.addAction("New Item...", self.create_entity_dialog)
+        project_menu.addSeparator()
+        project_menu.addAction("Import File...", self.import_file)
+        project_menu.addAction("Export Current Item...", self.export_current_item)
+        project_menu.addAction("Manuscript Details...", self.edit_manuscript_details)
+        project_menu.addAction("Create Manuscript...", self.create_manuscript)
+
+        view_menu = self.menuBar().addMenu("&View")
+        font_menu = view_menu.addMenu("Editor Font")
+        for label, family in (
+            ("Serif - Georgia", "Georgia"),
+            ("Sans serif - Segoe UI", "Segoe UI"),
+            ("Readable - Verdana", "Verdana"),
+        ):
+            font_menu.addAction(
+                label,
+                lambda checked=False, selected=family: self.set_editor_font_family(selected),
+            )
+        size_menu = view_menu.addMenu("Editor Font Size")
+        for size in (12, 14, 16, 18, 20):
+            size_menu.addAction(
+                str(size),
+                lambda checked=False, selected=size: self.set_editor_font_size(selected),
+            )
 
         help_menu = self.menuBar().addMenu("&Help")
         help_menu.addAction("How to Use...", self.show_how_to_use)
         help_menu.addAction("About...", self.show_about)
+
+    def edit_manuscript_details(self) -> None:
+        if not self.engine:
+            QMessageBox.information(self, "Project required", "Create or open a project first.")
+            return
+
+        title, accepted = QInputDialog.getText(
+            self,
+            "Manuscript Title",
+            "Title:",
+            text=self.engine.project.manuscript_title,
+        )
+        if not accepted:
+            return
+        copyright_text, accepted = QInputDialog.getText(
+            self,
+            "Copyright",
+            "Copyright text:",
+            text=self.engine.project.copyright_text,
+        )
+        if not accepted:
+            return
+        dedication, accepted = QInputDialog.getText(
+            self,
+            "Dedication",
+            "Dedication text:",
+            text=self.engine.project.dedication,
+        )
+        if not accepted:
+            return
+
+        self.engine.project.manuscript_title = title.strip()
+        self.engine.project.copyright_text = copyright_text.strip()
+        self.engine.project.dedication = dedication.strip()
+        try:
+            self.engine.save_project_settings()
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Unable to save manuscript details", str(error))
+
+    def import_file(self) -> None:
+        if not self.engine:
+            QMessageBox.information(self, "Project required", "Create or open a project first.")
+            return
+        source, accepted = QFileDialog.getOpenFileName(
+            self,
+            "Import Markdown or Text File",
+            "",
+            "Supported files (*.md *.markdown *.txt)",
+        )
+        if not accepted:
+            return
+        entity_type, accepted = QInputDialog.getItem(
+            self,
+            "Import Item",
+            "Item type:",
+            self.available_entity_types(),
+            0,
+            False,
+        )
+        if not accepted:
+            return
+        try:
+            entity = self.engine.import_file(
+                Path(source),
+                entity_type=entity_type,
+            )
+            self.refresh_project()
+            self.project_navigator.select_path(entity.path)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Unable to import file", str(error))
+
+    def export_current_item(self) -> None:
+        if not self.engine or not self.current_entity:
+            QMessageBox.information(
+                self,
+                "Item required",
+                "Select an item to export.",
+            )
+            return
+        destination, accepted = QFileDialog.getSaveFileName(
+            self,
+            "Export Current Item",
+            str(self.current_entity.path.with_suffix(".docx")),
+            "Word Document (*.docx);;Markdown (*.md);;Plain text (*.txt)",
+        )
+        if not accepted:
+            return
+        try:
+            self.engine.export_entities(
+                Path(destination),
+                [self.current_entity],
+                title=self.current_entity.title,
+            )
+            QMessageBox.information(
+                self,
+                "Export complete",
+                f"Exported {self.current_entity.title} successfully.",
+            )
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Unable to export item", str(error))
+
+    def create_manuscript(self) -> None:
+        if not self.engine:
+            QMessageBox.information(self, "Project required", "Create or open a project first.")
+            return
+        title, accepted = QInputDialog.getText(
+            self,
+            "Create Manuscript",
+            "Manuscript title:",
+            text=self.engine.project.manuscript_title or self.engine.project.name,
+        )
+        if not accepted:
+            return
+        destination, accepted = QFileDialog.getSaveFileName(
+            self,
+            "Create Manuscript",
+            str(self.engine.project.root / f"{title.strip() or 'Manuscript'}.docx"),
+            "Word Document (*.docx);;Markdown (*.md);;Plain text (*.txt)",
+        )
+        if not accepted:
+            return
+        try:
+            self.engine.project.manuscript_title = title.strip()
+            self.engine.save_project_settings()
+            self.engine.export_entities(
+                Path(destination),
+                self.engine.entities,
+                title=title.strip(),
+                copyright_text=self.engine.project.copyright_text,
+                dedication=self.engine.project.dedication,
+            )
+            QMessageBox.information(
+                self,
+                "Manuscript created",
+                f"Created manuscript with {len([item for item in self.engine.entities if item.type.casefold() in {'scene', 'scenes'}])} scene(s).",
+            )
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Unable to create manuscript", str(error))
 
     def show_how_to_use(self) -> None:
         QMessageBox.information(
@@ -1193,6 +1395,7 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(4, True)
         self.editor_tabs.setTabEnabled(5, True)
         self.editor_tabs.setTabEnabled(6, True)
+        self.editor_tabs.setTabEnabled(8, True)
         self.update_voice_capture_controls()
         self.watcher = ProjectFileWatcher(root, self.change_signal.changed.emit)
         self.watcher.start()
@@ -1324,6 +1527,8 @@ class MainWindow(QMainWindow):
         self.close_project_action.setEnabled(False)
         for index in range(4, 7):
             self.editor_tabs.setTabEnabled(index, False)
+        self.editor_tabs.setTabEnabled(8, False)
+        self.refresh_statistics()
         self.update_voice_capture_controls()
         self.logger.info("Closed project %s", engine.project.root)
 
@@ -1362,6 +1567,7 @@ class MainWindow(QMainWindow):
             self.display_project(self.search_input.text())
             self.refresh_timeline()
             self.refresh_review_workspace()
+            self.refresh_statistics()
             self.invalidate_analysis_preview()
         finally:
             self.loading_editor = False
@@ -1746,6 +1952,15 @@ class MainWindow(QMainWindow):
         entity = next((item for item in self.engine.entities if item.path == path), None)
         if entity is not None:
             self.load_entity(entity)
+            self.editor_tabs.setCurrentIndex(0)
+            if _column == 0 or _column == 5:
+                self.story_day_input.setFocus()
+            elif _column == 2:
+                self.pov_input.setFocus()
+            elif _column == 3:
+                self.characters_input.setFocus()
+            elif _column == 4:
+                self.locations_input.setFocus()
 
     def load_entity(self, entity: StoryEntity) -> None:
         self.loading_editor = True
@@ -1784,6 +1999,7 @@ class MainWindow(QMainWindow):
         self.editor_dirty = False
         self.save_status_label.setText("")
         self.loading_editor = False
+        self.refresh_statistics()
 
     def update_editor_for_type(self, entity_type: str) -> None:
         normalized_type = entity_type.strip().casefold()
@@ -2201,6 +2417,109 @@ class MainWindow(QMainWindow):
         else:
             self.logger.error("Could not persist theme setting")
 
+    def set_editor_font_family(self, family: str) -> None:
+        self.app_settings = load_settings()
+        self.app_settings["editor_font_family"] = family
+        save_settings(self.app_settings)
+        self._apply_editor_font_setting()
+
+    def set_editor_font_size(self, size: int) -> None:
+        self.app_settings = load_settings()
+        self.app_settings["editor_font_size"] = int(size)
+        save_settings(self.app_settings)
+        self._apply_editor_font_setting()
+
+    def _apply_editor_font_setting(self) -> None:
+        family = str(
+            self.app_settings.get("editor_font_family", "Georgia")
+        ).strip() or "Georgia"
+        size = int(self.app_settings.get("editor_font_size", 15) or 15)
+        font = QFont(family, max(8, min(32, size)))
+        self.body_editor.setFont(font)
+
+    def set_project_target(self, value: int) -> None:
+        if not self.engine:
+            return
+        try:
+            self.engine.set_target_word_count(value if value > 0 else None)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Unable to save project target", str(error))
+            return
+        self.refresh_statistics()
+
+    def refresh_statistics(self) -> None:
+        if not self.engine:
+            self.scene_statistics_label.setText(
+                "Select a scene to view live writing statistics."
+            )
+            self.manuscript_statistics_label.setText(
+                "Open a project to view manuscript statistics."
+            )
+            self.project_target_input.blockSignals(True)
+            self.project_target_input.setValue(0)
+            self.project_target_input.blockSignals(False)
+            return
+
+        self.project_target_input.blockSignals(True)
+        self.project_target_input.setValue(
+            self.engine.project.target_word_count or 0
+        )
+        self.project_target_input.blockSignals(False)
+
+        if self.current_entity and self.current_entity.type.strip().casefold() in {
+            "scene",
+            "scenes",
+        }:
+            scene_text = self.body_editor.toPlainText()
+            from storyteller.engine.statistics import calculate_text_statistics
+
+            statistics = calculate_text_statistics(scene_text)
+            common_words = ", ".join(
+                f"{word} ({count})"
+                for word, count in statistics.common_words
+            ) or "None"
+            self.scene_statistics_label.setText(
+                f"Words: {statistics.word_count}\n"
+                f"Characters: {statistics.character_count} "
+                f"({statistics.character_count_without_whitespace} without whitespace)\n"
+                f"Paragraphs: {statistics.paragraph_count}\n"
+                f"Sentences: {statistics.sentence_count}\n"
+                f"Average paragraph: {statistics.average_paragraph_length:.1f} words\n"
+                f"Average sentence: {statistics.average_sentence_length:.1f} words\n"
+                f"Reading time: {statistics.reading_time_minutes:.1f} minutes\n"
+                f"Top 20 common words: {common_words}"
+            )
+        else:
+            self.scene_statistics_label.setText(
+                "Select a scene to view live writing statistics."
+            )
+
+        manuscript = self.engine.manuscript_statistics()
+        common_words = ", ".join(
+            f"{word} ({count})"
+            for word, count in manuscript.text.common_words
+        ) or "None"
+        target_text = ""
+        if manuscript.target_word_count:
+            target_text = (
+                f"\nProject target: {manuscript.target_word_count:,} words\n"
+                f"Completion: {manuscript.completion_percentage:.1f}% "
+                f"({manuscript.remaining_word_count:,} words remaining)"
+            )
+        self.manuscript_statistics_label.setText(
+            f"Scenes: {manuscript.scene_count}\n"
+            f"Words: {manuscript.word_count}\n"
+            f"Characters: {manuscript.text.character_count} "
+            f"({manuscript.text.character_count_without_whitespace} without whitespace)\n"
+            f"Paragraphs: {manuscript.text.paragraph_count}\n"
+            f"Sentences: {manuscript.text.sentence_count}\n"
+            f"Average paragraph: {manuscript.text.average_paragraph_length:.1f} words\n"
+            f"Average sentence: {manuscript.text.average_sentence_length:.1f} words\n"
+            f"Reading time: {manuscript.text.reading_time_minutes:.1f} minutes\n"
+            f"Top 20 common words: {common_words}"
+            f"{target_text}"
+        )
+
     def _apply_theme_selector_font(self) -> None:
         theme_font = self.theme_input.font()
         theme_font.setPointSize(14)
@@ -2213,6 +2532,7 @@ class MainWindow(QMainWindow):
         self.editor_dirty = True
         self.save_status_label.setText("Unsaved...")
         self.autosave_timer.start()
+        self.refresh_statistics()
 
     def autosave_current(self) -> None:
         if not self.editor_dirty or not self.current_entity:
@@ -2235,6 +2555,7 @@ class MainWindow(QMainWindow):
         self.body_editor.clear()
         self.save_status_label.clear()
         self.loading_editor = False
+        self.refresh_statistics()
 
     def _handle_external_change(self, refreshed: StoryEntity) -> None:
         if self.loaded_entity_signature is None:

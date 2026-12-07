@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 from typing import Iterable
+from pathlib import Path
 
 from storyteller.engine.graph_manager import GraphManager
 from storyteller.engine.character_dashboard import CharacterDashboard, build_character_dashboard
@@ -12,6 +13,12 @@ from storyteller.engine.metadata_parser import MetadataParser
 from storyteller.engine.relationship_explorer import EntityRelationship, build_relationships
 from storyteller.engine.review_mode import ReviewNotes, ReviewNotesStore
 from storyteller.engine.timeline import TimelineReport, build_timeline
+from storyteller.engine.statistics import (
+    ManuscriptStatistics,
+    TextStatistics,
+    calculate_manuscript_statistics,
+    calculate_scene_statistics,
+)
 from storyteller.models.project import Project, StoryEntity
 from storyteller.storage.cache import SQLiteCache
 
@@ -56,11 +63,57 @@ class StoryEngine:
         if not config_path.is_file():
             raise ValueError(f"Not a Storyteller project: {root}")
         config = json.loads(config_path.read_text(encoding="utf-8"))
+        raw_target = config.get("target_word_count")
+        target_word_count = None
+        if isinstance(raw_target, int) and not isinstance(raw_target, bool):
+            target_word_count = max(0, raw_target)
         return Project(
             root=root,
             name=str(config.get("name", root.name)),
+            target_word_count=target_word_count,
+            manuscript_title=str(config.get("manuscript_title", "")),
+            copyright_text=str(config.get("copyright_text", "")),
+            dedication=str(config.get("dedication", "")),
             directories=dict(config.get("directories", {})),
         )
+
+    def save_project_settings(self) -> None:
+        config_path = self.project.root / "storyteller.json"
+        if config_path.is_file():
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+        else:
+            config = {}
+        config["name"] = self.project.name
+        config["version"] = config.get("version", 1)
+        config["directories"] = self.project.directories
+        if self.project.target_word_count is None:
+            config.pop("target_word_count", None)
+        else:
+            config["target_word_count"] = max(0, int(self.project.target_word_count))
+        if self.project.manuscript_title:
+            config["manuscript_title"] = self.project.manuscript_title
+        else:
+            config.pop("manuscript_title", None)
+        if self.project.copyright_text:
+            config["copyright_text"] = self.project.copyright_text
+        else:
+            config.pop("copyright_text", None)
+        if self.project.dedication:
+            config["dedication"] = self.project.dedication
+        else:
+            config.pop("dedication", None)
+        temporary = config_path.with_suffix(".tmp")
+        temporary.write_text(
+            json.dumps(config, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        temporary.replace(config_path)
+
+    def set_target_word_count(self, target_word_count: int | None) -> None:
+        if target_word_count is not None:
+            target_word_count = max(0, int(target_word_count))
+        self.project.target_word_count = target_word_count or None
+        self.save_project_settings()
 
     def discover_markdown(self) -> Iterable[Path]:
         return sorted(
@@ -113,6 +166,15 @@ class StoryEngine:
     def save_review_notes(self, scene: StoryEntity, text: str) -> ReviewNotes:
         return self.review_notes.save(scene, text)
 
+    def scene_statistics(self, scene: StoryEntity) -> TextStatistics:
+        return calculate_scene_statistics(scene)
+
+    def manuscript_statistics(self) -> ManuscriptStatistics:
+        return calculate_manuscript_statistics(
+            self.entities,
+            self.project.target_word_count,
+        )
+
     def save_entity(self, entity: StoryEntity) -> StoryEntity:
         self.parser.save(entity)
         self.reindex()
@@ -154,6 +216,78 @@ class StoryEngine:
         )
         self.save_entity(entity)
         return entity
+
+    def import_file(
+        self,
+        source: Path,
+        entity_type: str = "scene",
+        directory: str | None = None,
+    ) -> StoryEntity:
+        source = source.expanduser().resolve()
+        if not source.is_file():
+            raise ValueError(f"Import file does not exist: {source}")
+        if source.suffix.casefold() not in {".md", ".markdown", ".txt"}:
+            raise ValueError("Supported import formats are Markdown and plain text.")
+
+        if source.suffix.casefold() in {".md", ".markdown"}:
+            imported = self.parser.parse(source)
+            title = str(imported.metadata.get("title", "")).strip() or source.stem
+            body = imported.body
+            metadata = dict(imported.metadata)
+            metadata.setdefault("type", entity_type)
+            metadata.setdefault("title", title)
+            imported_type = str(metadata.get("type", entity_type)).strip() or entity_type
+        else:
+            title = source.stem
+            body = source.read_text(encoding="utf-8")
+            metadata = {"type": entity_type, "title": title, "status": "draft"}
+            imported_type = entity_type
+
+        entity = self.create_entity(
+            imported_type,
+            title,
+            directory=directory,
+        )
+        entity.body = body
+        entity.metadata.update(metadata)
+        entity.metadata["type"] = imported_type
+        entity.metadata["title"] = title
+        self.save_entity(entity)
+        return entity
+
+    def export_entities(
+        self,
+        destination: Path,
+        entities: Iterable[StoryEntity],
+        *,
+        title: str = "",
+        copyright_text: str = "",
+        dedication: str = "",
+    ) -> Path:
+        destination = destination.expanduser().resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        suffix = destination.suffix.casefold()
+        if suffix == ".docx":
+            from storyteller.engine.manuscript import export_docx
+
+            return export_docx(
+                destination,
+                entities,
+                title,
+                copyright_text,
+                dedication,
+            )
+        if suffix not in {".md", ".markdown", ".txt"}:
+            raise ValueError("Supported export formats are DOCX, Markdown, and plain text.")
+        from storyteller.engine.manuscript import export_markdown
+
+        return export_markdown(
+            destination,
+            entities,
+            title,
+            copyright_text,
+            dedication,
+        )
 
     def create_folder(self, parent: Path, name: str) -> Path:
         root = self.project.root.resolve()

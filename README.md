@@ -125,6 +125,15 @@ are retained across reindexing and travel with the project folder.
 - Use the **Theme** selector in the top toolbar to switch among **Dark**,
   **Light**, and **Sepia**. Dark is selected on first launch; your choice is
   remembered between launches.
+- Use **View > Editor Font** to choose Georgia serif, Segoe UI sans serif,
+  or Verdana readability styling. Use **View > Editor Font Size** to select
+  a writing font size from 12 to 20 points.
+- Open the **Statistics** tab for live scene and manuscript counts. Scene
+  statistics cover the selected scene; manuscript statistics include all
+  Scene documents and update after writing or project changes.
+- Set a project target in **Statistics**. The target is stored in
+  `storyteller.json`, and the manuscript panel shows remaining words and
+  completion percentage.
 - The color palette, contrast guidance, CSS variables, and component examples
   are documented in [`design/theme-guide.md`](./design/theme-guide.md). The
   companion Tailwind config is for future web views or prototypes; the current
@@ -187,6 +196,23 @@ are retained across reindexing and travel with the project folder.
 - Other project files, such as assets, are visible and can be moved into
   folders. The project configuration and internal cache are kept out of the
   navigator.
+
+## Import and manuscript export
+
+- Choose **Project > Import File** to copy a Markdown or plain-text file into
+  the project as a scene or another selected entity type.
+- Choose **Project > Export Current Item** to export the selected item as
+  DOCX, Markdown, or plain text.
+- Choose **Project > Manuscript Details** to set the manuscript title,
+  copyright text, and dedication stored in `storyteller.json`.
+- Choose **Project > Create Manuscript** to assemble the project's scenes into
+  one Markdown, plain-text, or DOCX manuscript. Scene titles, title page,
+  copyright, and dedication are arranged as front matter; scene bodies remain
+  unchanged in the project.
+
+Manuscript scene order follows each scene's valid story day, then manual
+`sort_order`, then title and path. Only entity type `scene` or `scenes`
+contributes to manuscript statistics and assembly.
 
 ## Timeline
 

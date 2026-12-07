@@ -72,3 +72,17 @@ closing, and new item/folder actions under **Project**. **Help** provides
 toolbar with larger text and control dimensions for readability. It defaults
 to a dark navy-and-antique-gold theme and offers Light and Sepia alternatives.
 The About dialog displays the current replaceable placeholder logo.
+
+## Phase 5 Writing Statistics and Publishing
+
+The application reports live scene and manuscript statistics for scene
+Markdown bodies. Counts include words, characters, paragraphs, sentences,
+average paragraph and sentence length, the top 20 common words, and reading
+time. Manuscript totals exclude frontmatter and non-scene entity bodies.
+
+Projects may define a target word count in `storyteller.json`. The UI displays
+completion and remaining words without modifying scene files.
+
+Users may import Markdown or plain text and export selected items or assembled
+scenes as Markdown, plain text, or DOCX. Manuscript exports support title,
+copyright, and dedication front pages and never alter source scene Markdown.

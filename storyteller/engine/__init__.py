@@ -6,6 +6,14 @@ from .character_dashboard import CharacterAppearance, CharacterDashboard, build_
 from .relationship_explorer import EntityRelationship, build_relationships
 from .context_builder import ContextBundle, build_context_bundle
 from .review_mode import ReviewNotes, ReviewNotesStore
+from .statistics import (
+    ManuscriptStatistics,
+    TextStatistics,
+    calculate_manuscript_statistics,
+    calculate_scene_statistics,
+    calculate_text_statistics,
+)
+from .manuscript import assemble_markdown, ordered_scenes
 
 __all__ = [
     "MetadataParser",
@@ -23,4 +31,11 @@ __all__ = [
     "build_context_bundle",
     "ReviewNotes",
     "ReviewNotesStore",
+    "ManuscriptStatistics",
+    "TextStatistics",
+    "calculate_manuscript_statistics",
+    "calculate_scene_statistics",
+    "calculate_text_statistics",
+    "assemble_markdown",
+    "ordered_scenes",
 ]

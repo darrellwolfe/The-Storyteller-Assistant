@@ -77,6 +77,12 @@
 - StoryQL
 - Collaboration features
 - Publishing workflows
+  - [x] Scene and manuscript statistics
+  - [x] Project target word count
+  - [x] Markdown, plain-text, and DOCX item/manuscript export
+  - [x] Markdown and plain-text import
+  - [x] Manuscript title, copyright, and dedication front pages
+  - [ ] Advanced publishing templates and preview
 
 ## Success Criteria
 - Open markdown directly in VS Code

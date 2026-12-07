@@ -322,3 +322,24 @@ order.
 - Finish with `git diff --check` and inspect the worktree, preserving the
   unrelated `storyteller/ui/main_window.py` change. Keep this history
   append-only.
+
+## 2026-12-07
+
+- Added deterministic scene and manuscript text statistics for word, character,
+  paragraph, sentence, average length, common-word, and reading-time metrics.
+- Added a project target word count stored in `storyteller.json`, with
+  completion percentage and remaining-word display.
+- Added live Scene and Manuscript statistics in the desktop UI and selectable
+  serif, sans-serif, and readability-focused editor fonts and font sizes.
+- Added Markdown and plain-text import plus DOCX, Markdown, and plain-text
+  selected-item and manuscript export.
+- Added manuscript title, copyright, and dedication project settings and
+  DOCX/Markdown front pages.
+- Added Storyteller scene assembly in story-day order with stable manual
+  sort-order and title fallbacks.
+- Added statistics, import/export, project-target, and sample Markdown tests.
+- Updated README, roadmap, architecture, and product requirements.
+- Installed `python-docx` through the project dependency manifest.
+- Retried Android `testDebugUnitTest assembleDebug lintDebug` with the
+  Android Studio JDK and SDK configured. Validation remains blocked by stale
+  locked build-output directories that Gradle could not delete.

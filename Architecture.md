@@ -63,6 +63,21 @@ storyteller/
 - Persist review notes as separate Markdown files under `.storyteller/review-notes`
 - Keep review notes outside the disposable SQLite cache and scene documents
 
+### WritingStatistics
+- Calculate word, character, paragraph, sentence, reading-time, and common-word
+  metrics for a scene or the complete scene manuscript.
+- Aggregate only entities whose type is `scene` or `scenes`.
+- Read project target word count from `storyteller.json` and calculate remaining
+  words and completion without persisting generated metrics.
+
+### ManuscriptAssembly
+- Assemble scenes in story-day order, then manual sort order and title as stable
+  fallbacks.
+- Export selected entities or a complete scene manuscript to Markdown, plain
+  text, or DOCX.
+- Add optional manuscript title, copyright, and dedication front pages.
+- Preserve source Markdown scenes; export and assembly are non-mutating.
+
 ### VoiceCapture
 - Capture microphone audio through Qt Multimedia as mono 16-bit PCM WAV
 - Keep recordings temporary until the user saves or discards them

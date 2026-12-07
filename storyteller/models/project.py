@@ -26,6 +26,10 @@ class StoryEntity:
 class Project:
     root: Path
     name: str
+    target_word_count: int | None = None
+    manuscript_title: str = ""
+    copyright_text: str = ""
+    dedication: str = ""
     directories: dict[str, str] = field(
         default_factory=lambda: {
             "Scenes": "scene",
