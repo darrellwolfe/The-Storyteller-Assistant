@@ -23,7 +23,29 @@ Task Begins:
 For this task, you are not writing the program. You are the oversear and project manager. Review the root .md files to understand the project. Determine what has been done and hasn't been done yet. Look for ways the project can be improved for the writer. Make suggestions (including UI and features). Make a list of items already known that are still undone, and make a list of proposed features or upgrades. 
 
 
+Project review
+The project has moved well beyond its original MVP. The desktop app already includes Markdown projects, a type-aware editor, timeline and character views, relationship exploration, review notes, voice capture, an offline writing reference library, and optional local AI analysis. There is also an Android companion for browsing projects and creating Inbox notes.
 
+The central product idea is clear: writers own their Markdown files, and AI analysis is optional and advisory. The main gap is now less about adding another feature and more about making the current set cohesive, easy to learn, and dependable across desktop and Android.
+Known work still outstanding
+- Phase 5: StoryQL, collaboration, and publishing workflows remain roadmap items.
+- Android validation: The latest revision says the Android unit tests and APK assembly completed, but lint was still running when work paused. The final APK also had not been installed and smoke-tested on an emulator. Treat Android as implemented, with final validation still outstanding.
+- Roadmap accuracy: Several Phase 1 items are unchecked even though the repository contains project creation, Markdown storage, metadata editing, file watching, search, and a scene editor. Conversely, the roadmap checks drag-and-drop ordering, while the README describes the Timeline as read-only. Clarify which ordering behavior belongs to the project tree and which belongs to the Timeline.
+- Release readiness: The documents describe a strong feature set, but the Android notes still call for a final validation pass. The README also describes a personal debug APK flow rather than a general release process.
+Suggested improvements for writers
+Prioritize next
+1. Make the first project easier to understand. Add a guided sample project or a small onboarding flow that introduces scenes, metadata, timeline warnings, and the Wiki. A new user should be able to learn the workflow without reading the full README first.
+2. Connect warnings to fixes. In Timeline and Review Mode, let writers jump from a warning to the relevant metadata field, then clearly show when the issue has been resolved. This makes continuity checks more actionable while keeping the writer in control.
+3. Improve project navigation as features grow. The interface has many distinct views. Consider grouping them by task—writing, story structure, review, and reference—or offering a way to hide or reorder views. Keep the editor easy to reach.
+4. Make backups and recovery visible. Add a clear, documented backup workflow and a way to recover from accidental file moves or edits. This would reinforce the project’s promise that Markdown files remain the source of truth.
+Consider after that
+- Story structure: Add optional chapters, acts, or sections so writers can organize scenes at more than one level.
+- Writing progress: Offer optional word counts and goals by scene, day, or project. Keep them unobtrusive and user-configurable.
+- Better search and filtering: Let writers combine filters such as character, location, plotline, status, and story day, then save frequently used views.
+- Publishing workflow: Support assembling selected scenes into a manuscript and exporting to common formats, with a preview before export.
+- Android development: If mobile writing is a goal, consider editing existing notes and scenes with conflict handling. The current companion intentionally limits itself to read-only previews and new Inbox notes.
+- AI review transparency: Make it easy to inspect what context was sent and which findings cite which scenes. This would strengthen the existing approval step and help writers evaluate analysis.
+These are proposals, not existing requirements. I did not change project files, so no Revisions.md entry was needed.
 
 
 
