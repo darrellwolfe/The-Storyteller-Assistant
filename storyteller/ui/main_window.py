@@ -351,8 +351,10 @@ class MainWindow(QMainWindow):
             "<b>The Storyteller Assistant</b><br><br>"
             "An offline-first writing workspace that organizes stories in "
             "Markdown without writing them for you.<br><br>"
-            "Licensed under the GNU Affero General Public License v3.0.<br>"
-            "The displayed logo is temporary placeholder artwork."
+            "Licensed under the GNU Affero General Public License v3.0.<br><br>"
+            "The displayed logo is temporary placeholder artwork.<br><br>"
+            "Copyright © 2026 The Storyteller Assistant contributors.<br><br>"
+            "Author: Darrell G Wolfe.<br><br>"
         )
         logo = QPixmap(str(APP_LOGO_PATH))
         if logo.isNull():

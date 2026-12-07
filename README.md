@@ -75,6 +75,25 @@ To create a new EXE when needed:
 Run the build task only when you want a new distributable. Normal launches
 and tests do not rebuild the EXE.
 
+### Android companion
+
+The Android MVP is a separate native app in [`mobile\android`](./mobile/android).
+Open that folder in Android Studio, let Gradle sync, then run it on an emulator
+or connected phone. It lets you choose a project folder, browse Markdown
+read-only, and create new notes in `Inbox`.
+
+To install without the Play Store, build a debug APK in Android Studio using
+**Build > Build App Bundle(s) / APK(s) > Build APK(s)**. The APK appears at
+`mobile\android\app\build\outputs\apk\debug\app-debug.apk`; transfer it to your
+phone and approve the Android prompt to install from that source. This debug
+APK is for personal testing. See [`mobile\android\README.md`](./mobile/android/README.md)
+for details.
+
+The app does not implement cloud syncing. It relies on the storage provider
+chosen in Android's folder picker; sync, offline availability, and write
+support depend on that provider. Avoid editing the same file on desktop and
+phone simultaneously.
+
 ## Create or open a project
 
 1. Choose **Project > Create Project** and select a folder name.

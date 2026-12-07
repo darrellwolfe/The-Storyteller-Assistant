@@ -231,6 +231,10 @@ Use existing folder synchronization:
 - Synology
 - NAS
 
+The Android companion follows the same principle: it opens folders exposed by
+Android's system file picker and relies on the selected provider for sync and
+offline availability. The app does not add its own cloud service.
+
 No proprietary cloud storage.
 
 ## Success Criteria

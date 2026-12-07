@@ -36,6 +36,20 @@ send recordings to a remote service. Recording and audio-note saving do not
 require the optional Vosk dependency. Pending recordings must be saved,
 discarded, or canceled before closing or switching projects.
 
+## Phase 4 Android Companion
+
+The Android companion opens a user-selected project folder through Android's
+Storage Access Framework and remembers the granted folder access. It browses
+Markdown files as read-only previews and creates new `Inbox` Markdown notes
+without changing existing story documents. Notes use the desktop app's `type`,
+`title`, and `status` frontmatter fields.
+
+The app does not implement a cloud service or upload project content. Sync and
+offline availability are provided by the selected Android storage provider,
+when supported. Provider write limitations and access errors must be shown to
+the user. The app must preserve the product's human-authorship boundary and
+must not generate story prose.
+
 ## Reference Wiki
 
 The application includes an offline, searchable reference library for writing

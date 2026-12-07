@@ -50,7 +50,11 @@
 - [x] Keep findings advisory and prohibit generated/replaced story prose
 
 ## Phase 4
-- Mobile companion app
+- [x] Android companion: choose and remember a project folder through Android's
+  system picker
+- [x] Browse project folders and Markdown as read-only previews
+- [x] Create new Inbox notes using desktop-compatible frontmatter
+- [x] Build and sideload a debug APK without Play Store registration
 - [x] Voice capture with local transcription, editable transcript review, and
   linked audio stored in the project
 - [x] Review Mode with story-day scene navigation and current continuity warnings

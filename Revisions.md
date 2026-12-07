@@ -293,3 +293,32 @@ order.
   theme configuration for future web views or prototypes.
 - Documented measured WCAG contrast ratios and accessible text/focus variants;
   expanded UI tests for dark-first defaults, palette values, and theme switching.
+
+## 2026-12-06
+
+- Started the native Android companion under `mobile/android` with Android's
+  system folder picker, persisted project access, Markdown browsing, and
+  read-only file previews.
+- Added creation of new Inbox Markdown notes using the desktop frontmatter
+  format, plus focused formatter tests; existing project documents remain
+  untouched.
+- Documented Android Studio setup, debug APK sideloading, provider-managed
+  sync, and updated the mobile requirements, architecture, roadmap, and README.
+- Hardened the Android build with API 37 targeting, launcher and backup
+  resources, and system-bar inset handling for edge-to-edge layouts.
+
+## 2026-12-07 — Work paused
+
+- Paused at the user's request to reduce memory use; the active Gradle process
+  and API 37 emulator were stopped.
+- A full clean validation had passed before the final unused-import/state
+  cleanup. The latest incremental run completed unit tests and APK assembly
+  but was stopped while lint was still running. Resume with
+  `testDebugUnitTest assembleDebug lintDebug` from the temporary validation
+  copy and confirm the final lint result.
+- The final APK has not been installed or smoke-tested on the API 37 emulator.
+  If resources allow, verify launch, persisted folder access, browsing, and
+  Inbox note creation; then copy the verified APK to a user-accessible path.
+- Finish with `git diff --check` and inspect the worktree, preserving the
+  unrelated `storyteller/ui/main_window.py` change. Keep this history
+  append-only.

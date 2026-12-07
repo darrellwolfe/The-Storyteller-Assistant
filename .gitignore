@@ -9,3 +9,8 @@ dist/
 build/
 *.spec
 *.egg-info/
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml

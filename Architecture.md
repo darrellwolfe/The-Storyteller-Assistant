@@ -80,6 +80,16 @@ storyteller/
   entities or apply them to story files
 - License application source and the bundled Wiki catalog under AGPL-3.0
 
+### AndroidCompanion
+- Use Android's Storage Access Framework to select a project folder and persist
+  the user's granted access
+- Browse folders and Markdown documents from the selected provider
+- Keep existing Markdown previews read-only; create new notes only in `Inbox`
+- Use the desktop application's Inbox frontmatter format
+- Delegate cloud synchronization and offline availability to the selected
+  storage provider; do not upload project content or implement proprietary sync
+- Keep mobile-specific Android Studio and Gradle files under `mobile/android`
+
 ### FileWatcher
 - Detect create/modify/delete
 - Trigger reindexing
@@ -126,6 +136,11 @@ storyteller/
 - Review Mode
 - Voice Capture
 - Reference Wiki
+
+The Android companion is a separate native application under `mobile/android`.
+Its first milestone uses the system document provider for project access,
+shows Markdown read-only, and creates new Inbox notes. Provider-specific sync
+behavior is outside the app's control.
 
 The initial timeline view is read-only. Scene ordering is derived from each
 scene's `story_day` frontmatter value, and warnings are recalculated from
