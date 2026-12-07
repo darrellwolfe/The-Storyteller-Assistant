@@ -9,6 +9,7 @@ import wave
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtMultimedia import QAudio, QAudioFormat, QAudioSource, QMediaDevices
 from PySide6.QtWidgets import QApplication
 
 from storyteller.engine.story_engine import StoryEngine
@@ -17,7 +18,7 @@ from storyteller.engine.voice_capture import (
     save_voice_capture,
     transcribe_wav,
 )
-from storyteller.ui.main_window import MainWindow
+from storyteller.ui.main_window import MainWindow, _voice_audio_error_present
 from storyteller.ui.voice_transcription_worker import VoiceTranscriptionWorker
 
 
@@ -122,6 +123,18 @@ def test_transcription_worker_emits_actionable_failure():
     worker.run()
 
     assert failures == ["Recording not found: missing.wav"]
+
+
+def test_qt_no_error_value_allows_microphone_start():
+    audio_format = QAudioFormat()
+    audio_format.setSampleRate(16000)
+    audio_format.setChannelCount(1)
+    audio_format.setSampleFormat(QAudioFormat.SampleFormat.Int16)
+    source = QAudioSource(QMediaDevices.defaultAudioInput(), audio_format)
+
+    assert source.error().name == "NoError"
+    assert not _voice_audio_error_present(source.error())
+    assert _voice_audio_error_present(QAudio.Error.OpenError)
 
 
 def test_save_voice_capture_creates_linked_audio_and_inbox_note(tmp_path: Path):

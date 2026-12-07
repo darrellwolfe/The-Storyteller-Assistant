@@ -29,5 +29,8 @@ storyteller = "storyteller.app.main:main"
 [tool.setuptools.packages.find]
 include = ["storyteller*"]
 
+[tool.setuptools.package-data]
+"storyteller.wiki" = ["*.json", "*.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

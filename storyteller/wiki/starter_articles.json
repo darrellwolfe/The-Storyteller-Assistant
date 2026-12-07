@@ -1,0 +1,186 @@
+[
+  {
+    "id": "magic-system-design",
+    "title": "Magic system design",
+    "topic": "Magic systems",
+    "section": "Overview",
+    "description": "A magic system is the set of abilities, limits, costs, and assumptions that make supernatural events feel coherent within a story. Systems range from clearly explained to deliberately mysterious; many combine both approaches.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-visibility",
+    "title": "How much the reader knows",
+    "topic": "Magic systems",
+    "section": "Design lenses",
+    "description": "A system can explain its rules openly, reveal them gradually, or leave important parts uncertain. The amount of explanation affects how readily readers can understand magical solutions and how much wonder or uncertainty remains.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-limits",
+    "title": "Limits and constraints",
+    "topic": "Magic systems",
+    "section": "Design lenses",
+    "description": "Constraints define what magic cannot do, when it fails, or who can use it. Limits help distinguish possible solutions from impossible ones and can make the boundaries of a fictional world meaningful.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-costs",
+    "title": "Costs and consequences",
+    "topic": "Magic systems",
+    "section": "Design lenses",
+    "description": "Using magic may demand time, materials, effort, risk, obligation, or some other consequence. A cost matters most when it changes the choices available to characters or communities.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-access",
+    "title": "Access and learning",
+    "topic": "Magic systems",
+    "section": "Design lenses",
+    "description": "Access asks who can use magic and how that ability is acquired: for example, through study, inheritance, circumstance, technology, or shared practice. Access rules can shape institutions and social relationships.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-social-effects",
+    "title": "Social effects",
+    "topic": "Magic systems",
+    "section": "Design lenses",
+    "description": "When magic exists in a setting, its availability and consequences can influence work, law, medicine, conflict, belief, and everyday routines. Considering these effects helps connect a system to the wider world.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-innate-ability",
+    "title": "Innate ability",
+    "topic": "Magic systems",
+    "section": "System patterns",
+    "description": "Some systems make magical ability an inborn trait or capacity. This raises questions about how ability is recognized, whether it can be developed, and how people without it relate to those who have it.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-learned-practice",
+    "title": "Learned practice",
+    "topic": "Magic systems",
+    "section": "System patterns",
+    "description": "In a learned system, people acquire magical knowledge or skill through study, training, observation, or apprenticeship. Access to teachers, time, and materials can affect who is able to learn.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-ritual",
+    "title": "Ritual practice",
+    "topic": "Magic systems",
+    "section": "System patterns",
+    "description": "Ritual systems use deliberate actions, sequences, symbols, materials, or timing to produce effects. Their procedures may be repeatable, culturally meaningful, highly variable, or partly mysterious.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-artifact",
+    "title": "Artifact-mediated magic",
+    "topic": "Magic systems",
+    "section": "System patterns",
+    "description": "In artifact-mediated systems, objects enable, focus, store, or alter magical effects. Questions include how objects are made, maintained, transferred, limited, and understood by their users.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-relationship",
+    "title": "Relationship-based magic",
+    "topic": "Magic systems",
+    "section": "System patterns",
+    "description": "Some systems make magical ability depend on a bond, agreement, community, or relationship with another being or force. The nature of that relationship can shape access, obligation, and consequence.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "magic-system-resource-bound",
+    "title": "Resource-bound magic",
+    "topic": "Magic systems",
+    "section": "System patterns",
+    "description": "Resource-bound systems require something limited or replenishable, such as energy, materials, time, or attention. Scarcity and access to the resource can influence how magic is used and who benefits.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "character-change-arc",
+    "title": "Character change arc",
+    "topic": "Character arcs",
+    "section": "Overview",
+    "description": "A character arc describes how a character's perspective, priorities, identity, or behavior changes—or is tested—over the course of a story. Not every compelling character changes in the same way, or at all.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "positive-change-arc",
+    "title": "Positive change arc",
+    "topic": "Character arcs",
+    "section": "Arc patterns",
+    "description": "In a positive change arc, a character moves toward a more constructive understanding or way of living. The specific change and its value depend on the character, the story, and the reader's interpretation.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "negative-change-arc",
+    "title": "Negative change arc",
+    "topic": "Character arcs",
+    "section": "Arc patterns",
+    "description": "In a negative change arc, a character's beliefs, choices, or circumstances lead toward loss, harm, disillusionment, or a more destructive outlook. The decline may be gradual, resisted, or recognized only in retrospect.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "flat-character-arc",
+    "title": "Flat character arc",
+    "topic": "Character arcs",
+    "section": "Arc patterns",
+    "description": "In a flat character arc, the central character remains committed to a defining value or understanding while the surrounding people or world are changed or challenged. The character can still learn details and face personal consequences.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "point-of-view",
+    "title": "Point of view",
+    "topic": "Writing techniques",
+    "section": "Narration",
+    "description": "Point of view determines whose perceptions and knowledge shape a passage. Choices such as first person, third person limited, or a broader narrator affect access to information, intimacy, and narrative distance.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "subtext",
+    "title": "Subtext",
+    "topic": "Writing techniques",
+    "section": "Meaning and implication",
+    "description": "Subtext is meaning conveyed indirectly through context, omission, behavior, or contrast between what is said and what is understood. It lets readers infer tensions or intentions without explicit explanation.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "foreshadowing",
+    "title": "Foreshadowing",
+    "topic": "Writing techniques",
+    "section": "Structure and expectation",
+    "description": "Foreshadowing places information or details that gain significance in light of later events. It can prepare expectations, create suspense, or reward recognition without requiring every hint to be obvious.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "dramatic-irony",
+    "title": "Dramatic irony",
+    "topic": "Writing techniques",
+    "section": "Structure and expectation",
+    "description": "Dramatic irony occurs when readers know something important that one or more characters do not. The difference in knowledge can shape anticipation, suspense, humor, or concern.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "exposition",
+    "title": "Exposition",
+    "topic": "Writing techniques",
+    "section": "Information",
+    "description": "Exposition provides information readers need about characters, circumstances, or a story world. It can appear through narration, dialogue, action, or context, and its timing affects how readers interpret events.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "pacing",
+    "title": "Pacing",
+    "topic": "Writing techniques",
+    "section": "Structure and rhythm",
+    "description": "Pacing is the felt rate at which narrative events and information unfold. It is influenced by scene length, summary, detail, transitions, and changes in tension—not simply by how many events occur.",
+    "source": "Storyteller Assistant editorial starter entry"
+  },
+  {
+    "id": "scene-turn",
+    "title": "Scene turn",
+    "topic": "Writing techniques",
+    "section": "Scenes",
+    "description": "A scene turn is a meaningful shift in a scene, such as a change in knowledge, leverage, intention, or emotional direction. Looking for a shift can help describe what a scene contributes to the larger narrative.",
+    "source": "Storyteller Assistant editorial starter entry"
+  }
+]

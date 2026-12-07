@@ -140,6 +140,11 @@ are retained across reindexing and travel with the project folder.
   Markdown note in `Inbox`. You can save the recording without transcription.
   Recordings are never uploaded; pending recordings prompt you to save, discard,
   or cancel before project switching or app closure.
+- Use **Wiki** even when no project is open to browse the offline reference
+  library. Search by title or description and filter by topic, including genres,
+  archetypes, character arcs, magic-system design, and writing techniques.
+  Articles are read-only background information; they do not populate or modify
+  your project.
 - Drag a Markdown file onto a folder to move it. Drag it above or below another
   Markdown file in the same folder to change its order. Manual order is saved
   in the Markdown frontmatter as `sort_order`.
@@ -198,6 +203,9 @@ Application logs are stored in `%USERPROFILE%\.storyteller\logs` and rotate
 automatically. Settings such as the Ollama model are stored in
 `%USERPROFILE%\.storyteller\settings.json`.
 The selected local Vosk model folder is also stored in these user settings.
+Bundled Wiki content has a separate attribution and license notice at
+`storyteller\wiki\CONTENT_LICENSE.md`; the application code license does not
+replace the Wiki content license.
 
 ## AI policy
 

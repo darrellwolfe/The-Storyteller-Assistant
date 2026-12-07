@@ -42,6 +42,8 @@
                 "--windowed",
                 "--name",
                 "StorytellerAssistant",
+                "--collect-data",
+                "storyteller.wiki",
                 "${workspaceFolder}/storyteller/app/main.py"
             ],
             "options": {

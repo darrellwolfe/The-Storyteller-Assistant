@@ -187,6 +187,14 @@ Voice notes may also be captured into Inbox with an optional, fully local
 transcription workflow. The original recording remains an ordinary project
 asset linked from the Markdown note.
 
+## Reference Wiki
+
+The Reference Wiki is a separate, offline encyclopedia of writing-craft and
+worldbuilding concepts. It is browsable without a project and offers context
+for learning, not choices that populate or change a user's story. Reference
+content carries its own attribution and license, separate from application
+code and user-owned project files.
+
 ## AI System
 
 AI is optional and provider-based.

@@ -26,6 +26,8 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPushButton,
@@ -56,6 +58,7 @@ from storyteller.ui.analysis_worker import AnalysisWorker
 from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
 from storyteller.ui.voice_transcription_worker import VoiceTranscriptionWorker
+from storyteller.wiki import WikiArticle, load_articles, search_articles
 from storyteller.watcher.file_watcher import ProjectFileWatcher
 
 
@@ -64,6 +67,10 @@ MAX_RECENT_PROJECTS = 10
 
 class ExternalChangeSignal(QObject):
     changed = Signal()
+
+
+def _voice_audio_error_present(error: QAudio.Error) -> bool:
+    return error.value != QAudio.Error.NoError.value
 
 
 class MainWindow(QMainWindow):
@@ -100,6 +107,10 @@ class MainWindow(QMainWindow):
         self.voice_is_recording = False
         self.voice_transcription_worker: VoiceTranscriptionWorker | None = None
         self.voice_transcription_thread: Thread | None = None
+        self.wiki_articles = load_articles()
+        self.wiki_articles_by_id = {
+            article.id: article for article in self.wiki_articles
+        }
         self.change_signal = ExternalChangeSignal()
         self.change_signal.changed.connect(self.refresh_project)
 
@@ -287,6 +298,8 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.review_mode_tab, "Review Mode")
         self.voice_capture_tab = self._build_voice_capture()
         self.editor_tabs.addTab(self.voice_capture_tab, "Voice Capture")
+        self.wiki_tab = self._build_wiki()
+        self.editor_tabs.addTab(self.wiki_tab, "Wiki")
         self.editor_tabs.setTabEnabled(1, False)
         self.editor_tabs.setTabEnabled(2, False)
         self.editor_tabs.setTabEnabled(3, False)
@@ -579,6 +592,109 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.voice_transcript_editor, 1)
         return voice
 
+    def _build_wiki(self) -> QWidget:
+        wiki = QWidget()
+        layout = QVBoxLayout(wiki)
+        introduction = QLabel(
+            "Browse story craft and worldbuilding reference notes. These are "
+            "descriptive ideas, not rules; nothing here is applied to your project."
+        )
+        introduction.setWordWrap(True)
+        layout.addWidget(introduction)
+
+        filters = QHBoxLayout()
+        self.wiki_search_input = QLineEdit()
+        self.wiki_search_input.setPlaceholderText(
+            "Search article titles and descriptions"
+        )
+        self.wiki_search_input.textChanged.connect(self.refresh_wiki_results)
+        self.wiki_topic_input = QComboBox()
+        self.wiki_topic_input.addItems(
+            ["All topics", *sorted({article.topic for article in self.wiki_articles})]
+        )
+        self.wiki_topic_input.currentTextChanged.connect(self.refresh_wiki_results)
+        filters.addWidget(self.wiki_search_input, 1)
+        filters.addWidget(self.wiki_topic_input)
+        layout.addLayout(filters)
+
+        content = QSplitter(Qt.Orientation.Horizontal)
+        self.wiki_article_list = QListWidget()
+        self.wiki_article_list.currentItemChanged.connect(self.show_wiki_article)
+        article_panel = QWidget()
+        article_layout = QVBoxLayout(article_panel)
+        self.wiki_article_title = QLabel("Select a reference article")
+        self.wiki_article_title.setWordWrap(True)
+        self.wiki_article_title.setStyleSheet("font-size: 20px; font-weight: bold;")
+        self.wiki_article_category = QLabel("")
+        self.wiki_article_category.setWordWrap(True)
+        self.wiki_article_description = QPlainTextEdit()
+        self.wiki_article_description.setReadOnly(True)
+        self.wiki_article_source = QLabel("")
+        self.wiki_article_source.setWordWrap(True)
+        article_layout.addWidget(self.wiki_article_title)
+        article_layout.addWidget(self.wiki_article_category)
+        article_layout.addWidget(self.wiki_article_description, 1)
+        article_layout.addWidget(self.wiki_article_source)
+        content.addWidget(self.wiki_article_list)
+        content.addWidget(article_panel)
+        content.setSizes([320, 680])
+        layout.addWidget(content, 1)
+        self.wiki_result_count = QLabel("")
+        layout.addWidget(self.wiki_result_count)
+        self.refresh_wiki_results()
+        return wiki
+
+    def refresh_wiki_results(self, *_args) -> None:
+        if not hasattr(self, "wiki_article_list"):
+            return
+        results = search_articles(
+            self.wiki_articles,
+            self.wiki_search_input.text(),
+            self.wiki_topic_input.currentText(),
+        )
+        self.wiki_article_list.blockSignals(True)
+        self.wiki_article_list.clear()
+        for article in results:
+            item = QListWidgetItem(f"{article.title}  |  {article.section}")
+            item.setData(Qt.ItemDataRole.UserRole, article.id)
+            self.wiki_article_list.addItem(item)
+        self.wiki_article_list.setCurrentRow(0 if results else -1)
+        self.wiki_article_list.blockSignals(False)
+        self.wiki_result_count.setText(
+            f"{len(results)} reference article"
+            f"{'' if len(results) == 1 else 's'}"
+        )
+        self.show_wiki_article(
+            self.wiki_article_list.currentItem(),
+            None,
+        )
+
+    def show_wiki_article(
+        self,
+        current: QListWidgetItem | None,
+        _previous: QListWidgetItem | None,
+    ) -> None:
+        article = (
+            self.wiki_articles_by_id.get(
+                str(current.data(Qt.ItemDataRole.UserRole))
+            )
+            if current is not None
+            else None
+        )
+        if article is None:
+            self.wiki_article_title.setText("No matching reference articles")
+            self.wiki_article_category.clear()
+            self.wiki_article_description.clear()
+            self.wiki_article_source.clear()
+            return
+        self.wiki_article_title.setText(article.title)
+        self.wiki_article_category.setText(f"{article.topic}  ·  {article.section}")
+        self.wiki_article_description.setPlainText(article.description)
+        self.wiki_article_source.setText(
+            f"Reference source: {article.source}. See Wiki content attribution "
+            "and license in the project documentation."
+        )
+
     def choose_voice_model_folder(self) -> None:
         selected = QFileDialog.getExistingDirectory(
             self,
@@ -662,7 +778,7 @@ class MainWindow(QMainWindow):
             audio_source = QAudioSource(device, audio_format, self)
             audio_source.stateChanged.connect(self._voice_audio_state_changed)
             input_device = audio_source.start()
-            if audio_source.error() != QAudio.Error.NoError or input_device is None:
+            if _voice_audio_error_present(audio_source.error()) or input_device is None:
                 audio_source.stop()
                 audio_source.deleteLater()
                 self.voice_wave_writer.close()
@@ -714,7 +830,7 @@ class MainWindow(QMainWindow):
         if (
             self.voice_is_recording
             and self.voice_audio_source is not None
-            and self.voice_audio_source.error() != QAudio.Error.NoError
+            and _voice_audio_error_present(self.voice_audio_source.error())
         ):
             error = self.voice_audio_source.error()
             self.logger.error("Microphone recording stopped with audio error: %s", error)

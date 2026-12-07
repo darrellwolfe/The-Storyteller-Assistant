@@ -35,3 +35,15 @@ Audio stays on the user's device; the app does not download speech models or
 send recordings to a remote service. Recording and audio-note saving do not
 require the optional Vosk dependency. Pending recordings must be saved,
 discarded, or canceled before closing or switching projects.
+
+## Reference Wiki
+
+The application includes an offline, searchable reference library for writing
+craft and worldbuilding. It is available without opening a project and does
+not modify project files or apply entries to a story. Articles are descriptive
+learning context, not required steps or universal rules. The initial collection
+covers genres and subgenres, genre conventions, character archetypes, story
+archetypes, magic-system design, character arcs, and writing techniques.
+Bundled Wiki content is separately attributed and licensed from application
+code; imported legacy data excludes unattributed excerpts, quotations, and
+planning worksheets.

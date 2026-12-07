@@ -55,6 +55,7 @@
   linked audio stored in the project
 - [x] Review Mode with story-day scene navigation and current continuity warnings
 - [x] Read-only scene text and separate autosaved Markdown review notes
+- [x] Offline, searchable Reference Wiki kept independent from project content
 
 ## Release Hardening
 - [x] Light, Dark, and Sepia theme selector with persisted preference

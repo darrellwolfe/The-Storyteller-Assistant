@@ -1,0 +1,3490 @@
+[
+  {
+    "id": "genre-subgenre-2-chapter-books",
+    "title": "Chapter Books",
+    "topic": "Genres and subgenres",
+    "section": "Children's Fiction",
+    "description": "Typically for children aged 7-10, these books are designed as a stepping stone between picture books and full-length novels. They include illustrations and are divided into chapters, making them ideal for young readers transitioning to more complex stories.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-3-christian",
+    "title": "Christian",
+    "topic": "Genres and subgenres",
+    "section": "General Fiction",
+    "description": "Fiction that features Christian themes and characters, and often focuses on providing moral lessons or promoting Christian teachings and values.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-5-contemporary",
+    "title": "Contemporary",
+    "topic": "Genres and subgenres",
+    "section": "General Fiction",
+    "description": "Stories set in modern times that deal with current themes and reflect the society and culture of the era they are written in.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-6-cozy",
+    "title": "Cozy",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "A subgenre of crime fiction where sex and violence are downplayed or treated humorously, and the crime and detection take place in a small, socially intimate community.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-7-alien-invasion",
+    "title": "Alien Invasion",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Revolves around extraterrestrial beings invading Earth, often leading to conflicts between humans and aliens, with themes of survival and resistance.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-8-alternate-history",
+    "title": "Alternate History",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "speculative fiction that changes the accepted account of actual historical events, often featuring a profound \"what if?\" premise.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-9-alternative-history",
+    "title": "Alternative History",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Explores outcomes and scenarios that could have resulted from different historical events, creating a world in which history has taken a different course.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-10-hard-boiled",
+    "title": "Hard-Boiled",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "A subgenre of crime fiction that typically features tough, cynical detectives or private investigators and emphasizes gritty realism.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-11-humor-satire",
+    "title": "Humor/Satire",
+    "topic": "Genres and subgenres",
+    "section": "General Fiction",
+    "description": "Works that use wit, irony, and exaggeration to provoke laughter and highlight the absurdities and follies of human behavior and society.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-12-legal-thriller",
+    "title": "Legal Thriller",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "A subgenre that utilizes the legal system as a framework for suspenseful storytelling, often involving lawyers, judges, and the legal process, with a focus on the development of court cases.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-13-lovecraftian",
+    "title": "Lovecraftian",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "Also known as cosmic horror, this subgenre emphasizes the cosmic horror of the unknown and the insignificance of humans within the larger cosmos. It often involves ancient, otherworldly horrors.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-14-medical-thriller",
+    "title": "Medical Thriller",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "Fiction that involves medical personnel and the medical industry, often with plots surrounding medical crises, pharmaceuticals, and biotechnology.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-15-biopunk",
+    "title": "Biopunk",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a blend of film noir, Japanese anime and post-modern elements used to describe an underground, nihilistic biotech society.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-16-monsters",
+    "title": "Monsters",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "Involves terrifying creatures—either from mythology, folklore, or the author's imagination—often with a focus on the struggle to escape, defeat, or understand them.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-17-noir",
+    "title": "Noir",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "A genre characterized by cynicism, fatalism, and moral ambiguity. Its protagonists are often anti-heroes, and it often has a dark, moody tone and a feel of urban decay.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-18-occult",
+    "title": "Occult",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "Deals with the supernatural and magical, often involving witchcraft, satanic rituals, or other esoteric practices.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-19-picture-books",
+    "title": "Picture Books",
+    "topic": "Genres and subgenres",
+    "section": "Children's Fiction",
+    "description": "Aimed at children aged 0-6, picture books combine visual and verbal narratives in a book format, with illustrations playing a significant role. They are often intended to be read aloud, making them a tool for early literacy.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-20-police-procedural",
+    "title": "Police Procedural",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "A subgenre where the emphasis is on the procedural or methodical aspect of police work, often with a detailed depiction of police investigations.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-21-political",
+    "title": "Political",
+    "topic": "Genres and subgenres",
+    "section": "General Fiction",
+    "description": "Fiction that revolves around political events, systems, and theories, often involving detailed insights into real or fictional political processes, ideologies, and the functions of government.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-22-psychological",
+    "title": "Psychological",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "Focuses on the mental, emotional, and psychological states of characters, leading to or resulting from horrifying and/or thrilling events.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-23-psychological-thriller",
+    "title": "Psychological Thriller",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "Focuses on the psychological states of characters, leading to suspenseful storytelling where characters may be in danger more from themselves or their psychological state than from the outside world.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-24-romance",
+    "title": "Romance",
+    "topic": "Genres and subgenres",
+    "section": "Commercial Fiction",
+    "description": "Character-driven stories focused on love and relationships. Typically involves two people who meet, face challenges that threaten their relationship, and experience an emotionally satisfying resolution.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-25-colonization",
+    "title": "Colonization",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Often set in the future, this subgenre deals with the theme of colonizing new worlds or planets, focusing on the challenges and adventures of creating settlements in space.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-26-cyberpunk",
+    "title": "Cyberpunk",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Characterized by advanced technology and cybernetics, contrasted with societal breakdown or radical change, often set in dystopian futures with a focus on 'high tech and low life.'",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-27-cyberpunk",
+    "title": "Cyberpunk",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "stories featuring tough outsiders in a high-tech near-future where computers have produced major changes in society.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-28-stream-of-consciousness",
+    "title": "Stream of Consciousness",
+    "topic": "Genres and subgenres",
+    "section": "Literary Fiction",
+    "description": "A narrative mode that seeks to portray an individual's point of view by giving the written equivalent of the character's thought processes, either in a loose interior monologue or in connection to their actions.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-29-supernatural",
+    "title": "Supernatural",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "Includes elements beyond or deviating from the natural world, often involving ghosts, demons, or other entities that defy the laws of nature.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-30-supernatural",
+    "title": "Supernatural",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "Thrillers that incorporate elements beyond the range of natural explanation and often involve paranormal or otherworldly forces.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-31-thriller",
+    "title": "Thriller",
+    "topic": "Genres and subgenres",
+    "section": "Commercial Fiction",
+    "description": "A genre characterized by fast pacing, frequent action, and resourceful heroes who must thwart the plans of more powerful and better-equipped villains. Thrillers often involve espionage, crime, medicine, or technology.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-32-dystopian",
+    "title": "Dystopian",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Presents a society that is the opposite of utopian, often characterized by a totalitarian government, environmental disaster, or other characteristics associated with a decline in society.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-33-vampires",
+    "title": "Vampires",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "Centers around the mythical beings known as vampires, often exploring their origins, their interactions with humans, and the fear they inspire as predators of humans.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-34-war",
+    "title": "War",
+    "topic": "Genres and subgenres",
+    "section": "General Fiction",
+    "description": "Novels that focus on stories of war and combat, the experience of soldiers, the nature of the military, and the impact of conflict on individuals and societies.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-35-western",
+    "title": "Western",
+    "topic": "Genres and subgenres",
+    "section": "Commercial Fiction",
+    "description": "Set in the American Old West, this subgenre commonly portrays the conquest of the wilderness and the subordination of nature in the name of civilization, with a focus on the period's distinct cultural, social, and economic elements.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-36-women-sleuths",
+    "title": "Women Sleuths",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "Features female protagonists who investigate and solve crimes, often breaking gender norms and stereotypes in the process.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-37-women-s-fiction",
+    "title": "Women's Fiction",
+    "topic": "Genres and subgenres",
+    "section": "General Fiction",
+    "description": "Encompasses novels that are marketed to female readers, and often involve domestic life, relationships, and personal growth from the perspective of women.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-38-young-adult",
+    "title": "Young Adult",
+    "topic": "Genres and subgenres",
+    "section": "Children's Fiction",
+    "description": "This subgenre targets readers from 12 to 18 years old and often explores themes of identity, love, and friendship. The stories can range from coming-of-age tales to genre fiction including fantasy, sci-fi, and romance.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-43-dystopian",
+    "title": "Dystopian",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "stories that portray a bleak future world.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-44-erotic",
+    "title": "Erotic",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "SF or fantasy tales that focus on sexuality.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-45-absurdist",
+    "title": "Absurdist",
+    "topic": "Genres and subgenres",
+    "section": "General Fiction",
+    "description": "A genre that focuses on the experiences of characters who cannot find any inherent purpose in life, often represented by ultimately meaningless actions and events.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-46-action",
+    "title": "Action",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a story that often features a race against the clock, lots of violence, and an obvious antagonist.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-47-adventure",
+    "title": "Adventure",
+    "topic": "Genres and subgenres",
+    "section": "Commercial Fiction",
+    "description": "These stories put the protagonist in dangerous situations, often in exotic locations, with a heavy emphasis on action and exciting exploits. They often involve a quest or a major goal that must be achieved, frequently with a time limit or other high stakes.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-48-hard-science-fiction",
+    "title": "Hard Science Fiction",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "tales in which real present-day science is logically extrapolated to the future.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-49-hard-sf",
+    "title": "Hard SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Emphasizes scientific accuracy, logic, and technical detail, making it a genre where the science is as important as the fiction.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-50-amateur-detective",
+    "title": "Amateur Detective",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery solved by an amateur, who generally has some profession or affiliation that provides ready access to information about the crime.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-51-amateur-sleuths",
+    "title": "Amateur Sleuths",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "Stories centered around a character who investigates crimes but is not a professional investigator, often using their wits and intuition rather than legal authority.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-52-arthurian-fantasy",
+    "title": "Arthurian Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "reworkings of the legend of King Arthur and the Knights of the Round Table.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-53-bangsian-fantasy",
+    "title": "Bangsian Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "stories speculating on the afterlives of famous people.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-54-historical",
+    "title": "Historical",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "speculative fiction taking place in a recognizable historical period.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-55-board-books",
+    "title": "Board Books",
+    "topic": "Genres and subgenres",
+    "section": "Children's Fiction",
+    "description": "Constructed from durable materials and designed for infants and toddlers, board books are a child's first introduction to reading. They feature simple concepts, bright images, and minimal text for early language skills development.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-56-chick-litchicklit",
+    "title": "Chick-LitChicklit",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Chick-Lit: often humorous romantic adventures geared toward single working women in their twenties and thirties.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-57-child-in-peril",
+    "title": "Child in Peril",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "involving the abduction and/or persecution of a child.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-58-child-in-peril",
+    "title": "Child in Peril",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery involving the abduction or persecution of a child.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-59-children-s-fantasy",
+    "title": "Children's Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "a kinder, gentler style of fantasy aimed at very young readers.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-60-christianchristian",
+    "title": "ChristianChristian",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Christian: romances in which both hero and heroine are devout Christians, typically focused on a chaste courtship, and mentioning sex only after marriage.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-61-classic-whodunit",
+    "title": "Classic Whodunit",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a crime that is solved by a detective, from the detective's point of view, with all clues available to the reader.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-62-comic",
+    "title": "Comic",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "fantasy or science fiction that spoofs the conventions of the genre, or the conventions of society.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-63-comic",
+    "title": "Comic",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller played for laughs, whether through a spoof of the genre or wisecracking interplay between the protagonists.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-64-comic-bumbling-detective",
+    "title": "Comic (Bumbling Detective)",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery played for laughs, often featuring a detective who is grossly unskilled (but often solves the crime anyway, owing to tremendous good luck).",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-65-comic-horror",
+    "title": "Comic Horror",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "horror stories that either spoof horror conventions or that mix the gore with dark humor.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-66-coming-of-age",
+    "title": "Coming of Age",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Typically involves young protagonists growing or maturing emotionally or morally as they come to understand themselves and the complex world around them.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-67-conspiracy",
+    "title": "Conspiracy",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller in which the hero battles a large, powerful group whose true extent only he recognizes.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-68-contemporary",
+    "title": "Contemporary",
+    "topic": "Genres and subgenres",
+    "section": "Western",
+    "description": "Stories set in the modern-day American West that retain the spirit of frontier life, including themes of individualism and confrontation with the elements or the wilderness.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-69-contemporarycontemporary",
+    "title": "ContemporaryContemporary",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Contemporary: a romance using modern characters and true-to-life settings.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-70-courtroom-drama",
+    "title": "Courtroom Drama",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery that takes place through the justice system—often the efforts of a defense attorney to prove the innocence of his client by finding the real culprit.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-71-cowboys",
+    "title": "Cowboys",
+    "topic": "Genres and subgenres",
+    "section": "Western",
+    "description": "Focuses on the lives and adventures of cowboys, often characterized by cattle drives, horseback riding, and living in accordance with the \"cowboy code.\"",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-72-cozy",
+    "title": "Cozy",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery that takes place in a small town—sometimes in a single home—where all the suspects are present and familiar with one another, except the detective, who is usually an eccentric outsider.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-73-creepy-kids",
+    "title": "Creepy Kids",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "horror tale in which children—often under the influence of dark forces—begin to turn against the adults.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-74-crime",
+    "title": "Crime",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a story focused on the commission of a crime, often from the point of view of the criminals.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-75-military",
+    "title": "Military",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Focuses on the military aspects of space travel and combat, often including space warfare, advanced weaponry, and military protocol in a science fiction setting.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-76-dark-fantasy",
+    "title": "Dark Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Incorporates darker and frightening themes of fantasy. It often combines fantasy with elements of horror, or has a gloomy, dark (or grim) atmosphere, or a sense of horror and dread; tales that focus on the nightmarish underbelly of magic, venturing into the violence of horror novels.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-77-dark-fantasy",
+    "title": "Dark Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a horror story with supernatural and fantasy elements.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-78-dark-mystery-noir",
+    "title": "Dark Mystery/Noir",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "inspired by hardboiled detective tales, set in an urban underworld of crime and moral ambiguity.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-79-dark-thriller",
+    "title": "Dark Thriller",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery that ventures into the fear factor and graphic violence of the horror genre.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-80-disaster",
+    "title": "Disaster",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a story in which Mother Nature herself is the antagonist, in the form of a hurricane, earthquake or some other natural menace.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-81-military-sf",
+    "title": "Military SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "war stories that extrapolate existing military technology and tactics into the future.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-82-eco-thriller",
+    "title": "Eco-Thriller",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a story in which the hero battles some ecological calamity—and often has to also fight the people responsible for creating that calamity.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-83-epic",
+    "title": "Epic",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Features large-scale, high-stakes quests, expansive worlds or universes, and heroic characters engaged in a battle against forces of evil. The scope is grand, and the narrative often includes complex plots and a large cast of characters.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-84-erotic",
+    "title": "Erotic",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "SF or fantasy tales that focus on sexuality.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-85-mundane-sf",
+    "title": "Mundane SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a movement that spurns fanciful conceits like warp drives, wormholes and faster-than-light travel for stories based on scientific knowledge as it actually exists.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-86-erotic",
+    "title": "Erotic",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller in which sex plays a major role.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-87-erotic-vampire",
+    "title": "Erotic Vampire",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a horror tale making the newly trendy link between sexuality and vampires, but with more emphasis on graphic description and violence.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-88-eroticaerotic",
+    "title": "EroticaErotic",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Erotica: also called \"romantica,\" a romance in which the bedroom doors have been flung open and sexual scenes are described in candid language.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-89-espionage",
+    "title": "Espionage",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "the international spy novel—here based less on action than on solving the \"puzzle\"—is today less focused on the traditional enemy spies than on terrorists.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-90-espionage",
+    "title": "Espionage",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "the classic international spy novel, which is enjoying a resurgence with one important change: where spies used to battle enemy spies, they now battle terrorists.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-91-fabulist",
+    "title": "Fabulist",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "derived from \"fable,\" an ancient tradition in which objects, animals or forces of nature are anthropomorphized in order to deliver a moral lesson.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-92-fantasy",
+    "title": "Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "A genre of speculative fiction set in a fictional universe, often inspired by real world myth and folklore. Its roots are in oral traditions, which then became literature and drama.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-93-forensic",
+    "title": "Forensic",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery solved through the forensics lab, featuring much detail and scientific procedure.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-94-forensic",
+    "title": "Forensic",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller featuring the work of forensic experts, whose involvement often puts their own lives at risk.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-95-game-related-fantasy",
+    "title": "Game-Related Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "tales with plots and characters similar to high fantasy, but based on a specific role-playing game like Dungeons and Dragons.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-96-gay-lesbian",
+    "title": "Gay/Lesbian",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Romance stories that focus on relationships between same-sex couples, exploring the dynamics of love and partnership within the LGBTQ+ community.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-97-glitz-glamorglitz-glamor",
+    "title": "Glitz/GlamorGlitz/Glamor",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Glitz/Glamor: focused on the jet-set elite and celebrity-like characters.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-98-gothic",
+    "title": "Gothic",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a traditional form depicting the encroachment of the Middle Ages upon the 18th century Enlightenment, filled with images of decay and ruin, and episodes of imprisonment and persecution.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-99-gothic",
+    "title": "Gothic",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "a traditional form depicting the encroachment of the Middle Ages upon the 18th century Enlightenment, filled with images of decay and ruin, and episodes of imprisonment and persecution.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-100-grimdark",
+    "title": "Grimdark",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Characterized by a cynical, bleak, and gritty approach to storytelling with morally ambiguous characters. It often features a dark, richly detailed world where survival can outweigh moral choices.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-101-gunslingers",
+    "title": "Gunslingers",
+    "topic": "Genres and subgenres",
+    "section": "Western",
+    "description": "Centers on characters skilled with firearms in the Old West. These tales often involve duels, stand-offs, and a strong emphasis on personal honor and the law of the gun.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-102-mystery-sf",
+    "title": "Mystery SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a cross-genre blend that can be either an SF tale with a central mystery or a classic whodunit with SF elements.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-103-hauntings",
+    "title": "Hauntings",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a classic form centering on possession by ghosts, demons or poltergeists, particularly of some sort of structure.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-104-heists-and-capers",
+    "title": "Heists and Capers",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "an \"antihero\" genre which focuses on the planning and execution of a crime, told from the criminal's perspective.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-105-heroic-fantasy",
+    "title": "Heroic Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "stories of war and its heroes, the fantasy equivalent of military science fiction.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-106-high-fantasy",
+    "title": "High Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Set in an alternative, fictional (“secondary”) world, rather than the real, or “primary” world. This subgenre is marked by its epic nature, often involving quests and a battle between good and evil.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-107-high-epic-fantasy",
+    "title": "High/Epic Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "tales with an emphasis on the fate of an entire race or nation, often featuring a young \"nobody\" hero battling an ultimate evil.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-108-historical",
+    "title": "Historical",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "horror tales set in a specific and recognizable period of history.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-109-historical",
+    "title": "Historical",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery that takes place in a specific, recognizable period of history, with much emphasis on the details of the setting.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-110-mythic-fiction",
+    "title": "Mythic Fiction",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "stories inspired, or modeled on, classic myths, legends and fairy tales.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-111-historical",
+    "title": "Historical",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller taking place in a specific and recognizable historic period.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-112-historicalhistorical",
+    "title": "HistoricalHistorical",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Historical: a romance taking place in a recognizable historical period.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-113-horror",
+    "title": "Horror",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "A genre of speculative fiction which is intended to frighten, scare, or disgust. It creates an eerie and frightening atmosphere, often featuring supernatural elements and exploring themes like fear, death, the unknown, and existential angst.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-114-horror",
+    "title": "Horror",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a story—generally featuring some monstrous villain—in which fear and violence play a major part, complete with graphic descriptions.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-115-inverted",
+    "title": "Inverted",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a story in which the reader knows \"whodunit,\" but the suspense arises from watching the detective figure it out.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-116-legal",
+    "title": "Legal",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller in which a lawyer confronts enemies outside as well as inside the courtroom, generally putting his own life at risk.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-117-locked-room",
+    "title": "Locked Room",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery in which the crime is apparently committed under impossible circumstances (but eventually elicits a rational explanation).",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-118-magic-realism",
+    "title": "Magic Realism",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Integrates magical elements into a realistic atmosphere that can challenge the reader to question the nature of reality. Magic is seen as a normal part of life in the otherwise real-world setting.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-119-magical-realism",
+    "title": "Magical Realism",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a genre inspired by Latin-American authors, in which extraordinary forces or creatures pop into otherwise normal, real-life settings.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-120-medical",
+    "title": "Medical",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "generally involving a medical threat (e.g., a viral epidemic), or the illegitimate use of medical technology.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-121-medical",
+    "title": "Medical",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller featuring medical personnel, whether battling a legitimate medical threat such as a world-wide virus, or the illegal or immoral use of medical technology.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-122-military",
+    "title": "Military",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Focuses on military life and battles within a fantasy setting. The narrative often centers on a soldier's perspective and includes detailed depictions of battles, military tactics, and camaraderie among soldiers.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-123-military",
+    "title": "Military",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller featuring a military protagonist, often working behind enemy lines or as part of a specialized force.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-124-post-apocalyptic",
+    "title": "Post-Apocalyptic",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "stories of life on Earth after an apocalypse, focusing on the struggle to survive.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-125-multiculturalmulticultural",
+    "title": "MulticulturalMulticultural",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Multicultural: a romance centered on non-Caucasian characters, largely African-American or Hispanic.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-126-religious",
+    "title": "Religious",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "centering on theological ideas, and heroes who are ruled by their religious beliefs.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-127-romance",
+    "title": "Romance",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "speculative fiction in which romance plays a key part.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-128-science-fantasy",
+    "title": "Science Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a blend in which fantasy is supported by scientific or pseudo-scientific explanations.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-129-new-age",
+    "title": "New Age",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "a category of speculative fiction that deals with occult subjects such as astrology, psychic phenomena, spiritual healing, UFOs and mysticism.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-130-outlaws",
+    "title": "Outlaws",
+    "topic": "Genres and subgenres",
+    "section": "Western",
+    "description": "Features characters living outside the law, such as bandits or robbers, often portrayed with a romanticized view of their lifestyles and exploits.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-131-paranormalparanormal",
+    "title": "ParanormalParanormal",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Paranormal: involving some sort of supernatural element, ranging widely to include science fiction/fantasy aspects such as time travel, monsters or psychic abilities.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-132-police-procedural",
+    "title": "Police Procedural",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a crime solved from the perspective of the police, following detailed, real-life procedures.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-133-police-procedural",
+    "title": "Police Procedural",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a crime thriller that follows the police as they work their way through a case.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-134-political-intrigue",
+    "title": "Political Intrigue",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller in which the hero must ensure the stability of the government that employs him.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-135-social-sf",
+    "title": "Social SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Concentrates on the social consequences of scientific change, exploring complex sociological and ethical issues.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-136-post-modern",
+    "title": "Post-Modern",
+    "topic": "Genres and subgenres",
+    "section": "Literary Fiction",
+    "description": "A style of fiction that is often characterized by a self-referential, ironic, or satirical take on narrative, and is usually associated with an era after the modernist period. It often eschews clear narratives or character arcs for fragmented storytelling and a focus on the subjective interpretation of the reader.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-137-private-detective",
+    "title": "Private Detective",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "Focused on the independent snoop-for-hire, these have evolved from tough-guy \"hard-boiled\" detectives to the more professional operators of today.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-138-psychological",
+    "title": "Psychological",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a story based on the disturbed human psyche, often exploring insane, altered realities and featuring a human monster with horrific, but not supernatural, aspects.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-139-psychological",
+    "title": "Psychological",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a suspenseful thriller in which the conflict between the characters is mental and emotional rather than physical—until an often violent resolution.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-140-psychological-suspense",
+    "title": "Psychological Suspense",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "mysteries focused on the intricacies of the crime and what motivated the perpetrator to commit them.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-141-quiet-horror",
+    "title": "Quiet Horror",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "subtly written horror that uses atmosphere and mood, rather than graphic description, to create fear and suspense.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-142-ranches",
+    "title": "Ranches",
+    "topic": "Genres and subgenres",
+    "section": "Western",
+    "description": "Deals with life on a ranch, the challenges of ranching, and the drama of running a large operation in the often harsh conditions of the West.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-143-regency",
+    "title": "Regency",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Set during the British Regency period of the early 19th century, these romances often feature societal manners, class distinction, and the restrained pursuit of love within the bounds of the era's strict etiquette.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-144-religious",
+    "title": "Religious",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "horror that makes use of religious icons and mythology, especially the angels and demons derived from Dante's Inferno and Milton's Paradise Lost.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-145-social-sf",
+    "title": "Social SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "tales that focus on how characters react to their environments Ð including social satire.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-146-soft-sf",
+    "title": "Soft SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "tales based on the more subjective, \"softer\" sciences: psychology, sociology, anthropology, etc.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-147-romantic",
+    "title": "Romantic",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a mystery in which the crime-solvers fall in love.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-148-romantic",
+    "title": "Romantic",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller in which the protagonists are romantically involved.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-149-romantic-comedyromantic-comedy",
+    "title": "Romantic ComedyRomantic Comedy",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Romantic Comedy: a romance focused on humor, ranging from screwball antics to witty interplay.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-150-romantic-suspense",
+    "title": "Romantic Suspense",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "A genre that blends romance and intrigue, where the relationship develops alongside the unfolding of a mystery or threat, and the protagonists must deal with both their developing relationship and the suspenseful elements.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-151-romantic-suspenseromantic-suspense",
+    "title": "Romantic SuspenseRomantic Suspense",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Romantic Suspense: a novel in which an admirable heroine is pitted against some evil force (but in which the romantic aspect still maintains priority).",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-152-space-opera",
+    "title": "Space Opera",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Involves romantic adventure, interstellar travel, and space warfare, often emphasizing melodramatic and chivalric themes.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-153-science-fiction",
+    "title": "Science Fiction",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "A genre of speculative fiction that typically deals with imaginative and futuristic concepts such as advanced science and technology, space exploration, time travel, parallel universes, and extraterrestrial life.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-154-science-fiction-horror",
+    "title": "Science-Fiction Horror",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "SF with a darker, more violent twist, often revolving around alien invasions, mad scientists, or experiments gone wrong.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-155-sensualsensual",
+    "title": "SensualSensual",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Sensual: based on the sensual tension between hero and heroine, including sizzling sex scenes.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-156-slipstream",
+    "title": "Slipstream",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "A kind of speculative fiction that crosses conventional genre boundaries between science fiction, fantasy, and literary fiction. It is characterized by a disruption of the narrative reality and an atmosphere of surrealism or the uncanny, often ambiguous in terms of plot, character, and setting.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-157-space-opera",
+    "title": "Space Opera",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a traditional good guys/bad guys face off with lots of action and larger-than-life characters.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-158-spy-fi",
+    "title": "Spy-Fi",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "tales of espionage with SF elements, especially the use of high-tech gadgetry.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-159-steampunk",
+    "title": "Steampunk",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Combines the technological and aesthetic designs inspired by 19th-century industrial steam-powered machinery with futuristic concepts, often set in an alternative history of the Victorian era or the American \"Wild West.\"",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-160-spicyspicy",
+    "title": "SpicySpicy",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Spicy: a romance in which married characters work to resolve their problems.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-161-splatter",
+    "title": "Splatter",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a fairly new, extreme style of horror that cuts right to the gore.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-162-steampunk",
+    "title": "Steampunk",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a specific type of alternate history in which characters in Victorian England have access to 20th century technology.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-163-superheroes",
+    "title": "Superheroes",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "stories featuring characters endowed with superhuman strengths or abilities.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-164-sword-and-sorcery",
+    "title": "Sword and Sorcery",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a classic genre often set in the medieval period, and more concerned with immediate physical threats than high or heroic fantasy.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-165-supernatural",
+    "title": "Supernatural",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller in which the hero, the antagonist, or both have supernatural powers.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-166-supernatural-menace",
+    "title": "Supernatural Menace",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "a horror tale in which the rules of normal existence don't apply, often featuring ghosts, demons, vampires and werewolves.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-167-sweetsweet",
+    "title": "SweetSweet",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Sweet: a romance centered on a virgin heroine, with a storyline containing little or no sex.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-168-sword-sorcery",
+    "title": "Sword & Sorcery",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "Centers on sword-wielding heroes engaged in exciting and violent conflicts with an element of sorcery. It often features a straightforward story of good versus evil, with robust action and adventure.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-169-thriller-sf",
+    "title": "Thriller SF",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "an SF story that takes on the classic world-at-risk, cliffhanger elements of a thriller.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-170-technological",
+    "title": "Technological",
+    "topic": "Genres and subgenres",
+    "section": "Thriller/Suspense",
+    "description": "a thriller in which technology—usually run amok—is central to the plot.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-171-technology",
+    "title": "Technology",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "stories featuring technology that has run amok, venturing increasingly into the expanding domain of computers, cyberspace, and genetic engineering.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-172-technothriller",
+    "title": "Technothriller",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a spinoff from the traditional thriller mystery, with an emphasis on high technology.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-173-thriller",
+    "title": "Thriller",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a suspense mystery with a wider—often international—scope and more action.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-174-time-travel",
+    "title": "Time Travel",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "Deals with the possibilities and consequences of traveling back or forward in time, often leading to conflicts with historical events or paradoxes.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-175-time-travel",
+    "title": "Time Travel",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Romance that involves characters traveling in time and the unique challenges that come with it, such as dealing with different eras' societal norms or the implications of changing the past or future.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-176-time-travel",
+    "title": "Time-Travel",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "stories based on the concept of moving forward or backward in time, often delving into the existence of parallel worlds.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-177-urban",
+    "title": "Urban",
+    "topic": "Genres and subgenres",
+    "section": "Fantasy",
+    "description": "A subgenre where the setting is primarily in a city. Magic and fantastical elements are interwoven with the real world, often hidden in plain sight.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-178-urban-fantasy",
+    "title": "Urban Fantasy",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "a fantasy tale in which magical powers and characters appear in an otherwise normal modern context, similar to Latin American magical realism.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-179-vampire",
+    "title": "Vampire",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "variations on the classic vampire legend, recently taking on many sexual and romantic variations.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-180-weird-tales",
+    "title": "Weird Tales",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "inspired by the magazine of the same name, a more traditional form featuring strange and uncanny events (Twilight Zone).",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-181-western",
+    "title": "Western",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Romance stories set in the American frontier, often characterized by rugged settings, cowboy protagonists, and the spirit of adventure, with a focus on the romantic relationships that develop in this context.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-182-woman-in-jeopardy",
+    "title": "Woman in Jeopardy",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "focuses on a woman put into peril by a crime, and her struggles to overcome or outwit the perpetrator.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-183-wuxia",
+    "title": "Wuxia",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "fantasy tales set within the martial arts traditions and philosophies of China.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-184-young-adult",
+    "title": "Young Adult",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "horror aimed at a teen market, often with heroes the same age, or slightly older than, the reader.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-185-young-adult",
+    "title": "Young Adult",
+    "topic": "Genres and subgenres",
+    "section": "Mystery/Crime",
+    "description": "a story aimed at a teenage audience, with a hero detective generally the same age or slightly older than the reader, pursuing criminals who are generally less violent—but often just as scary—as those in adult mysteries.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-186-young-adult",
+    "title": "Young Adult",
+    "topic": "Genres and subgenres",
+    "section": "Science Fiction",
+    "description": "speculative fiction aimed at a teenage audience, often featuring a hero the same age or slightly older than the reader.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-187-young-adultyoung-adult",
+    "title": "Young AdultYoung Adult",
+    "topic": "Genres and subgenres",
+    "section": "Romance",
+    "description": "Young Adult: written with the teenage audience in mind, with a suitably lower level of sexual content.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-188-zombie",
+    "title": "Zombie",
+    "topic": "Genres and subgenres",
+    "section": "Horror",
+    "description": "tales featuring dead people who return to commit mayhem on the living.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-189-steampunk",
+    "title": "Steampunk",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "This genre is characterized by a blend of Victorian-era aesthetics and steam-powered technology. It often features an alternative history setting where steam power remains the dominant technological force, leading to inventive machinery and vehicles, along with a mixture of historical elements and anachronistic technological features. Themes can include adventure, exploration, and the impact of technology on society.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-190-cyberpunk",
+    "title": "Cyberpunk",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "Cyberpunk is a subgenre set in near-future societies that are typically characterized by advanced technological and scientific achievements, juxtaposed with a degree of breakdown or radical change in the social order. It often explores themes of artificial intelligence, cybernetics, virtual reality, and large corporations overpowering government authorities. It's known for its focus on \"high tech and low life,\" showcasing the lives of hackers, outcasts, and rebels within dystopian societies.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-191-dieselpunk",
+    "title": "Dieselpunk",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "Dieselpunk draws inspiration from the interwar period between World War I and World War II, emphasizing the diesel technology of the time. It combines the aesthetics of the 1920s to 1950s with retro-futuristic technology and a sense of noir adventure. It often features airships, diesel-powered vehicles, art deco architecture, and sometimes a touch of the supernatural.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "genre-subgenre-192-solarpunk",
+    "title": "Solarpunk",
+    "topic": "Genres and subgenres",
+    "section": "Speculative Fiction Genres",
+    "description": "Solarpunk imagines a future in which society has overcome many of the ecological challenges we face today and lives in harmony with the environment. It focuses on sustainability, renewable energy (especially solar power), and a positive interaction between humanity and nature. The aesthetic is often bright and colorful, with an emphasis on architectural innovation, green spaces, and technology that improves quality of life without harming the planet.",
+    "source": "Legacy reference collection: genre entries"
+  },
+  {
+    "id": "litrpg-definitions-tropes-1-progression-system",
+    "title": "Progression System",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "A hallmark of LitRPG, where characters level up or gain skills over time.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-2-stat-sheets",
+    "title": "Stat Sheets",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "Often characters have visible stat sheets showing their attributes (strength, intelligence, etc.).",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-3-quests-and-missions",
+    "title": "Quests and Missions",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "Characters are usually given quests or missions with clear objectives and rewards.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-4-inventory-system",
+    "title": "Inventory System",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "A framework for what characters can carry, access, store, or retrieve, and under what constraints.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-5-skill-trees-and-abilities",
+    "title": "Skill Trees and Abilities",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "Skills and abilities are a big part of character development.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-6-guilds-and-parties",
+    "title": "Guilds and Parties",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "Social structures like guilds or teams play a big role.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-7-game-world-logic",
+    "title": "Game World Logic",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "While not set in a video game,",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-8-npcs-non-player-characters",
+    "title": "NPCs (Non-Player Characters)",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "Characters that serve specific roles or offer quests.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-9-respawning-or-reincarnation",
+    "title": "Respawning or Reincarnation",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "The concept of characters coming back after defeat or death.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-10-crafting-and-resource-gathering",
+    "title": "Crafting and Resource Gathering",
+    "topic": "Genre conventions",
+    "section": "LitRPG Elements",
+    "description": "Essential for creating items or spells.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-11-strength-str",
+    "title": "Strength (STR)",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "Measures physical power and the ability to exert force. It affects how much damage a character can deal with physical attacks and how much they can carry.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-12-dexterity-dex",
+    "title": "Dexterity (DEX)",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "Indicates agility, reflexes, and balance. It influences accuracy, evasion, and the ability to perform tasks requiring finesse.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-13-constitution-con",
+    "title": "Constitution (CON)",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "Represents endurance, health, and vitality. It determines how much damage a character can withstand before being incapacitated.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-14-intelligence-int",
+    "title": "Intelligence (INT)",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "Reflects mental acuity, knowledge, and reasoning skills. It affects magical abilities, problem-solving skills, and sometimes the effectiveness of technological gadgets.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-15-wisdom-wis",
+    "title": "Wisdom (WIS)",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "Often associated with perception, intuition, and insight. It might govern a character's ability to notice hidden traps, understand complex situations, or use magic wisely.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-16-charisma-cha",
+    "title": "Charisma (CHA)",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "Measures force of personality, persuasiveness, and leadership. It influences interactions with other characters, the ability to inspire or intimidate, and sometimes magical effects.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-17-magic-magicka-mana",
+    "title": "Magic/Magicka/Mana",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "In settings where magic is prevalent, this stat measures a character's magical energy or capacity to wield magic. It might limit the number or power of spells a character can cast before needing to rest or replenish.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-18-luck-luk",
+    "title": "Luck (LUK)",
+    "topic": "Genre conventions",
+    "section": "Stat Types",
+    "description": "Sometimes included to represent the chance and randomness, affecting critical hits, finding rare items, or avoiding mishaps.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-19-melee-close-quarters-combat-often-split-into-light-finesse-based-and-heavy-strength-based-categories",
+    "title": "Melee: Close-quarters combat, often split into light (finesse-based) and heavy (strength-based) categories.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Swordsmanship: Specializing in various types of swords.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-20-melee-close-quarters-combat-often-split-into-light-finesse-based-and-heavy-strength-based-categories",
+    "title": "Melee: Close-quarters combat, often split into light (finesse-based) and heavy (strength-based) categories.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Martial Arts: Unarmed combat techniques.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-21-melee-close-quarters-combat-often-split-into-light-finesse-based-and-heavy-strength-based-categories",
+    "title": "Melee: Close-quarters combat, often split into light (finesse-based) and heavy (strength-based) categories.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Axe Mastery: Skills focused on axes.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-22-melee-close-quarters-combat-often-split-into-light-finesse-based-and-heavy-strength-based-categories",
+    "title": "Melee: Close-quarters combat, often split into light (finesse-based) and heavy (strength-based) categories.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Hammer and Bludgeoning: Use of hammers and maces.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-23-melee-close-quarters-combat-often-split-into-light-finesse-based-and-heavy-strength-based-categories",
+    "title": "Melee: Close-quarters combat, often split into light (finesse-based) and heavy (strength-based) categories.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Shield Defense: Skills for defense and counter-attacks with shields.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-24-ranged-focus-on-long-distance-combat",
+    "title": "Ranged: Focus on long-distance combat.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Archery: Use of bows and crossbows.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-25-ranged-focus-on-long-distance-combat",
+    "title": "Ranged: Focus on long-distance combat.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Throwing Weapons: Specialization in javelins, throwing knives, etc.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-26-ranged-focus-on-long-distance-combat",
+    "title": "Ranged: Focus on long-distance combat.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Firearms: If applicable, skills for guns and other ranged weaponry.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-27-magic-control-of-supernatural-forces-often-branching-into-different-schools-of-magic",
+    "title": "Magic: Control of supernatural forces, often branching into different schools of magic.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Elemental Magic: Fire, water, earth, air, etc.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-28-magic-control-of-supernatural-forces-often-branching-into-different-schools-of-magic",
+    "title": "Magic: Control of supernatural forces, often branching into different schools of magic.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Healing: Restoration of health, curing diseases, etc.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-29-magic-control-of-supernatural-forces-often-branching-into-different-schools-of-magic",
+    "title": "Magic: Control of supernatural forces, often branching into different schools of magic.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Necromancy: Manipulation of the dead or life force.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-30-magic-control-of-supernatural-forces-often-branching-into-different-schools-of-magic",
+    "title": "Magic: Control of supernatural forces, often branching into different schools of magic.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Illusion: Tricks and spells that deceive the senses.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-31-magic-control-of-supernatural-forces-often-branching-into-different-schools-of-magic",
+    "title": "Magic: Control of supernatural forces, often branching into different schools of magic.",
+    "topic": "Genre conventions",
+    "section": "Abilities Combat Skills",
+    "description": "Enchantment: Imbuing objects or people with magical properties.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-32-crafting-skills",
+    "title": "Crafting Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Crafting Skills",
+    "description": "Blacksmithing: Creating and repairing weapons and armor.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-33-crafting-skills",
+    "title": "Crafting Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Crafting Skills",
+    "description": "Alchemy: Brewing potions and concocting magical substances.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-34-crafting-skills",
+    "title": "Crafting Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Crafting Skills",
+    "description": "Engraving: Inscribing items with runes or buffs.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-35-crafting-skills",
+    "title": "Crafting Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Crafting Skills",
+    "description": "Tailoring: Making clothing and armor with various properties.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-36-crafting-skills",
+    "title": "Crafting Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Crafting Skills",
+    "description": "Cooking: Preparing food that might grant temporary buffs or healing.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-37-skill-trees-and-abilities-in-litrpg-and-similar-genres-are-essentially-the-paths-of-character-development-and-specialization",
+    "title": "Skill trees and abilities in LitRPG and similar genres are essentially the paths of character development and specialization.",
+    "topic": "Genre conventions",
+    "section": "Abilities SkillTrees Expanded Definition",
+    "description": "In a narrative, these skills can be chosen and improved upon as characters progress through the story. Each skill tree might offer different branches for further specialization. For example, under the Archery skill tree, one might choose to specialize further in long-range sniping or rapid, close-quarters bowmanship.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-38-social-skills",
+    "title": "Social Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Social Skills",
+    "description": "Diplomacy: Persuading and negotiating with others.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-39-social-skills",
+    "title": "Social Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Social Skills",
+    "description": "Intimidation: Coercing others through fear.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-40-social-skills",
+    "title": "Social Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Social Skills",
+    "description": "Deception: Lying and bluffing.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-41-social-skills",
+    "title": "Social Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Social Skills",
+    "description": "Performance: Entertaining others, potentially with magical effects.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-42-special-abilities",
+    "title": "Special Abilities",
+    "topic": "Genre conventions",
+    "section": "Abilities SpecialAbilities",
+    "description": "Special Moves or Strikes: Unique combat maneuvers that can turn the tide of battle.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-43-special-abilities",
+    "title": "Special Abilities",
+    "topic": "Genre conventions",
+    "section": "Abilities SpecialAbilities",
+    "description": "Summoning: Calling creatures or entities to aid in combat or other tasks.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-44-special-abilities",
+    "title": "Special Abilities",
+    "topic": "Genre conventions",
+    "section": "Abilities SpecialAbilities",
+    "description": "Transformation: Changing form for various effects.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-45-special-abilities",
+    "title": "Special Abilities",
+    "topic": "Genre conventions",
+    "section": "Abilities SpecialAbilities",
+    "description": "Aura Skills: Projecting fields that can buff allies or debuff enemies.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-46-survival-skills",
+    "title": "Survival Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Survival Skills",
+    "description": "Hunting and Tracking: Locating and taking down game, reading signs in nature.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-47-survival-skills",
+    "title": "Survival Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Survival Skills",
+    "description": "Foraging: Finding edible or useful plants and materials in the wild.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-48-survival-skills",
+    "title": "Survival Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Survival Skills",
+    "description": "Fishing: Catching aquatic creatures for food or other purposes.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-49-survival-skills",
+    "title": "Survival Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Survival Skills",
+    "description": "Camping: Skills for resting safely and recovering in the wilderness.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-50-utility-skills",
+    "title": "Utility Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Utility Skills",
+    "description": "Lockpicking: Opening locks without keys.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-51-utility-skills",
+    "title": "Utility Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Utility Skills",
+    "description": "Stealth: Moving unseen and unheard.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-52-utility-skills",
+    "title": "Utility Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Utility Skills",
+    "description": "Acrobatics: Performing complex movements and avoiding damage.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-53-utility-skills",
+    "title": "Utility Skills",
+    "topic": "Genre conventions",
+    "section": "Abilities Utility Skills",
+    "description": "Detection: Spotting hidden traps or sensing magical auras.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-54-human",
+    "title": "Human",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Humans: The standard by which other races are often compared, versatile and diverse.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-55-elves",
+    "title": "Elves",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Usually depicted as long-lived, nature-bound, and magically adept.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-56-dwarves",
+    "title": "Dwarves",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Short, sturdy beings known for their craftsmanship and mining skills.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-57-orcs",
+    "title": "Orcs",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Often portrayed as brutish and warlike, with a strong sense of clan loyalty.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-58-trolls",
+    "title": "Trolls",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Typically large and strong, sometimes regenerative abilities.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-59-goblins",
+    "title": "Goblins",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Small, cunning creatures, often seen as mischievous or malevolent.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-60-halflings-hobbits",
+    "title": "Halflings/Hobbits",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Small, nimble, and stealthy, with a love for comfort and food.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-61-giants",
+    "title": "Giants",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Massive beings of great strength, often living in remote areas.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-62-vampires",
+    "title": "Vampires",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Undead creatures with a thirst for blood and supernatural powers.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-63-werewolves-lycanthropes",
+    "title": "Werewolves/Lycanthropes",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Beings with the ability to transform into wolves or wolf-like creatures.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-64-elementals",
+    "title": "Elementals",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Spirits or beings composed of one of the elements, like fire, water, earth, or air.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-65-dragons",
+    "title": "Dragons",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Powerful reptilian creatures, often with the ability to fly and breathe fire.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-66-undead",
+    "title": "Undead",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "A category that includes zombies, ghosts, liches, and other beings that defy death.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-67-demons",
+    "title": "Demons",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Often malevolent beings from other dimensions or planes of existence.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-68-angels",
+    "title": "Angels",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Benevolent beings from higher planes, associated with light and purity.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-69-fae-fairies",
+    "title": "Fae/Fairies",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Magical creatures tied to nature, with a penchant for tricks and deals.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-70-merfolk",
+    "title": "Merfolk",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Beings with human upper bodies and fish-like lower bodies, inhabiting the water.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-71-nymphs-dryads",
+    "title": "Nymphs/Dryads",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Spirits associated with nature, such as trees, water, or flowers.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-72-centaur",
+    "title": "Centaur",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Half-human, half-horse creatures known for their speed and archery.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-73-minotaur",
+    "title": "Minotaur",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Half-human, half-bull, often associated with labyrinths and brute strength.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-74-satyrs-fauns",
+    "title": "Satyrs/Fauns",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Half-human, half-goat creatures known for their love of music and revelry.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-75-golems",
+    "title": "Golems",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Constructs made of various materials, brought to life by magic.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-76-genies-djinn",
+    "title": "Genies/Djinn",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Magical beings from Middle Eastern lore, often bound to objects and granting wishes.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-77-leonids-or-catfolk",
+    "title": "Leonids or Catfolk",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Humanoid felines, known for their agility and grace.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-78-naga",
+    "title": "Naga",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Beings with human heads and snake-like bodies, often associated with wisdom or venom.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-79-kitsune",
+    "title": "Kitsune",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Mythical foxes from Japanese folklore, often with magical abilities and multiple tails.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-80-harpy",
+    "title": "Harpy",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Half-human, half-bird predators, known for their screeching and kidnapping.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-81-sirens",
+    "title": "Sirens",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Enchanting creatures, often depicted with an irresistible song that lures sailors to their doom.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-82-chimera",
+    "title": "Chimera",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "A creature composed of parts from various animals, often fire-breathing.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-83-kobolds",
+    "title": "Kobolds",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Small, often subterranean creatures with a knack for mining and trap-making.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-84-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Elohim Defined: Spirit Beings of the Ancient Near East (ANE) \"Elohim\" is the Hebrew word for other worldly beings (god/gods) in the Ancient Near East (ANE)",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-85-courts-of-the-gods",
+    "title": "Courts of the gods",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "The Divine Council in ANE culture, Court of Zeus in Greco-Roman culture, Gods of Asgard in Norse mythology, etc.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-86-great-astral-beings",
+    "title": "Great Astral Beings",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Beings that are beyond the scope of a personal embodied diety, beings that handle the cosmos and think in terms of millions of years. Possible overlap with Elohim and Gods/gods",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-87-serpent-wisdom-elohim",
+    "title": "Serpent Wisdom Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Nachash",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-88-great-serpent",
+    "title": "Great Serpent",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Leviathan",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-89-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Anu (An): The Sumerian and Akkadian sky god, ruler of the gods and the heavens.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-90-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Enlil: A god of air, wind, and storms, considered the king of the gods in Sumerian mythology.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-91-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Enki (Ea): God of water, knowledge, mischief, crafts, and creation.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-92-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Inanna (Ishtar): Goddess of love, beauty, sex, desire, fertility, war, justice, and political power.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-93-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Marduk: Patron deity of Babylon, associated with creation, water, vegetation, judgment, and magic.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-94-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Ashur: The chief deity of the Assyrian empire, god of war and the head of the Assyrian pantheon.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-95-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Tiamat: A primordial goddess of the ocean, embodying the chaos of primordial creation.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-96-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Gilgamesh: While not a god, Gilgamesh is a legendary Sumerian king and the hero of the Epic of Gilgamesh.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-97-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Ninhursag (Ninmah): Goddess of the mountains, and one of the seven great deities of Sumer.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-98-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Dumuzid (Tammuz): A god of fertility, agriculture, and shepherds.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-99-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Nergal: God of plague, war, and the underworld.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-100-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Nabu: God of wisdom and writing, associated with the scribe's stylus.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-101-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Shamash (Utu): The sun god, associated with justice and equity.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-102-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Sin (Nanna): God of the moon.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-103-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Ereshkigal: Goddess of the underworld and the dead.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-104-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Adad (Hadad): God of the storm and rain.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-105-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Isimud: Two-faced messenger of the god Enki.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-106-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Lamassu: Protective deities with the body of a bull or lion, wings of an eagle, and the face of a human.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-107-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Cherubim: In ancient Near Eastern art, these are winged creatures that often serve as guardians of sacred spaces.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-108-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Anzu: A massive bird of prey who stole the tablets of destiny in Mesopotamian mythology.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-109-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Apis: A sacred bull deity worshipped in the Memphis region, later incorporated into the Hellenistic pantheon during the Ptolemaic period.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-110-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Baal: A god of storms, fertility, and agriculture, worshiped in various forms across the Near East.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-111-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Mot: A god of death in Canaanite religion, often in conflict with the storm god Baal.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-112-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Asherah: A mother goddess, consort of El, and sometimes seen as paired with Yahweh in ancient Hebrew texts.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-113-ane-jewish-elohim",
+    "title": "ANE_Jewish_Elohim",
+    "topic": "Genre conventions",
+    "section": "Race Species",
+    "description": "Astarte: A goddess of fertility, sexuality, and war, related to the Mesopotamian goddess Ishtar.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-114-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Warrior's Guild: A collective of fighters, knights, and mercenaries focused on martial prowess.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-115-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Mage's Circle: A guild for wizards, sorcerers, and other magic users dedicated to the study and advancement of arcane arts.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-116-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Thieves' Brotherhood: A secretive organization of rogues, burglars, and spies that operates in the shadows.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-117-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Merchant's Consortium: A powerful alliance of traders, craftsmen, and economic moguls who control trade and commerce.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-118-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Adventurers' League: A general guild for all types of explorers and adventurers seeking quests and treasures.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-119-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Healer's Conclave: A guild for healers, clerics, and alchemists specializing in medicine, healing magic, and potions.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-120-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Artificer's Enclave: Inventors and creators of magical or mechanical items, often including tinkerers and enchanters.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-121-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Ranger's Order: A group dedicated to protecting the wilderness, including beastmasters, druids, and survivalists.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-122-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Assassins' Creed: A guild (or cult) of hired killers who often follow a strict code and serve a mysterious leader or purpose.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-123-guilds",
+    "title": "Guilds",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Scholars of the Ancient Lore: A guild focused on the study of history, ancient languages, and forbidden knowledge.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-124-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "The Classic Party: Often includes a warrior, a mage, a rogue, and a cleric—each serving traditional roles such as tank, damage dealer, utility, and healer.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-125-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Monster Hunters: A group specializing in tracking and eliminating dangerous creatures.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-126-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Treasure Seekers: Adventurers and archaeologists who explore ancient ruins and seek lost artifacts.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-127-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Mercenary Band: A combat-focused party that takes on jobs for gold without much regard for politics or morality.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-128-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Royal Guard: An elite group sworn to protect a noble or royal figure, often with a mix of knights, mages, and scouts.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-129-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Cult Busters: A party dedicated to uncovering and stopping cults or otherworldly threats.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-130-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Explorers of the Unknown: A group of various skills set out to chart unexplored territories.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-131-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Rebel Alliance: A covert group fighting against an oppressive regime or occupation.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-132-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Doomsday Sayers: A party of seers, oracles, and warriors that seek to prevent prophecies of disaster.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-133-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Magical Researchers: A team of magic users and scholars researching particular arcane phenomena or magical crises.",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-134-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Preists",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "litrpg-definitions-tropes-135-parties",
+    "title": "Parties",
+    "topic": "Genre conventions",
+    "section": "Group Types",
+    "description": "Cultists",
+    "source": "Legacy reference collection: genre conventions"
+  },
+  {
+    "id": "character-class-list-1-the-evil-overlord",
+    "title": "The Evil Overlord",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A powerful figure with a desire for control or domination, often ruling with an iron fist.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-2-the-dark-sorcerer",
+    "title": "The Dark Sorcerer",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A wielder of dark magic with ambitions that threaten the balance of the world.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-3-the-betrayer",
+    "title": "The Betrayer",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "Once an ally or close friend to the protagonist, this character's treachery sets them against each other.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-4-the-corrupt-official",
+    "title": "The Corrupt Official",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "An individual in a position of power who abuses their authority for personal gain, causing societal or political corruption.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-5-the-mad-scientist",
+    "title": "The Mad Scientist",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "An innovator who crosses ethical boundaries in pursuit of knowledge, often creating something dangerous.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-6-the-shadow",
+    "title": "The Shadow",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A reflection of the darker side of the protagonist, embodying qualities they must confront within themselves.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-7-the-crime-lord",
+    "title": "The Crime Lord",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A master of the underworld, controlling illegal operations that the protagonist must navigate or dismantle.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-8-the-monster",
+    "title": "The Monster",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A non-human or semi-human being that poses a physical threat, often a symbol of a larger issue.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-9-the-warlord",
+    "title": "The Warlord",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A militant leader who seeks to expand their power through conquest and intimidation.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-10-the-fanatic",
+    "title": "The Fanatic",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "An individual with extreme beliefs willing to go to great lengths for their cause, often at a high cost to others.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-11-the-rival",
+    "title": "The Rival",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A competitor of the protagonist, matching or exceeding their abilities, creating a personal vendetta.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-12-the-unseen-evil",
+    "title": "The Unseen Evil",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A mysterious force or entity that manipulates events from behind the scenes.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-13-the-tyrant",
+    "title": "The Tyrant",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A ruler who is unjust and cruel, often oppressing people and provoking rebellion.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-14-the-outcast",
+    "title": "The Outcast",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A character who has been rejected or has estranged themselves from society and seeks vengeance.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-15-the-seducer",
+    "title": "The Seducer",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A manipulative figure who uses charm and allure to bend others to their will, leading them astray.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-16-the-mastermind",
+    "title": "The Mastermind",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A brilliant planner who pulls the strings, orchestrating events to suit their intricate schemes.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-17-the-machine",
+    "title": "The Machine",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "An AI or robotic entity that, whether by its own design or its programming, poses a threat to the protagonist and society.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-18-the-beast",
+    "title": "The Beast",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A primal antagonist driven by instinctual desires or rage, often a force of nature to be reckoned with.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-19-the-doubter",
+    "title": "The Doubter",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "An antagonist who undermines the protagonist's confidence, often questioning their motives and abilities.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-20-the-gatekeeper",
+    "title": "The Gatekeeper",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A figure who stands between the protagonist and their goal, enforcing rules or barriers.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-21-the-traitor",
+    "title": "The Traitor",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "Someone who betrays their own group or cause, often for personal advantage, creating a sense of betrayal.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-22-the-entity",
+    "title": "The Entity",
+    "topic": "Character archetypes",
+    "section": "Antagonist Characters",
+    "description": "A force rather than a person, an entity represents an insurmountable power or phenomenon the protagonist must face.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-23-the-nurse-doctor-medical-professional",
+    "title": "The Nurse, Doctor, Medical Professional",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A caregiver character who provides medical assistance, often a source of comfort and stability.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-24-the-government-or-military-officials",
+    "title": "The Government or Military Officials",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "Authoritative figures involved in governance or military, representing power and control.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-25-the-archivist",
+    "title": "The Archivist",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A keeper of ancient records or knowledge, crucial for uncovering past secrets or lore.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-26-the-benefactor",
+    "title": "The Benefactor",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A wealthy supporter or patron, often funding the protagonist's journey or cause.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-27-the-catalyst",
+    "title": "The Catalyst",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character whose actions trigger significant events or changes within the story.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-28-the-comic-relief",
+    "title": "The Comic Relief",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character who provides humor and levity in tense or serious situations.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-29-the-confidant",
+    "title": "The Confidant",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A trustworthy companion to whom the protagonist confides secrets and inner thoughts.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-30-the-conspiracy-theorist",
+    "title": "The Conspiracy Theorist",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character obsessed with uncovering supposed hidden truths or plots.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-31-the-craftsperson",
+    "title": "The Craftsperson",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "An individual skilled in making things by hand, often providing essential tools or items to the protagonist.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-32-the-curious-kid",
+    "title": "The Curious Kid",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A child whose inquisitiveness leads to adventure or the discovery of important information.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-33-the-distrustful-elder",
+    "title": "The Distrustful Elder",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "An older character who is skeptical of change or newcomers, often challenging the protagonist's plans.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-34-the-friendly-innkeeper",
+    "title": "The Friendly Innkeeper",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A hospitable character who provides a safe haven or important information to travelers.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-35-the-healing-presence",
+    "title": "The Healing Presence",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character with the ability to heal physical or emotional wounds, often a source of wisdom.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-36-the-insider",
+    "title": "The Insider",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "Someone within an organization or group who provides confidential information or assistance.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-37-the-librarian",
+    "title": "The Librarian",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A guardian of books and knowledge, often aiding in research or providing crucial information.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-38-the-local-historian",
+    "title": "The Local Historian",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "An expert on local lore and history, key to understanding the backdrop of the story.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-39-the-local-journalist",
+    "title": "The Local Journalist",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A reporter or writer whose work may help or hinder the protagonist through the dissemination of information.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-40-the-lost-soul",
+    "title": "The Lost Soul",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A troubled character seeking purpose or redemption, often with a mysterious past.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-41-the-loyal-deputy",
+    "title": "The Loyal Deputy",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A faithful sidekick or subordinate who supports and aids the protagonist.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-42-the-mentor",
+    "title": "The Mentor",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "An experienced adviser who trains or guides the protagonist.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-43-the-mysterious-stranger",
+    "title": "The Mysterious Stranger",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "An enigmatic character whose motives and background are unclear.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-44-the-naturalist",
+    "title": "The Naturalist",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character with extensive knowledge of the natural world, often advocating for its protection.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-45-the-old-flame",
+    "title": "The Old Flame",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A former romantic partner of a character, potentially rekindling love or strife.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-46-the-outsider",
+    "title": "The Outsider",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character from outside the established community or setting, offering a fresh perspective or challenge.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-47-the-prodigal-son-daughter",
+    "title": "The Prodigal Son/Daughter",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character who has left home and returns after a period of absence, often changed by their experiences.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-48-the-protector",
+    "title": "The Protector",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A guardian figure dedicated to defending a particular person or group.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-49-the-reclusive-artist",
+    "title": "The Reclusive Artist",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A creative individual who lives in seclusion, often possessing a unique perspective or talent.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-50-the-rival",
+    "title": "The Rival",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character in competition with the protagonist, providing challenges and conflict.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-51-the-skeptic",
+    "title": "The Skeptic",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character who doubts the supernatural or extraordinary elements within the story.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-52-the-spiritual-guide",
+    "title": "The Spiritual Guide",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A wise figure who provides guidance through faith or spirituality.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-53-the-tech-savvy-teenager",
+    "title": "The Tech-Savvy Teenager",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A young character proficient with technology, often aiding in solving problems or hacking systems.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-54-the-town-eccentric",
+    "title": "The Town Eccentric",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "An unusual or quirky character who stands out in the community, sometimes with hidden depths or insights, sometimes with hidden or dangerous motives or skills.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-55-the-town-elder",
+    "title": "The Town Elder",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A respected senior figure in a community, often a keeper of tradition and wisdom.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-56-the-town-gossip",
+    "title": "The Town Gossip",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character known for spreading rumors, potentially revealing secrets or misinformation.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-57-the-town-hero",
+    "title": "The Town Hero",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A celebrated figure known for past deeds, embodying the community’s values and aspirations.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-58-the-unexpected-helper",
+    "title": "The Unexpected Helper",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character who surprisingly comes to the aid of the protagonist, often in a pivotal moment.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-59-the-wanderer",
+    "title": "The Wanderer",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character who travels constantly, eschewing roots for a life of exploration or escape.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-60-the-whisperer",
+    "title": "The Whisperer",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "A character with the ability to communicate or connect in a unique way, often with animals or spirits.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-61-victims-of-experiments",
+    "title": "Victims of Experiments",
+    "topic": "Character archetypes",
+    "section": "Non-Primary Characters",
+    "description": "Characters who have undergone scientific or magical experimentation, often resulting in altered abilities or traumas.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-66-the-chosen-one",
+    "title": "The Chosen One",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character selected by prophecy or destiny to fulfill an important task or to bring about a change.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-67-the-reluctant-hero",
+    "title": "The Reluctant Hero",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "An ordinary individual who is unwillingly drawn into a quest and must overcome self-doubt to succeed.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-68-the-antihero",
+    "title": "The Antihero",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A protagonist who lacks traditional heroic qualities and operates according to their own moral code.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-69-the-orphan",
+    "title": "The Orphan",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character who starts off alone in the world, seeking connection or a place to belong.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-70-the-warrior",
+    "title": "The Warrior",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character with a strong sense of honor and prowess in battle, often fighting for a cause.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-71-the-lost-heir",
+    "title": "The Lost Heir",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character who is unaware of their noble lineage, often destined to reclaim their heritage.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-72-the-underdog",
+    "title": "The Underdog",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "An underestimated individual facing a challenge or opponent seemingly more powerful than themselves.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-73-the-explorer",
+    "title": "The Explorer",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A curious adventurer who seeks out the unknown and is driven by the desire for discovery.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-74-the-rebel",
+    "title": "The Rebel",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character who resists authority or societal norms and fights against an oppressive system.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-75-the-genius",
+    "title": "The Genius",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "An intellectual character whose knowledge and skills are crucial in solving complex problems.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-76-the-idealist",
+    "title": "The Idealist",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character driven by a desire to make the world a better place, often guided by a strong set of principles.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-77-the-survivor",
+    "title": "The Survivor",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "Someone who has overcome great adversity and is characterized by resilience and resourcefulness.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-78-the-catalyst-hero",
+    "title": "The Catalyst Hero",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "Similar to the Catalyst character class but as the lead, this protagonist sparks significant change around them.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-79-the-tragic-hero",
+    "title": "The Tragic Hero",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character whose own flaws lead to their downfall, evoking pity or fear in the audience.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-80-the-maverick",
+    "title": "The Maverick",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A free-spirited renegade who refuses to play by the rules and values their autonomy.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-81-the-everyman-every-human",
+    "title": "The Everyman/Every-Human",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A relatable, ordinary character with realistic struggles, acting as a stand-in for the audience.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-82-the-guardian",
+    "title": "The Guardian",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A protector figure who stands against the forces that threaten what they cherish.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-83-the-martyr",
+    "title": "The Martyr",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A character willing to make a great sacrifice for the greater good or their beliefs.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-84-the-innocent",
+    "title": "The Innocent",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A naive or inexperienced character who encounters the harsher realities of the world.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "character-class-list-85-the-jester",
+    "title": "The Jester",
+    "topic": "Character archetypes",
+    "section": "Protagonist Characters",
+    "description": "A protagonist who uses wit and humor to navigate their story, often revealing truths others miss.",
+    "source": "Legacy reference collection: character archetypes"
+  },
+  {
+    "id": "story-archetype-3-adventure",
+    "title": "Adventure",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist goes on an exciting, risk-filled journey, often involving travel to distant places, to achieve a goal or discovery.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-4-bildungsroman",
+    "title": "Bildungsroman",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "A coming-of-age story, but specifically focusing on the protagonist's psychological and moral growth from youth to adulthood.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-5-character-archetypes",
+    "title": "Character archetypes",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Character archetypes are patterns that characters fall in to, like the templates of the hero, the villain, the sidekick, the guardian, and the trickster—all common archetypes you’ll find throughout literature. They’re the classic personalities that populate every good story.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-6-comedy",
+    "title": "Comedy",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Light-hearted and humorous narrative, often involving misunderstandings, mistaken identities, and happy endings.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-7-coming-of-age",
+    "title": "Coming of Age",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Focuses on the growth and personal development of a protagonist, usually from youth to adulthood, often involving emotional or spiritual realization.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-8-dystopian-utopian",
+    "title": "Dystopian/Utopian",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Set in a society that is either perfect and idealistic (Utopian) or oppressive and nightmarish (Dystopian), exploring themes of freedom, oppression, and humanity.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-9-fall-then-rise-then-fall-or-oedipus",
+    "title": "Fall Then Rise Then Fall, or \"Oedipus\"",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist experiences initial hardship, finds success or happiness, but ultimately faces a tragic downfall.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-10-fall-then-rise-or-man-in-a-hole",
+    "title": "Fall Then Rise, or \"Man in a Hole\"",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The character starts off well, encounters a major setback, and then recovers or improves their situation.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-11-fall-or-riches-to-rags",
+    "title": "Fall, or \"Riches to Rags\"",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist experiences a fall from grace or wealth, leading to a life of hardship or struggle.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-12-fantasy",
+    "title": "Fantasy",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Involves magical elements, mythical creatures, and often a medieval setting, focusing on battles between good and evil.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-13-fish-out-of-water",
+    "title": "Fish Out of Water",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "A character is placed in an unfamiliar, often bizarre environment, forcing them to adapt and often leading to humorous situations.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-14-forbidden-love",
+    "title": "Forbidden Love",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Centers around a romance that is disallowed or frowned upon by society, family, or external forces.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-15-heist",
+    "title": "Heist",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "A skilled group plans and executes a complex theft or another intricate plan, often involving deception and clever tactics.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-16-hero-s-journey",
+    "title": "Hero's Journey",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "A hero ventures from their ordinary world into a new, challenging setting, faces trials, gains allies and enemies, overcomes a central crisis, and returns transformed.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-17-love-story",
+    "title": "Love Story",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Revolves around a romantic relationship between characters, usually involving obstacles to their union and emotional tension.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-18-maturation-coming-of-age",
+    "title": "Maturation/\"Coming of Age\"",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist grows and matures throughout the story, often through personal or emotional challenges.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-19-metamorphosis",
+    "title": "Metamorphosis",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "A literal or metaphorical transformation, often involving physical changes, impacting the protagonist's life.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-20-moral-dilemma",
+    "title": "Moral Dilemma",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Centers around a difficult ethical decision, often posing a complex problem without easy answers.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-21-mystery",
+    "title": "Mystery",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Involves a puzzle or crime to be solved, often with twists, red herrings, and a reveal of the culprit at the end.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-22-overcoming-the-monster",
+    "title": "Overcoming the Monster",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The hero faces a great evil or challenge, often in a climactic battle, and emerges victorious.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-23-quest",
+    "title": "Quest",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Characters set out on a journey to acquire or achieve something important, facing various obstacles and challenges along the way.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-24-rags-to-riches",
+    "title": "Rags to Riches",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist starts in poverty or adversity, overcomes obstacles, and eventually achieves success, wealth, or a high status.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-25-rebellion-against-the-one",
+    "title": "Rebellion Against 'The One'",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Focuses on a protagonist or group rebelling against a dominant, often oppressive force or regime.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-26-rebirth",
+    "title": "Rebirth",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist undergoes a transformation, often resulting from a major crisis, leading to a renewed sense of self.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-27-revenge",
+    "title": "Revenge",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist seeks retribution against those who have wronged them, often leading to moral dilemmas and complex character development.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-28-rise-then-fall-then-rise-or-cinderella",
+    "title": "Rise Then Fall Then Rise, or \"Cinderella\"",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Character experiences initial success or happiness, faces a dramatic fall, and then rises again.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-29-rise-then-fall-or-icarus",
+    "title": "Rise Then Fall, or \"Icarus\"",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "A character gains success, power, or happiness, but then experiences a significant downfall, often due to hubris.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-30-science-fiction",
+    "title": "Science Fiction",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Set in a future or alternative reality, often involving advanced technology, space exploration, and sometimes extraterrestrial life.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-31-story-archetypes",
+    "title": "Story archetypes",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Story archetypes are the blueprint for the world in which these characters live—the pattern of events, themes, and ideas that lead the plot and the character arcs from start to finish. By following these templates, we can create worlds that we know will resonate with our readers.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-32-survival",
+    "title": "Survival",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist or group faces extreme conditions and must use their wits and resources to survive.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-33-tragedy",
+    "title": "Tragedy",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "Central characters suffer extreme misfortune, often due to a tragic flaw, fate, or a combination of societal forces.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-34-transformation-metamorphosis",
+    "title": "Transformation/ Metamorphosis",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist undergoes a significant change, whether physical, emotional, or spiritual, often driving the narrative.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-35-underdog",
+    "title": "Underdog",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "A less likely protagonist faces significant challenges, often battling against a much stronger opponent.",
+    "source": "Legacy reference collection: story archetypes"
+  },
+  {
+    "id": "story-archetype-36-voyage-and-return",
+    "title": "Voyage and Return",
+    "topic": "Story archetypes",
+    "section": "Archetypes",
+    "description": "The protagonist goes on a journey to an unfamiliar place, faces challenges, and returns home with a new perspective.",
+    "source": "Legacy reference collection: story archetypes"
+  }
+]

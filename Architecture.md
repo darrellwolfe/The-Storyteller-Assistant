@@ -72,6 +72,13 @@ storyteller/
   create a user-reviewed Inbox Markdown note with an audio link
 - Protect pending recordings during project switching and application close
 
+### ReferenceWiki
+- Load a packaged, normalized JSON catalog independently of project storage
+- Provide offline topic filtering and text search over titles and descriptions
+- Keep articles read-only and descriptive; do not connect them to project
+  entities or apply them to story files
+- Keep Wiki-content attribution and licensing separate from application code
+
 ### FileWatcher
 - Detect create/modify/delete
 - Trigger reindexing
@@ -110,6 +117,7 @@ storyteller/
 - Context Builder
 - Review Mode
 - Voice Capture
+- Reference Wiki
 
 The initial timeline view is read-only. Scene ordering is derived from each
 scene's `story_day` frontmatter value, and warnings are recalculated from

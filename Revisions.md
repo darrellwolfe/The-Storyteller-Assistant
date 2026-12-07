@@ -211,3 +211,27 @@ order.
   saving a voice note cannot discard or spuriously dirty current scene edits.
 - Added regression coverage for saving a voice note beside unsaved writing and
   for project-close behavior.
+
+## 2026-12-06
+
+- Fixed microphone startup checks to compare PySide audio error enum values,
+  avoiding a false failure when Qt reports `NoError`.
+- Added a regression test and verified the UI microphone start/stop path with a
+  short temporary capture, which was discarded after validation.
+
+## 2026-12-06
+
+- Added an offline, searchable Reference Wiki available without an open
+  project, with topic filters and read-only article details.
+- Migrated selected genre, genre-convention, character-archetype, and
+  story-archetype references from the legacy SQLite collection into a
+  normalized catalog; omitted planning worksheets, quotes, named-work examples,
+  and tables with unattributed or third-party source text.
+- Added original starter references for magic-system design, character arcs,
+  and writing techniques, with separate content attribution and licensing.
+- Added a reusable legacy import script, package/build data inclusion, and
+  focused import, catalog, search, and UI tests.
+- Updated the on-demand Windows EXE task to bundle the Wiki's JSON and license
+  files; no EXE was built.
+- Updated the product requirements, project vision, roadmap, architecture, and
+  README.
