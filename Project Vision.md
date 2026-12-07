@@ -1,0 +1,224 @@
+# The Storyteller Assistant
+
+## Vision
+
+The Storyteller Assistant is a modern desktop-first writing application for authors.
+
+It combines the organizational strengths of Scrivener, the openness of Markdown, the relationship modeling of a graph database, and optional AI-powered analysis.
+
+The software is NOT an AI writer.
+
+The software is a Story Operating System.
+
+## Core Philosophy
+
+### User Ownership
+
+- Store content in Markdown (.md) files
+- Avoid proprietary document formats
+- Allow projects to be edited outside the application
+- Remain usable if the application disappears
+
+### Offline First
+
+- Works fully offline
+- AI optional
+- Cloud sync optional
+
+### Deterministic Core
+
+Relationships, search, filtering, metadata, timelines, and queries are generated through deterministic code.
+
+AI may enhance but never become required.
+
+## Technology Stack
+
+### Desktop
+
+- Python
+- PySide6 (Qt)
+
+### Backend
+
+- watchdog
+- sqlite3
+- python-frontmatter
+- pyyaml
+- rapidfuzz
+- networkx
+
+### Storage
+
+- Markdown files (source of truth)
+- SQLite cache database
+
+## Project Structure
+
+```text
+MyNovel/
+├── Scenes/
+├── Characters/
+├── Locations/
+├── Plotlines/
+├── Research/
+├── Assets/
+├── Inbox/
+└── storyteller.json
+```
+
+## File Format
+
+```md
+---
+type: scene
+title: Arrival
+pov: Sarah
+characters:
+  - Sarah
+  - David
+locations:
+  - Spokane
+plotlines:
+  - Missing Artifact
+story_day: 14
+status: draft
+---
+
+Sarah stepped from the train...
+```
+
+Users should rarely see this directly. The UI edits this structure visually.
+
+## Story Engine
+
+Responsibilities:
+
+- Parse markdown
+- Build relationships
+- Maintain graph
+- Support queries
+- Generate views
+- Support AI context retrieval
+
+## Relationship System
+
+Node types:
+
+- Scene
+- Character
+- Location
+- Plotline
+- Research
+
+Relationships are automatically generated and never manually maintained.
+
+## Dynamic Schema
+
+Users can create custom entity types such as:
+
+- Kingdoms
+- Artifacts
+- Factions
+- Witnesses
+- Evidence
+- Planets
+
+## Search & Filtering
+
+Support:
+
+- Full text search
+- Metadata search
+- Relationship search
+
+Most users use visual filters.
+
+Advanced users may eventually use StoryQL.
+
+Example:
+
+```sql
+SELECT scenes
+WHERE character = 'Sarah'
+AND plotline = 'Missing Artifact'
+```
+
+## Timeline View
+
+Generated from metadata.
+
+Features:
+
+- Drag and drop ordering
+- Gap detection
+- Continuity validation
+
+## Character View
+
+User-authored:
+
+- Biography
+- Description
+
+Generated:
+
+- Scene appearances
+- Locations visited
+- Plotline involvement
+
+Generated content is calculated, not stored.
+
+## Inbox System
+
+New content lands in Inbox until classified as:
+
+- Scene
+- Character
+- Plotline
+- Research
+
+## AI System
+
+AI is optional and provider-based.
+
+Supported providers:
+
+- OpenAI
+- Claude
+- Gemini
+- Ollama
+- Local models
+
+AI focuses on:
+
+- Continuity checking
+- Timeline validation
+- Character consistency
+- Plot thread tracking
+- Research assistance
+
+## Sync Philosophy
+
+Use existing folder synchronization:
+
+- OneDrive
+- Dropbox
+- Google Drive
+- Box
+- Synology
+- NAS
+
+No proprietary cloud storage.
+
+## Success Criteria
+
+A user can:
+
+1. Write inside the application.
+2. Open project files in VS Code.
+3. Edit files manually.
+4. Use AI against project files.
+5. Reopen the application.
+6. Continue without corruption.
+
+Markdown files remain the source of truth.

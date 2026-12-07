@@ -1,0 +1,34 @@
+
+-----------------------------------------------------------------------------------------------
+AI Instructions: 
+-----------------------------------------------------------------------------------------------
+
+Always begin any task by reading the root level .md documents including but not limited to: 
+
+PRODUCT_REQUIREMENTS.md
+Project Vision.md
+Roadmap.md
+Architecture.md
+
+Create a Revisions.md that is only ever appended and never deleted, update that revisions document each time a change has been made to this project.
+
+The README should be user-centric, showing the user who downloads or clones the project how to use it or improve it for themselves. 
+
+Ingore any '_Task... txt' files, those are where I will be placing notes for things I will ask for assistance on later or now.
+-----------------------------------------------------------------------------------------------
+Task Begins:
+-----------------------------------------------------------------------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
