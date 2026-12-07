@@ -54,6 +54,17 @@
 - Voice capture
 - Review mode
 
+## Release Hardening
+- [x] Light, Dark, and Sepia theme selector with persisted preference
+- [x] Debounced Markdown and asset watcher events
+- [x] Autosave after typing pauses
+- [x] External Markdown change detection and conflict choices
+- [x] Rotating application logs and recoverable error dialogs
+- [x] Persistent Ollama model setting and cancellation/discard controls
+- [x] Live Ollama end-to-end verification
+- [x] Fresh EXE build and Windows smoke test
+- [x] Expanded CI verification
+
 ## Phase 5
 - StoryQL
 - Collaboration features

@@ -73,12 +73,19 @@ files and `storyteller.json` remain the source of truth.
 
 ## Editing
 
+- Use the **Theme** selector in the toolbar to switch among **Light**, **Dark**,
+  and **Sepia**. The selection is remembered between launches.
 - Use the left-hand **Project** tree to browse folders and files. Search filters
   the tree.
 - Edit title, type, status, point of view, story day, characters, locations,
   and plotlines in the inspector.
 - Write in the Markdown editor.
 - Choose **Save** to update the Markdown file.
+- Editing automatically saves after you stop typing for a short pause.
+  The status area confirms **Saved**, **Unsaved**, or save conflicts.
+- If a Markdown file changes outside the application, a clean editor reloads
+  it automatically. If you have unsaved app edits, the application asks whether
+  to reload, overwrite, or keep editing.
 - Changes made in VS Code or another editor are detected and reindexed
   automatically.
 - Use **New Folder** to create a logical folder under the project or the
@@ -158,6 +165,10 @@ its index and relationships from the files.
 python -m pytest
 ```
 
+Application logs are stored in `%USERPROFILE%\.storyteller\logs` and rotate
+automatically. Settings such as the Ollama model are stored in
+`%USERPROFILE%\.storyteller\settings.json`.
+
 ## AI policy
 
 AI is optional. The **AI Analysis** tab provides continuity, character
@@ -184,3 +195,6 @@ started the analysis. Save Markdown changes before preparing context. The
 Context Builder remains local and does not send content to any provider.
 Whole-project context is limited to 100,000 characters; use the selected-item
 scope for larger projects.
+Live Ollama support was validated with a local `qwen2.5:7b` model. Analysis
+behavior depends on the quality of the selected local model and remains
+advisory.

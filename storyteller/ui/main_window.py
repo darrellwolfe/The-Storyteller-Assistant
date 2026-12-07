@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from threading import Thread
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -38,6 +39,8 @@ from storyteller.ai.models import (
 )
 from storyteller.ai.ollama_provider import OllamaProvider
 from storyteller.models.project import StoryEntity
+from storyteller.settings import load_settings, save_settings
+from storyteller.ui.themes import THEMES, apply_theme
 from storyteller.ui.analysis_worker import AnalysisWorker
 from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
@@ -53,10 +56,17 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("The Storyteller Assistant")
         self.resize(1100, 700)
+        self.logger = logging.getLogger("storyteller.ui")
+        self.app_settings = load_settings()
 
         self.engine: StoryEngine | None = None
         self.watcher: ProjectFileWatcher | None = None
         self.current_entity: StoryEntity | None = None
+        self.loaded_entity_signature: bytes | None = None
+        self.editor_dirty = False
+        self.loading_editor = False
+        self.refreshing_project = False
+        self._external_conflict_prompted = False
         self.context_builder_item_count = 0
         self.analysis_worker: AnalysisWorker | None = None
         self.analysis_thread: Thread | None = None
@@ -67,6 +77,18 @@ class MainWindow(QMainWindow):
         self.change_signal.changed.connect(self.refresh_project)
 
         self._build_ui()
+        self.autosave_timer = QTimer(self)
+        self.autosave_timer.setSingleShot(True)
+        self.autosave_timer.setInterval(900)
+        self.autosave_timer.timeout.connect(self.autosave_current)
+        self._connect_autosave_signals()
+        saved_model = str(self.app_settings.get("ollama_model", "llama3.2")).strip()
+        self.analysis_model_input.setText(saved_model or "llama3.2")
+        saved_theme = str(self.app_settings.get("theme", "Light")).strip()
+        if saved_theme not in THEMES:
+            saved_theme = "Light"
+        self.theme_input.setCurrentText(saved_theme)
+        apply_theme(saved_theme)
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -74,6 +96,12 @@ class MainWindow(QMainWindow):
 
         toolbar = QHBoxLayout()
         self.project_label = QLabel("No project open")
+        self.save_status_label = QLabel("")
+        self.save_status_label.setMinimumWidth(130)
+        self.theme_input = QComboBox()
+        self.theme_input.addItems(THEMES)
+        self.theme_input.setToolTip("Choose the application theme")
+        self.theme_input.currentTextChanged.connect(self.change_theme)
         create_button = QPushButton("Create Project")
         open_button = QPushButton("Open Project")
         new_entity_button = QPushButton("New Item")
@@ -84,6 +112,9 @@ class MainWindow(QMainWindow):
         new_folder_button.clicked.connect(self.create_folder)
         toolbar.addWidget(self.project_label)
         toolbar.addStretch()
+        toolbar.addWidget(self.save_status_label)
+        toolbar.addWidget(QLabel("Theme"))
+        toolbar.addWidget(self.theme_input)
         toolbar.addWidget(create_button)
         toolbar.addWidget(open_button)
         toolbar.addWidget(new_folder_button)
@@ -360,8 +391,11 @@ class MainWindow(QMainWindow):
         self.prepare_analysis_button = QPushButton("Prepare context preview")
         self.run_analysis_button = QPushButton("Analyze with local Ollama")
         self.run_analysis_button.setEnabled(False)
+        self.cancel_analysis_button = QPushButton("Cancel")
+        self.cancel_analysis_button.setEnabled(False)
         self.prepare_analysis_button.clicked.connect(self.prepare_analysis_context)
         self.run_analysis_button.clicked.connect(self.run_ai_analysis)
+        self.cancel_analysis_button.clicked.connect(self.cancel_ai_analysis)
         self.analysis_consent_checkbox.toggled.connect(self.update_analysis_controls)
         self.analysis_model_input.textChanged.connect(self.analysis_options_changed)
         self.analysis_scope_input.currentIndexChanged.connect(
@@ -372,6 +406,7 @@ class MainWindow(QMainWindow):
         )
         buttons.addWidget(self.prepare_analysis_button)
         buttons.addWidget(self.run_analysis_button)
+        buttons.addWidget(self.cancel_analysis_button)
         layout.addWidget(self.analysis_consent_checkbox)
         layout.addLayout(buttons)
         layout.addWidget(self.analysis_status)
@@ -399,6 +434,7 @@ class MainWindow(QMainWindow):
             self.open_project_instance(Path(folder))
 
     def open_project_instance(self, root: Path) -> None:
+        self.autosave_timer.stop()
         if self.watcher:
             self.watcher.stop()
         if self.engine:
@@ -408,6 +444,7 @@ class MainWindow(QMainWindow):
             self.engine = StoryEngine(project)
             self.engine.reindex()
         except (OSError, ValueError) as error:
+            self.logger.exception("Unable to open project %s", root)
             QMessageBox.warning(self, "Unable to open project", str(error))
             return
         self.project_label.setText(project.name)
@@ -419,11 +456,37 @@ class MainWindow(QMainWindow):
     def refresh_project(self) -> None:
         if not self.engine:
             return
-        self.engine.reindex()
+        if self.refreshing_project:
+            return
+        self.refreshing_project = True
+        try:
+            self.engine.reindex()
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to reindex project")
+            QMessageBox.warning(self, "Unable to refresh project", str(error))
+            self.refreshing_project = False
+            return
+
+        if self.current_entity is not None:
+            refreshed = next(
+                (
+                    entity
+                    for entity in self.engine.entities
+                    if entity.path == self.current_entity.path
+                ),
+                None,
+            )
+            if refreshed is None:
+                self.current_entity = None
+                self.clear_current_editor()
+            else:
+                self._handle_external_change(refreshed)
+
         self.refresh_metadata_controls()
         self.display_project(self.search_input.text())
         self.refresh_timeline()
         self.invalidate_analysis_preview()
+        self.refreshing_project = False
 
     def refresh_metadata_controls(self) -> None:
         if not self.engine:
@@ -606,6 +669,7 @@ class MainWindow(QMainWindow):
             self.load_entity(entity)
 
     def load_entity(self, entity: StoryEntity) -> None:
+        self.loading_editor = True
         self.current_entity = entity
         self.invalidate_analysis_preview()
         self.title_input.setText(entity.title)
@@ -637,6 +701,10 @@ class MainWindow(QMainWindow):
         self.refresh_relationship_explorer(entity)
         self.editor_tabs.setTabEnabled(3, True)
         self.refresh_context_builder()
+        self.loaded_entity_signature = self._file_signature(entity.path)
+        self.editor_dirty = False
+        self.save_status_label.setText("")
+        self.loading_editor = False
 
     def update_editor_for_type(self, entity_type: str) -> None:
         normalized_type = entity_type.strip().casefold()
@@ -816,6 +884,8 @@ class MainWindow(QMainWindow):
         self.run_analysis_button.setEnabled(
             bool(self.engine and has_context and has_model and approved and not running)
         )
+        if hasattr(self, "cancel_analysis_button"):
+            self.cancel_analysis_button.setEnabled(running)
 
     def prepare_analysis_context(self) -> None:
         self.analysis_consent_checkbox.setChecked(False)
@@ -902,6 +972,15 @@ class MainWindow(QMainWindow):
         thread = Thread(target=worker.run, daemon=True)
         self.analysis_thread = thread
         thread.start()
+
+    def cancel_ai_analysis(self) -> None:
+        if self.analysis_thread is None or not self.analysis_thread.is_alive():
+            return
+        self.analysis_revision += 1
+        self.analysis_status.setText(
+            "Cancellation requested. Results already running locally will be discarded."
+        )
+        self.cancel_analysis_button.setEnabled(False)
 
     def analysis_completed(self, result: object) -> None:
         if self.active_analysis_revision != self.analysis_revision:
@@ -994,46 +1073,173 @@ class MainWindow(QMainWindow):
             return ", ".join(str(item) for item in value)
         return "" if value is None else str(value)
 
+    @staticmethod
+    def _file_signature(path: Path) -> bytes | None:
+        try:
+            return path.read_bytes()
+        except OSError:
+            return None
+
+    def _connect_autosave_signals(self) -> None:
+        for widget in (
+            self.title_input,
+            self.status_input,
+            self.type_input,
+            self.pov_input,
+            self.story_day_input,
+            self.description_input,
+            self.body_editor,
+            self.characters_input,
+            self.locations_input,
+            self.plotlines_input,
+        ):
+            if hasattr(widget, "textChanged"):
+                widget.textChanged.connect(self._mark_editor_dirty)
+            if hasattr(widget, "currentTextChanged"):
+                widget.currentTextChanged.connect(self._mark_editor_dirty)
+        self.characters_input.model().itemChanged.connect(self._mark_editor_dirty)
+        self.locations_input.model().itemChanged.connect(self._mark_editor_dirty)
+        self.plotlines_input.model().itemChanged.connect(self._mark_editor_dirty)
+        self.analysis_model_input.textChanged.connect(self._save_model_setting)
+
+    def _save_model_setting(self, model: str) -> None:
+        model = model.strip()
+        if not model:
+            return
+        self.app_settings = load_settings()
+        self.app_settings["ollama_model"] = model
+        save_settings(self.app_settings)
+
+    def change_theme(self, theme_name: str) -> None:
+        if theme_name not in THEMES:
+            return
+        apply_theme(theme_name)
+        self.app_settings = load_settings()
+        self.app_settings["theme"] = theme_name
+        if save_settings(self.app_settings):
+            self.logger.info("Theme changed to %s", theme_name)
+        else:
+            self.logger.error("Could not persist theme setting")
+
+    def _mark_editor_dirty(self, _value=None) -> None:
+        if self.loading_editor or not self.current_entity:
+            return
+        self.editor_dirty = True
+        self.save_status_label.setText("Unsaved...")
+        self.autosave_timer.start()
+
+    def autosave_current(self) -> None:
+        if not self.editor_dirty or not self.current_entity:
+            return
+        if self.loaded_entity_signature is not None:
+            current_signature = self._file_signature(self.current_entity.path)
+            if current_signature != self.loaded_entity_signature:
+                self.save_status_label.setText("External change detected")
+                self._handle_external_change(self.current_entity)
+                return
+        self.save_status_label.setText("Saving...")
+        self.save_current()
+
+    def clear_current_editor(self) -> None:
+        self.loading_editor = True
+        self.current_entity = None
+        self.loaded_entity_signature = None
+        self.editor_dirty = False
+        self.title_input.clear()
+        self.body_editor.clear()
+        self.save_status_label.clear()
+        self.loading_editor = False
+
+    def _handle_external_change(self, refreshed: StoryEntity) -> None:
+        if self.loaded_entity_signature is None:
+            self.load_entity(refreshed)
+            return
+        disk_signature = self._file_signature(refreshed.path)
+        if disk_signature == self.loaded_entity_signature:
+            return
+
+        if not self.editor_dirty:
+            self.load_entity(refreshed)
+            self.save_status_label.setText("Reloaded external change")
+            self.logger.info("Reloaded external change in %s", refreshed.path)
+            return
+
+        if self._external_conflict_prompted:
+            return
+        self._external_conflict_prompted = True
+        choice = QMessageBox.question(
+            self,
+            "External file change",
+            f"{refreshed.title} changed outside Storyteller while it has unsaved edits.\n\n"
+            "Reload the external file (discard app edits), overwrite it with app edits, "
+            "or cancel and keep editing?",
+            QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Save
+            | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if choice == QMessageBox.StandardButton.Discard:
+            self.load_entity(refreshed)
+            self.save_status_label.setText("Reloaded external file")
+            self.logger.info("Reloaded external file after conflict: %s", refreshed.path)
+        elif choice == QMessageBox.StandardButton.Save:
+            self.save_current()
+            self.save_status_label.setText("App edits saved")
+            self.logger.warning("Overwrote external change: %s", refreshed.path)
+        else:
+            self.save_status_label.setText("Conflict; choose next save")
+            self.logger.warning("User deferred external edit conflict: %s", refreshed.path)
+        self._external_conflict_prompted = False
+
     def save_current(self) -> None:
         if not self.engine or not self.current_entity:
             return
-        entity = self.current_entity
-        original_type = entity.type
-        entity.title = self.title_input.text().strip() or "Untitled"
-        entity.type = self.type_input.currentText().strip() or original_type
-        entity.body = self.body_editor.toPlainText()
-        entity.metadata["type"] = entity.type
-        entity.metadata["title"] = entity.title
-        entity.metadata["status"] = self.status_input.currentText().strip()
-        is_scene = entity.type.strip().casefold() in {"scene", "scenes"}
-        description_types = {
-            "character",
-            "characters",
-            "location",
-            "locations",
-            "plotline",
-            "plotlines",
-            "research",
-            "inbox",
-            "asset",
-        }
-        if entity.type.strip().casefold() in description_types:
-            entity.metadata["description"] = self.description_input.text().strip()
-        if is_scene:
-            entity.metadata["pov"] = self.pov_input.currentText().strip()
-            entity.metadata["story_day"] = self.story_day_input.text().strip()
-            entity.metadata["characters"] = self.characters_input.selected_values()
-            entity.metadata["locations"] = self.locations_input.selected_values()
-            entity.metadata["plotlines"] = self.plotlines_input.selected_values()
-        elif original_type.strip().casefold() in {"scene", "scenes"}:
-            for field in ("pov", "story_day", "characters", "locations", "plotlines"):
-                entity.metadata.pop(field, None)
-        if entity.type != original_type:
-            self.engine.reclassify_entity(entity, entity.type)
-        else:
-            self.engine.save_entity(entity)
-        self.refresh_project()
-        self.project_navigator.select_path(entity.path)
+        try:
+            entity = self.current_entity
+            original_type = entity.type
+            entity.title = self.title_input.text().strip() or "Untitled"
+            entity.type = self.type_input.currentText().strip() or original_type
+            entity.body = self.body_editor.toPlainText()
+            entity.metadata["type"] = entity.type
+            entity.metadata["title"] = entity.title
+            entity.metadata["status"] = self.status_input.currentText().strip()
+            is_scene = entity.type.strip().casefold() in {"scene", "scenes"}
+            description_types = {
+                "character",
+                "characters",
+                "location",
+                "locations",
+                "plotline",
+                "plotlines",
+                "research",
+                "inbox",
+                "asset",
+            }
+            if entity.type.strip().casefold() in description_types:
+                entity.metadata["description"] = self.description_input.text().strip()
+            if is_scene:
+                entity.metadata["pov"] = self.pov_input.currentText().strip()
+                entity.metadata["story_day"] = self.story_day_input.text().strip()
+                entity.metadata["characters"] = self.characters_input.selected_values()
+                entity.metadata["locations"] = self.locations_input.selected_values()
+                entity.metadata["plotlines"] = self.plotlines_input.selected_values()
+            elif original_type.strip().casefold() in {"scene", "scenes"}:
+                for field in ("pov", "story_day", "characters", "locations", "plotlines"):
+                    entity.metadata.pop(field, None)
+            if entity.type != original_type:
+                self.engine.reclassify_entity(entity, entity.type)
+            else:
+                self.engine.save_entity(entity)
+            self.loaded_entity_signature = self._file_signature(entity.path)
+            self.editor_dirty = False
+            self.logger.info("Saved entity %s", entity.path)
+            self.refresh_project()
+            self.project_navigator.select_path(entity.path)
+            self.save_status_label.setText("Saved")
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to save current entity")
+            self.save_status_label.setText("Save failed")
+            QMessageBox.warning(self, "Unable to save item", str(error))
 
     def create_entity_dialog(self) -> None:
         if not self.engine:
@@ -1057,9 +1263,13 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Title required", "Enter a title for the new item.")
             return
         self.search_input.clear()
-        entity = self.engine.create_entity(entity_type, title.strip())
-        self.refresh_project()
-        self.project_navigator.select_path(entity.path)
+        try:
+            entity = self.engine.create_entity(entity_type, title.strip())
+            self.refresh_project()
+            self.project_navigator.select_path(entity.path)
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to create item")
+            QMessageBox.warning(self, "Unable to create item", str(error))
 
     def create_folder(self) -> None:
         if not self.engine:
@@ -1072,6 +1282,7 @@ class MainWindow(QMainWindow):
         try:
             folder = self.engine.create_folder(parent, name)
         except (OSError, ValueError) as error:
+            self.logger.exception("Unable to create folder")
             QMessageBox.warning(self, "Unable to create folder", str(error))
             return
         self.search_input.clear()
@@ -1091,6 +1302,7 @@ class MainWindow(QMainWindow):
             else:
                 moved_path = self.engine.move_file(Path(source_path), Path(destination_path))
         except (OSError, ValueError) as error:
+            self.logger.exception("Unable to move file")
             QMessageBox.warning(self, "Unable to move file", str(error))
             return
         self.search_input.clear()
@@ -1106,11 +1318,15 @@ class MainWindow(QMainWindow):
                 [Path(path) for path in ordered_paths],
             )
         except (OSError, ValueError) as error:
+            self.logger.exception("Unable to reorder files")
             QMessageBox.warning(self, "Unable to reorder files", str(error))
             return
         self.refresh_project()
 
     def closeEvent(self, event) -> None:
+        self.autosave_timer.stop()
+        if self.editor_dirty:
+            self.save_current()
         if self.watcher:
             self.watcher.stop()
         if self.engine:

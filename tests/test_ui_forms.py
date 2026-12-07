@@ -13,6 +13,7 @@ from storyteller.ai.models import (
 )
 from storyteller.engine.story_engine import StoryEngine
 from storyteller.ui.main_window import MainWindow
+from storyteller.ui.themes import THEMES
 
 
 def test_editor_fields_adapt_to_selected_entity_type(tmp_path: Path):
@@ -168,5 +169,84 @@ def test_ai_analysis_requires_context_review_and_explicit_consent(
         assert not window.analysis_consent_checkbox.isChecked()
         window.analysis_kind_input.setCurrentIndex(1)
         assert not window.analysis_findings_preview.toPlainText()
+    finally:
+        window.close()
+
+
+def test_editor_autosaves_after_typing_stops(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "Autosave")
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        assert window.project_navigator.select_path(scene.path)
+        window.body_editor.setPlainText("This text should autosave.")
+        window.autosave_timer.setInterval(20)
+        window.autosave_timer.start()
+
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            application.processEvents()
+            time.sleep(0.01)
+            saved = window.engine.parser.parse(scene.path)
+            if saved.body == "This text should autosave.":
+                break
+
+        assert window.engine.parser.parse(scene.path).body == "This text should autosave."
+        assert not window.editor_dirty
+        assert window.save_status_label.text() == "Saved"
+    finally:
+        window.close()
+
+
+def test_external_markdown_change_reloads_when_editor_is_clean(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "External")
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        assert window.project_navigator.select_path(scene.path)
+        external = window.engine.parser.parse(scene.path)
+        external.body = "Changed outside the app"
+        window.engine.parser.save(external)
+        window.refresh_project()
+        application.processEvents()
+
+        assert window.body_editor.toPlainText() == "Changed outside the app"
+        assert not window.editor_dirty
+    finally:
+        window.close()
+
+
+def test_theme_selector_applies_and_persists_builtin_themes(monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    settings = {"theme": "Light", "ollama_model": "llama3.2"}
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.load_settings",
+        lambda: dict(settings),
+    )
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.save_settings",
+        lambda value: settings.update(value) or True,
+    )
+
+    window = MainWindow()
+    try:
+        assert tuple(THEMES) == ("Light", "Dark", "Sepia")
+        assert window.theme_input.count() == 3
+
+        for theme_name in THEMES:
+            window.theme_input.setCurrentText(theme_name)
+            application.processEvents()
+            assert settings["theme"] == theme_name
+        assert window.theme_input.currentText() == "Sepia"
     finally:
         window.close()

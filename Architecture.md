@@ -60,6 +60,13 @@ storyteller/
 ### FileWatcher
 - Detect create/modify/delete
 - Trigger reindexing
+- Debounce repeated filesystem events
+- Ignore the internal cache and rebuild derived state safely
+
+### Logging and Settings
+- Write rotating application logs under the user's `.storyteller/logs` directory
+- Preserve provider/model preferences in the user's `.storyteller/settings.json`
+- Surface recoverable filesystem, project, and provider errors in the UI
 
 ## Storage
 - Markdown files
@@ -73,8 +80,10 @@ storyteller/
 - Continuity, character-consistency, and plot-tracking analysis modes
 - Analysis is user-triggered after context preview and explicit approval
 - Findings are advisory and are never written to Markdown
+- Local provider requests are validated with live Ollama smoke tests
 
 ## UI
+- Theme selector with Light, Dark, and Sepia presets persisted in application settings
 - Folder navigator with manual Markdown file ordering
 - Editor
 - Type-aware editor with entity-specific fields and relationship selectors

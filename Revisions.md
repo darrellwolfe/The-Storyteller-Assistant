@@ -141,3 +141,20 @@ order.
   behavior, analysis prompts, and approval flow.
 - Updated the project vision to distinguish planned cloud providers from the
   current local-only implementation.
+
+## 2026-12-06
+
+- Added stop-typing autosave and close-flush behavior.
+- Added dirty-state tracking, external Markdown change detection, reload,
+  overwrite, and cancel-conflict choices.
+- Debounced the project watcher and expanded it to project asset events while
+  ignoring the internal cache.
+- Added rotating application logs, consistent UI error reporting, and local
+  application settings persistence for the Ollama model.
+- Added cancellation/discard controls for in-progress AI analysis.
+- Added a Windows CI workflow for tests and EXE packaging.
+- Appended focused watcher, settings, autosave, external-change, and AI tests.
+- Verified a live local Ollama continuity request with `qwen2.5:7b`.
+- Rebuilt and smoke-started `dist\StorytellerAssistant\StorytellerAssistant.exe`.
+- Added an immediate theme selector with Light, Dark, and Sepia presets and
+  a persisted application preference.
