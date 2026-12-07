@@ -44,6 +44,5 @@ not modify project files or apply entries to a story. Articles are descriptive
 learning context, not required steps or universal rules. The initial collection
 covers genres and subgenres, genre conventions, character archetypes, story
 archetypes, magic-system design, character arcs, and writing techniques.
-Bundled Wiki content is separately attributed and licensed from application
-code; imported legacy data excludes unattributed excerpts, quotations, and
-planning worksheets.
+The bundled catalog uses the same CC0 license as the application. Imported
+legacy data excludes unattributed excerpts, quotations, and planning worksheets.

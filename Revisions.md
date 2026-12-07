@@ -235,3 +235,10 @@ order.
   files; no EXE was built.
 - Updated the product requirements, project vision, roadmap, architecture, and
   README.
+
+## 2026-12-06
+
+- Unified the application and bundled Wiki catalog under the repository's
+  existing CC0 license at the author's request.
+- Removed the separate Wiki-content license notice and clarified that user
+  project files are not covered by the application license.

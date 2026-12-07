@@ -203,9 +203,8 @@ Application logs are stored in `%USERPROFILE%\.storyteller\logs` and rotate
 automatically. Settings such as the Ollama model are stored in
 `%USERPROFILE%\.storyteller\settings.json`.
 The selected local Vosk model folder is also stored in these user settings.
-Bundled Wiki content has a separate attribution and license notice at
-`storyteller\wiki\CONTENT_LICENSE.md`; the application code license does not
-replace the Wiki content license.
+The root `LICENSE` applies to the application and bundled Wiki catalog. Your
+story and project files remain yours and are not relicensed by the app.
 
 ## AI policy
 

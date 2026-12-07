@@ -30,7 +30,7 @@ storyteller = "storyteller.app.main:main"
 include = ["storyteller*"]
 
 [tool.setuptools.package-data]
-"storyteller.wiki" = ["*.json", "*.md"]
+"storyteller.wiki" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

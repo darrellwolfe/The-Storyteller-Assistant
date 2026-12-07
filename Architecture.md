@@ -77,7 +77,8 @@ storyteller/
 - Provide offline topic filtering and text search over titles and descriptions
 - Keep articles read-only and descriptive; do not connect them to project
   entities or apply them to story files
-- Keep Wiki-content attribution and licensing separate from application code
+- License the bundled Wiki catalog under the same CC0 license as application
+  code
 
 ### FileWatcher
 - Detect create/modify/delete
