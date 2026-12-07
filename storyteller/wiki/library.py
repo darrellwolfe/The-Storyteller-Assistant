@@ -7,6 +7,15 @@ from pathlib import Path
 
 CATALOG_PATH = Path(__file__).with_name("library.json")
 STARTER_ARTICLES_PATH = Path(__file__).with_name("starter_articles.json")
+TOPIC_FOLDER_NAMES = {
+    "Character archetypes": "Character Archetypes",
+    "Character arcs": "Character Arcs",
+    "Genre conventions": "Genre Conventions",
+    "Genres and subgenres": "Genres and Subgenres",
+    "Magic systems": "Magic Systems",
+    "Story archetypes": "Plot Arc Types",
+    "Writing techniques": "Writing Techniques",
+}
 
 
 @dataclass(frozen=True)
@@ -17,6 +26,12 @@ class WikiArticle:
     section: str
     description: str
     source: str
+
+
+def article_folder(article: WikiArticle) -> str:
+    if article.topic == "Genre conventions" and article.section == "Race Species":
+        return "Fantasy Characters"
+    return TOPIC_FOLDER_NAMES.get(article.topic, article.topic)
 
 
 def _read_catalog(catalog_path: Path) -> list[dict[str, object]]:
@@ -95,7 +110,13 @@ def search_articles(
             not normalized_query
             or normalized_query
             in " ".join(
-                (article.title, article.topic, article.section, article.description)
+                (
+                    article.title,
+                    article.topic,
+                    article_folder(article),
+                    article.section,
+                    article.description,
+                )
             ).casefold()
         )
     ]

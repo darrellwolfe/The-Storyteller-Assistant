@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from scripts.import_legacy_wiki import import_articles
 from storyteller.ui.main_window import MainWindow
-from storyteller.wiki import load_articles, search_articles
+from storyteller.wiki import article_folder, load_articles, search_articles
 
 
 def test_legacy_import_keeps_reference_entries_and_omits_quoted_or_planning_content(
@@ -93,6 +93,10 @@ def test_wiki_catalog_loads_deduplicated_articles_and_searches_offline():
     assert search_articles(articles, "magic system", "Magic systems")
     assert search_articles(articles, "foreshadowing", "Writing techniques")
     assert not search_articles(articles, "foreshadowing", "Character arcs")
+    fantasy_characters = search_articles(articles, "Fantasy Characters")
+    assert fantasy_characters
+    assert all(article_folder(article) == "Fantasy Characters" for article in fantasy_characters)
+    assert search_articles(articles, "Plot Arc Types")
 
 
 def test_wiki_catalog_rejects_duplicate_ids(tmp_path: Path):
@@ -131,12 +135,49 @@ def test_wiki_tab_is_available_without_a_project_and_filters_articles():
         assert window.engine is None
         assert window.editor_tabs.isTabEnabled(7)
         assert window.wiki_result_count.text().endswith("articles")
+        assert window.wiki_article_title.text() == "Select a reference article"
 
-        window.wiki_topic_input.setCurrentText("Writing techniques")
+        def find_child(parent, label: str):
+            return next(
+                (
+                    parent.child(index)
+                    for index in range(parent.childCount())
+                    if parent.child(index).text(0).startswith(label)
+                ),
+                None,
+            )
+
+        def find_folder(label: str):
+            for index in range(window.wiki_folder_tree.topLevelItemCount()):
+                item = window.wiki_folder_tree.topLevelItem(index)
+                if item is not None and item.text(0).startswith(label):
+                    return item
+            return None
+
+        folders = {
+            item.text(0).split(" (", 1)[0]
+            for index in range(window.wiki_folder_tree.topLevelItemCount())
+            if (item := window.wiki_folder_tree.topLevelItem(index)) is not None
+        }
+        assert {"Character Arcs", "Fantasy Characters", "Plot Arc Types"} <= folders
+
+        fantasy_folder = find_folder("Fantasy Characters")
+        assert fantasy_folder is not None
+        assert find_child(fantasy_folder, "Race Species") is not None
+
         window.wiki_search_input.setText("foreshadowing")
         application.processEvents()
 
-        assert window.wiki_article_list.count() == 1
+        writing_folder = find_folder("Writing Techniques")
+        assert writing_folder is not None
+        structure_folder = find_child(writing_folder, "Structure and expectation")
+        assert structure_folder is not None
+        article_item = find_child(structure_folder, "Foreshadowing")
+        assert article_item is not None
+        window.wiki_folder_tree.setCurrentItem(article_item)
+        application.processEvents()
+
+        assert window.wiki_result_count.text() == "1 reference article"
         assert window.wiki_article_title.text() == "Foreshadowing"
         assert "later events" in window.wiki_article_description.toPlainText()
     finally:

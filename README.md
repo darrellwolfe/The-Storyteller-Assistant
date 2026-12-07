@@ -50,6 +50,14 @@ select **Storyteller: Launch Application**.
 The launch configuration uses VS Code's selected Python interpreter. Select
 the repository `.venv` interpreter if VS Code is not using it.
 
+Use the compact menu bar at the top for project actions: **Project** contains
+Create/Open, Recent Projects, Close Project, New Folder, and New Item. **Help**
+contains **How to Use** and **About**. The **Theme** selector remains visible
+in the top toolbar.
+The About dialog displays the current placeholder logo from
+`storyteller\assets\TheStorytellerAssistant_Logo.png`; replace that asset with
+the final artist-created version when it is ready.
+
 ### Build a Windows EXE
 
 Install the optional build dependency once:
@@ -69,18 +77,18 @@ and tests do not rebuild the EXE.
 
 ## Create or open a project
 
-1. Choose **Create Project** and select a folder name.
+1. Choose **Project > Create Project** and select a folder name.
 2. The application creates standard story folders and a `storyteller.json`
    project file.
-3. Choose **New Item**, select **scene**, and enter a title.
-4. Use **Open Project** later to return to the same folder.
-5. Choose **Close Project** to close the current folder and clear the workspace
-   without exiting the application. Pending editor changes and review notes are
-   saved before the project closes.
-6. Use **Recent Projects** above the project tree to reopen one of the ten most
-   recent project folders. The app remembers project paths in your local
-   settings, skips folders that are no longer available, and does not store
-   story content in this list.
+3. Choose **Project > New Item**, select **scene**, and enter a title.
+4. Choose **Project > Open Project** later to return to the same folder.
+5. Choose **Project > Close Project** to close the current folder and clear
+   the workspace without exiting the application. Pending editor changes and
+   review notes are saved before the project closes.
+6. Use **Project > Recent Projects** to reopen one of the ten most recent
+   project folders. The app remembers project paths in your local settings,
+   skips folders that are no longer available, and does not store story content
+   in this list.
 
 Your writing is stored in Markdown under folders such as `Scenes`,
 `Characters`, `Locations`, `Plotlines`, `Research`, `Assets`, and `Inbox`.
@@ -92,8 +100,13 @@ are retained across reindexing and travel with the project folder.
 
 ## Editing
 
-- Use the **Theme** selector in the toolbar to switch among **Light**, **Dark**,
-  and **Sepia**. The selection is remembered between launches.
+- Use the **Theme** selector in the top toolbar to switch among **Dark**,
+  **Light**, and **Sepia**. Dark is selected on first launch; your choice is
+  remembered between launches.
+- The color palette, contrast guidance, CSS variables, and component examples
+  are documented in [`design/theme-guide.md`](./design/theme-guide.md). The
+  companion Tailwind config is for future web views or prototypes; the current
+  application is styled natively with PySide6.
 - Use the left-hand **Project** tree to browse folders and files. Search filters
   the tree.
 - Edit title, type, status, point of view, story day, characters, locations,
@@ -107,10 +120,11 @@ are retained across reindexing and travel with the project folder.
   to reload, overwrite, or keep editing.
 - Changes made in VS Code or another editor are detected and reindexed
   automatically.
-- Use **New Folder** to create a logical folder under the project or the
-  currently selected folder.
-- Use **New Item** to create a scene, character, location, plotline, research
-  item, or inbox note. The item is placed in its matching project folder.
+- Use **Project > New Folder** to create a logical folder under the project or
+  the currently selected folder.
+- Use **Project > New Item** to create a scene, character, location, plotline,
+  research item, or inbox note. The item is placed in its matching project
+  folder.
 - The editor adapts to the selected type: scenes show story metadata,
   characters show profile fields and biography, and other items show relevant
   description and notes fields.
@@ -141,10 +155,10 @@ are retained across reindexing and travel with the project folder.
   Recordings are never uploaded; pending recordings prompt you to save, discard,
   or cancel before project switching or app closure.
 - Use **Wiki** even when no project is open to browse the offline reference
-  library. Search by title or description and filter by topic, including genres,
-  archetypes, character arcs, magic-system design, and writing techniques.
-  Articles are read-only background information; they do not populate or modify
-  your project.
+  library. Browse expandable topic folders such as **Character Arcs**,
+  **Fantasy Characters**, and **Plot Arc Types**, or search across folder names,
+  article titles, and descriptions. Articles are read-only background
+  information; they do not populate or modify your project.
 - Drag a Markdown file onto a folder to move it. Drag it above or below another
   Markdown file in the same folder to change its order. Manual order is saved
   in the Markdown frontmatter as `sort_order`.
@@ -203,8 +217,16 @@ Application logs are stored in `%USERPROFILE%\.storyteller\logs` and rotate
 automatically. Settings such as the Ollama model are stored in
 `%USERPROFILE%\.storyteller\settings.json`.
 The selected local Vosk model folder is also stored in these user settings.
-The root `LICENSE` applies to the application and bundled Wiki catalog. Your
-story and project files remain yours and are not relicensed by the app.
+The application source code and bundled Wiki catalog are licensed under the
+GNU Affero General Public License v3.0 (AGPL-3.0); see `LICENSE`. Copyright
+remains with the project contributors; the license grants reuse rights but
+does not transfer ownership. You may redistribute the app, including for a
+fee, under the license terms. If you distribute a build in binary form, you
+must make its corresponding source available under AGPL-3.0. If a modified
+version supports remote network interaction, the license also requires
+offering its corresponding source to those users. The optional EXE build task
+includes the license text. Third-party dependencies retain their own licenses,
+and your story and project files remain yours and are not relicensed by the app.
 
 ## AI policy
 

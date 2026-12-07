@@ -8,6 +8,7 @@ import wave
 from datetime import datetime
 
 from PySide6.QtCore import QObject, QIODevice, Qt, QTimer, Signal
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtMultimedia import (
     QAudio,
     QAudioDevice,
@@ -26,8 +27,6 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPushButton,
@@ -36,6 +35,8 @@ from PySide6.QtWidgets import (
     QTabWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -43,6 +44,7 @@ from PySide6.QtWidgets import (
 from storyteller.engine.story_engine import StoryEngine
 from storyteller.engine.voice_capture import save_voice_capture
 from storyteller.ai.context import build_project_context
+from storyteller.branding import APP_LOGO_PATH
 from storyteller.ai.models import (
     AIProviderError,
     AnalysisFinding,
@@ -58,7 +60,12 @@ from storyteller.ui.analysis_worker import AnalysisWorker
 from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
 from storyteller.ui.voice_transcription_worker import VoiceTranscriptionWorker
-from storyteller.wiki import WikiArticle, load_articles, search_articles
+from storyteller.wiki import (
+    WikiArticle,
+    article_folder,
+    load_articles,
+    search_articles,
+)
 from storyteller.watcher.file_watcher import ProjectFileWatcher
 
 
@@ -77,9 +84,14 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("The Storyteller Assistant")
+        self.setWindowIcon(QIcon(str(APP_LOGO_PATH)))
         self.resize(1100, 700)
         self.logger = logging.getLogger("storyteller.ui")
         self.app_settings = load_settings()
+        saved_theme = str(self.app_settings.get("theme", "Dark")).strip()
+        if saved_theme not in THEMES:
+            saved_theme = "Dark"
+        apply_theme(saved_theme)
 
         self.engine: StoryEngine | None = None
         self.watcher: ProjectFileWatcher | None = None
@@ -115,6 +127,10 @@ class MainWindow(QMainWindow):
         self.change_signal.changed.connect(self.refresh_project)
 
         self._build_ui()
+        self.theme_input.blockSignals(True)
+        self.theme_input.setCurrentText(saved_theme)
+        self.theme_input.blockSignals(False)
+        self._apply_theme_selector_font()
         self.refresh_recent_projects()
         self.autosave_timer = QTimer(self)
         self.autosave_timer.setSingleShot(True)
@@ -133,13 +149,9 @@ class MainWindow(QMainWindow):
         saved_voice_model = str(self.app_settings.get("vosk_model_path", "")).strip()
         self.voice_model_path_input.setText(saved_voice_model)
         self.update_voice_capture_controls()
-        saved_theme = str(self.app_settings.get("theme", "Light")).strip()
-        if saved_theme not in THEMES:
-            saved_theme = "Light"
-        self.theme_input.setCurrentText(saved_theme)
-        apply_theme(saved_theme)
 
     def _build_ui(self) -> None:
+        self._build_menus()
         root = QWidget()
         root_layout = QVBoxLayout(root)
 
@@ -148,34 +160,18 @@ class MainWindow(QMainWindow):
         self.save_status_label = QLabel("")
         self.save_status_label.setMinimumWidth(130)
         self.theme_input = QComboBox()
+        self.theme_input.setObjectName("themeSelector")
         self.theme_input.addItems(THEMES)
         self.theme_input.setToolTip("Choose the application theme")
+        self._apply_theme_selector_font()
+        self.theme_input.setMinimumWidth(160)
+        self.theme_input.setMinimumHeight(42)
         self.theme_input.currentTextChanged.connect(self.change_theme)
-        create_button = QPushButton("Create Project")
-        open_button = QPushButton("Open Project")
-        self.recent_projects_input = QComboBox()
-        self.recent_projects_input.setToolTip("Open a recently used project")
-        self.recent_projects_input.setMaximumWidth(260)
-        self.recent_projects_input.activated.connect(self.open_recent_project)
-        self.close_project_button = QPushButton("Close Project")
-        self.close_project_button.setEnabled(False)
-        new_entity_button = QPushButton("New Item")
-        new_folder_button = QPushButton("New Folder")
-        create_button.clicked.connect(self.create_project)
-        open_button.clicked.connect(self.open_project)
-        self.close_project_button.clicked.connect(self.close_project)
-        new_entity_button.clicked.connect(self.create_entity_dialog)
-        new_folder_button.clicked.connect(self.create_folder)
         toolbar.addWidget(self.project_label)
         toolbar.addStretch()
         toolbar.addWidget(self.save_status_label)
         toolbar.addWidget(QLabel("Theme"))
         toolbar.addWidget(self.theme_input)
-        toolbar.addWidget(create_button)
-        toolbar.addWidget(open_button)
-        toolbar.addWidget(self.close_project_button)
-        toolbar.addWidget(new_folder_button)
-        toolbar.addWidget(new_entity_button)
         root_layout.addLayout(toolbar)
 
         splitter = QSplitter()
@@ -183,7 +179,6 @@ class MainWindow(QMainWindow):
         left = QWidget()
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(0, 0, 0, 0)
-        left_layout.addWidget(self.recent_projects_input)
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search title, body, or metadata")
         self.search_input.textChanged.connect(self.search)
@@ -279,6 +274,7 @@ class MainWindow(QMainWindow):
         self.body_label = QLabel("Content")
         editor_layout.addWidget(self.body_label)
         self.body_editor = QPlainTextEdit()
+        self.body_editor.setObjectName("storyEditor")
         editor_layout.addWidget(self.body_editor)
         save_button = QPushButton("Save")
         save_button.clicked.connect(self.save_current)
@@ -313,6 +309,65 @@ class MainWindow(QMainWindow):
         splitter.setSizes([280, 820])
         root_layout.addWidget(splitter)
         self.setCentralWidget(root)
+
+    def _build_menus(self) -> None:
+        project_menu = self.menuBar().addMenu("&Project")
+        project_menu.addAction("Create Project...", self.create_project)
+        project_menu.addAction("Open Project...", self.open_project)
+        self.recent_projects_menu = project_menu.addMenu("Recent Projects")
+        self.close_project_action = project_menu.addAction(
+            "Close Project", self.close_project
+        )
+        self.close_project_action.setEnabled(False)
+        project_menu.addSeparator()
+        project_menu.addAction("New Folder...", self.create_folder)
+        project_menu.addAction("New Item...", self.create_entity_dialog)
+
+        help_menu = self.menuBar().addMenu("&Help")
+        help_menu.addAction("How to Use...", self.show_how_to_use)
+        help_menu.addAction("About...", self.show_about)
+
+    def show_how_to_use(self) -> None:
+        QMessageBox.information(
+            self,
+            "How to Use The Storyteller Assistant",
+            "1. Choose Project > Create Project or Open Project.\n"
+            "2. Choose Project > New Item to add a scene, character, location, "
+            "plotline, research item, or inbox note.\n"
+            "3. Edit the item's details and text, then select Save. Your work "
+            "is stored as Markdown in the project folder.\n"
+            "4. Use the Theme selector in the top toolbar to switch between "
+            "Light, Dark, and Sepia.\n"
+            "5. Browse the Project tree and the Timeline, Review Mode, Voice "
+            "Capture, and Wiki tabs to organize and explore your work.",
+        )
+
+    def show_about(self) -> None:
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("About The Storyteller Assistant")
+        dialog.setWindowIcon(self.windowIcon())
+        dialog.setTextFormat(Qt.TextFormat.RichText)
+        dialog.setText(
+            "<b>The Storyteller Assistant</b><br><br>"
+            "An offline-first writing workspace that organizes stories in "
+            "Markdown without writing them for you.<br><br>"
+            "Licensed under the GNU Affero General Public License v3.0.<br>"
+            "The displayed logo is temporary placeholder artwork."
+        )
+        logo = QPixmap(str(APP_LOGO_PATH))
+        if logo.isNull():
+            self.logger.error("Could not load application logo from %s", APP_LOGO_PATH)
+        else:
+            dialog.setIconPixmap(
+                logo.scaled(
+                    160,
+                    160,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
+        dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
+        dialog.exec()
 
     def _build_character_dashboard(self) -> QWidget:
         dashboard = QWidget()
@@ -605,21 +660,16 @@ class MainWindow(QMainWindow):
         filters = QHBoxLayout()
         self.wiki_search_input = QLineEdit()
         self.wiki_search_input.setPlaceholderText(
-            "Search article titles and descriptions"
+            "Search folders, article titles, and descriptions"
         )
         self.wiki_search_input.textChanged.connect(self.refresh_wiki_results)
-        self.wiki_topic_input = QComboBox()
-        self.wiki_topic_input.addItems(
-            ["All topics", *sorted({article.topic for article in self.wiki_articles})]
-        )
-        self.wiki_topic_input.currentTextChanged.connect(self.refresh_wiki_results)
         filters.addWidget(self.wiki_search_input, 1)
-        filters.addWidget(self.wiki_topic_input)
         layout.addLayout(filters)
 
         content = QSplitter(Qt.Orientation.Horizontal)
-        self.wiki_article_list = QListWidget()
-        self.wiki_article_list.currentItemChanged.connect(self.show_wiki_article)
+        self.wiki_folder_tree = QTreeWidget()
+        self.wiki_folder_tree.setHeaderHidden(True)
+        self.wiki_folder_tree.currentItemChanged.connect(self.show_wiki_article)
         article_panel = QWidget()
         article_layout = QVBoxLayout(article_panel)
         self.wiki_article_title = QLabel("Select a reference article")
@@ -635,7 +685,7 @@ class MainWindow(QMainWindow):
         article_layout.addWidget(self.wiki_article_category)
         article_layout.addWidget(self.wiki_article_description, 1)
         article_layout.addWidget(self.wiki_article_source)
-        content.addWidget(self.wiki_article_list)
+        content.addWidget(self.wiki_folder_tree)
         content.addWidget(article_panel)
         content.setSizes([320, 680])
         layout.addWidget(content, 1)
@@ -645,55 +695,89 @@ class MainWindow(QMainWindow):
         return wiki
 
     def refresh_wiki_results(self, *_args) -> None:
-        if not hasattr(self, "wiki_article_list"):
+        if not hasattr(self, "wiki_folder_tree"):
             return
         results = search_articles(
             self.wiki_articles,
             self.wiki_search_input.text(),
-            self.wiki_topic_input.currentText(),
         )
-        self.wiki_article_list.blockSignals(True)
-        self.wiki_article_list.clear()
+        self.wiki_folder_tree.blockSignals(True)
+        self.wiki_folder_tree.clear()
+        folders: dict[str, dict[str, list[WikiArticle]]] = {}
         for article in results:
-            item = QListWidgetItem(f"{article.title}  |  {article.section}")
-            item.setData(Qt.ItemDataRole.UserRole, article.id)
-            self.wiki_article_list.addItem(item)
-        self.wiki_article_list.setCurrentRow(0 if results else -1)
-        self.wiki_article_list.blockSignals(False)
+            folders.setdefault(article_folder(article), {}).setdefault(
+                article.section, []
+            ).append(article)
+        for folder_name in sorted(folders, key=str.casefold):
+            sections = folders[folder_name]
+            article_count = sum(len(articles) for articles in sections.values())
+            folder_item = QTreeWidgetItem([f"{folder_name} ({article_count})"])
+            self.wiki_folder_tree.addTopLevelItem(folder_item)
+            folder_item.setExpanded(True)
+            for section_name in sorted(sections, key=str.casefold):
+                section_articles = sections[section_name]
+                section_item = QTreeWidgetItem(
+                    [f"{section_name} ({len(section_articles)})"]
+                )
+                folder_item.addChild(section_item)
+                for article in section_articles:
+                    item = QTreeWidgetItem([article.title])
+                    item.setData(0, Qt.ItemDataRole.UserRole, article.id)
+                    section_item.addChild(item)
+        self.wiki_folder_tree.blockSignals(False)
         self.wiki_result_count.setText(
             f"{len(results)} reference article"
             f"{'' if len(results) == 1 else 's'}"
         )
         self.show_wiki_article(
-            self.wiki_article_list.currentItem(),
+            self.wiki_folder_tree.currentItem(),
             None,
         )
 
     def show_wiki_article(
         self,
-        current: QListWidgetItem | None,
-        _previous: QListWidgetItem | None,
+        current: QTreeWidgetItem | None,
+        _previous: QTreeWidgetItem | None,
     ) -> None:
-        article = (
-            self.wiki_articles_by_id.get(
-                str(current.data(Qt.ItemDataRole.UserRole))
-            )
+        article_id = (
+            current.data(0, Qt.ItemDataRole.UserRole)
             if current is not None
             else None
         )
+        article = (
+            self.wiki_articles_by_id.get(str(article_id))
+            if isinstance(article_id, str)
+            else None
+        )
         if article is None:
-            self.wiki_article_title.setText("No matching reference articles")
+            has_folders = self.wiki_folder_tree.topLevelItemCount() > 0
+            self.wiki_article_title.setText(
+                current.text(0).rsplit(" (", 1)[0]
+                if current is not None
+                else (
+                    "Select a reference article"
+                    if has_folders
+                    else "No matching reference articles"
+                )
+            )
             self.wiki_article_category.clear()
-            self.wiki_article_description.clear()
+            self.wiki_article_description.setPlainText(
+                "Choose a reference article from this folder."
+                if current is not None
+                else (
+                    "Open a topic folder and select a reference article."
+                    if has_folders
+                    else ""
+                )
+            )
             self.wiki_article_source.clear()
             return
         self.wiki_article_title.setText(article.title)
-        self.wiki_article_category.setText(f"{article.topic}  ·  {article.section}")
-        self.wiki_article_description.setPlainText(article.description)
-        self.wiki_article_source.setText(
-            f"Reference source: {article.source}. See Wiki content attribution "
-            "and license in the project documentation."
+        self.wiki_article_category.setText(
+            f"{article_folder(article)}  ·  {article.section}"
         )
+        self.wiki_article_description.setPlainText(article.description)
+        self.wiki_article_source.setText(f"Reference source: {article.source}")
 
     def choose_voice_model_folder(self) -> None:
         selected = QFileDialog.getExistingDirectory(
@@ -1103,7 +1187,7 @@ class MainWindow(QMainWindow):
         if remember_recent:
             self._remember_recent_project(project.root)
         self.project_label.setText(project.name)
-        self.close_project_button.setEnabled(True)
+        self.close_project_action.setEnabled(True)
         self.editor_tabs.setTabEnabled(4, True)
         self.editor_tabs.setTabEnabled(5, True)
         self.editor_tabs.setTabEnabled(6, True)
@@ -1130,19 +1214,21 @@ class MainWindow(QMainWindow):
                 ):
                     recent_paths.append(root)
 
-        self.recent_projects_input.blockSignals(True)
-        self.recent_projects_input.clear()
-        self.recent_projects_input.addItem("Recent Projects...", None)
+        self.recent_projects_menu.clear()
+        if not recent_paths:
+            empty_action = self.recent_projects_menu.addAction("No recent projects")
+            empty_action.setEnabled(False)
+            return
         for root in recent_paths[:MAX_RECENT_PROJECTS]:
-            self.recent_projects_input.addItem(
-                f"{root.name} - {root.parent}",
-                str(root),
+            action = self.recent_projects_menu.addAction(
+                f"{root.name} - {root.parent}"
             )
-        self.recent_projects_input.setCurrentIndex(0)
-        self.recent_projects_input.blockSignals(False)
+            action.setData(str(root))
+            action.triggered.connect(
+                lambda _checked=False, path=str(root): self.open_recent_project(path)
+            )
 
-    def open_recent_project(self, index: int) -> None:
-        path_value = self.recent_projects_input.itemData(index)
+    def open_recent_project(self, path_value: str | None) -> None:
         if not isinstance(path_value, str) or not path_value:
             return
         self.open_project_instance(Path(path_value), remember_recent=True)
@@ -1233,7 +1319,7 @@ class MainWindow(QMainWindow):
         self.invalidate_analysis_preview()
         self.project_label.setText("No project open")
         self.save_status_label.clear()
-        self.close_project_button.setEnabled(False)
+        self.close_project_action.setEnabled(False)
         for index in range(4, 7):
             self.editor_tabs.setTabEnabled(index, False)
         self.update_voice_capture_controls()
@@ -2105,12 +2191,19 @@ class MainWindow(QMainWindow):
         if theme_name not in THEMES:
             return
         apply_theme(theme_name)
+        self._apply_theme_selector_font()
         self.app_settings = load_settings()
         self.app_settings["theme"] = theme_name
         if save_settings(self.app_settings):
             self.logger.info("Theme changed to %s", theme_name)
         else:
             self.logger.error("Could not persist theme setting")
+
+    def _apply_theme_selector_font(self) -> None:
+        theme_font = self.theme_input.font()
+        theme_font.setPointSize(14)
+        self.theme_input.setFont(theme_font)
+        self.theme_input.view().setFont(theme_font)
 
     def _mark_editor_dirty(self, _value=None) -> None:
         if self.loading_editor or not self.current_entity:

@@ -44,5 +44,17 @@ not modify project files or apply entries to a story. Articles are descriptive
 learning context, not required steps or universal rules. The initial collection
 covers genres and subgenres, genre conventions, character archetypes, story
 archetypes, magic-system design, character arcs, and writing techniques.
-The bundled catalog uses the same CC0 license as the application. Imported
-legacy data excludes unattributed excerpts, quotations, and planning worksheets.
+The application and bundled Wiki catalog are licensed together under
+AGPL-3.0. Imported legacy data excludes unattributed excerpts, quotations, and
+planning worksheets.
+Wiki articles are browseable in expandable folders by topic and section, with
+search across folder names, article titles, and descriptions.
+
+## Application Menus
+
+The compact top menu bar groups project creation, opening, recent projects,
+closing, and new item/folder actions under **Project**. **Help** provides
+**How to Use** and **About**. The theme selector remains visible in the top
+toolbar with larger text and control dimensions for readability. It defaults
+to a dark navy-and-antique-gold theme and offers Light and Sepia alternatives.
+The About dialog displays the current replaceable placeholder logo.

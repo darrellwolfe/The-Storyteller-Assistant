@@ -44,6 +44,10 @@
                 "StorytellerAssistant",
                 "--collect-data",
                 "storyteller.wiki",
+                "--add-data",
+                "${workspaceFolder}/LICENSE;.",
+                "--add-data",
+                "${workspaceFolder}/storyteller/assets/TheStorytellerAssistant_Logo.png;storyteller/assets",
                 "${workspaceFolder}/storyteller/app/main.py"
             ],
             "options": {

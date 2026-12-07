@@ -242,3 +242,54 @@ order.
   existing CC0 license at the author's request.
 - Removed the separate Wiki-content license notice and clarified that user
   project files are not covered by the application license.
+
+## 2026-12-06
+
+- Replaced the repository's CC0 license with GNU Affero General Public License
+  version 3.0 (AGPL-3.0) for the application source and bundled Wiki catalog.
+- Updated package metadata and current licensing documentation; clarified that
+  user project files and third-party dependencies retain their own terms.
+
+## 2026-12-06
+
+- Updated the optional Windows EXE build task to include the AGPL license text
+  in its output and clarified source-availability expectations for binary
+  distribution. No EXE was built.
+
+## 2026-12-06
+
+- Reorganized Wiki browsing into expandable topic and section folders, including
+  Character Arcs, Fantasy Characters, and Plot Arc Types.
+- Preserved offline search across folder names, titles, and descriptions and
+  updated the UI test and user documentation.
+
+## 2026-12-06
+
+- Added compact Project and Help menus, moving project actions and recent
+  projects out of the main toolbar while keeping the theme selector visible.
+- Added accessible How to Use and About dialogs and updated menu behavior tests
+  and usage documentation.
+
+## 2026-12-06
+
+- Increased the Theme selector and popup option font size and minimum dimensions
+  for readability; added UI assertions and updated the user documentation.
+
+## 2026-12-06
+
+- Added the supplied placeholder logo as the application icon and displayed it
+  in the About dialog.
+- Included the logo in package data and the optional Windows EXE task; documented
+  how to replace it with final artist-created artwork.
+
+## 2026-12-06
+
+- Replaced the generic Light and Dark palettes with the Storyteller navy,
+  antique-gold, and literary-paper theme; Dark is now the default while Sepia
+  remains available.
+- Added native Qt control/editor styling, visible gold focus and translucent
+  selection states, and a readable serif for the main writing editor.
+- Added CSS design tokens, button/card/input/editor examples, and a Tailwind
+  theme configuration for future web views or prototypes.
+- Documented measured WCAG contrast ratios and accessible text/focus variants;
+  expanded UI tests for dark-first defaults, palette values, and theme switching.

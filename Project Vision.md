@@ -192,8 +192,10 @@ asset linked from the Markdown note.
 The Reference Wiki is a separate, offline encyclopedia of writing-craft and
 worldbuilding concepts. It is browsable without a project and offers context
 for learning, not choices that populate or change a user's story. Reference
-content is bundled under the same CC0 license as application code. User-owned
-project files are not included in that license.
+content and application source are licensed together under AGPL-3.0. User-owned
+project files and third-party dependencies are not included in that license.
+The Wiki is browsable through topic folders, including character arcs, fantasy
+characters, plot arc types, and related writing references.
 
 ## AI System
 

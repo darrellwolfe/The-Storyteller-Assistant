@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "An offline-first, Markdown-based story operating system"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "CC0-1.0" }
+license = { text = "AGPL-3.0-only" }
 dependencies = [
     "PySide6>=6.7",
     "watchdog>=4.0",
@@ -30,6 +30,7 @@ storyteller = "storyteller.app.main:main"
 include = ["storyteller*"]
 
 [tool.setuptools.package-data]
+"storyteller" = ["assets/*.png"]
 "storyteller.wiki" = ["*.json"]
 
 [tool.pytest.ini_options]

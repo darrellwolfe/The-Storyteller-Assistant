@@ -4,36 +4,258 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 
-THEMES = ("Light", "Dark", "Sepia")
+THEMES = ("Dark", "Light", "Sepia")
+
+_DARK = {
+    "background": "#121826",
+    "surface": "#1A2233",
+    "elevated": "#243047",
+    "text": "#F5F1E8",
+    "secondary": "#B9C0CC",
+    "muted": "#7E8795",
+    "border": "#324056",
+    "control_border": "#6F7D91",
+    "primary": "#1E2A44",
+    "accent": "#D4A24C",
+    "button_text": "#F5F1E8",
+    "accent_text": "#121826",
+    "focus": "#D4A24C",
+    "selection": "rgba(212, 162, 76, 56)",
+    "success": "#4FA36B",
+    "warning": "#D9A43B",
+    "error": "#C75C5C",
+    "success_text": "#70C98A",
+    "warning_text": "#E3B75E",
+    "error_text": "#E59999",
+    "tooltip_border": "#6F7D91",
+}
+
+_LIGHT = {
+    "background": "#FAF7F0",
+    "surface": "#FFFFFF",
+    "elevated": "#F2EDE0",
+    "text": "#1E2A44",
+    "secondary": "#4B5563",
+    "muted": "#6B7280",
+    "border": "#D8DDE6",
+    "control_border": "#7A8797",
+    "primary": "#1E2A44",
+    "accent": "#D4A24C",
+    "button_text": "#FFFFFF",
+    "accent_text": "#1E2A44",
+    "focus": "#8A5E13",
+    "selection": "rgba(212, 162, 76, 56)",
+    "success": "#2E8B57",
+    "warning": "#C78B1E",
+    "error": "#B94A48",
+    "success_text": "#216B43",
+    "warning_text": "#805600",
+    "error_text": "#A33333",
+    "tooltip_border": "#7A8797",
+}
+
+_SEPIA = {
+    "background": "#E8DFC9",
+    "surface": "#FBF6E8",
+    "elevated": "#EFE6CF",
+    "text": "#463929",
+    "secondary": "#675A46",
+    "muted": "#786B56",
+    "border": "#B1A589",
+    "control_border": "#A99B7E",
+    "primary": "#D8CBAA",
+    "accent": "#9B6545",
+    "button_text": "#463929",
+    "accent_text": "#FFFFFF",
+    "focus": "#9B6545",
+    "selection": "rgba(155, 101, 69, 56)",
+    "success": "#38774D",
+    "warning": "#906514",
+    "error": "#A94343",
+    "success_text": "#28623D",
+    "warning_text": "#76500B",
+    "error_text": "#983A3A",
+    "tooltip_border": "#9B8D70",
+}
 
 
-def _palette(
-    window: str,
-    base: str,
-    alternate: str,
-    text: str,
-    button: str,
-    highlight: str,
-    highlighted_text: str,
-) -> QPalette:
+def _palette(colors: dict[str, str]) -> QPalette:
     palette = QPalette()
-    palette.setColor(QPalette.ColorRole.Window, QColor(window))
-    palette.setColor(QPalette.ColorRole.WindowText, QColor(text))
-    palette.setColor(QPalette.ColorRole.Base, QColor(base))
-    palette.setColor(QPalette.ColorRole.AlternateBase, QColor(alternate))
-    palette.setColor(QPalette.ColorRole.ToolTipBase, QColor(base))
-    palette.setColor(QPalette.ColorRole.ToolTipText, QColor(text))
-    palette.setColor(QPalette.ColorRole.Text, QColor(text))
-    palette.setColor(QPalette.ColorRole.Button, QColor(button))
-    palette.setColor(QPalette.ColorRole.ButtonText, QColor(text))
-    palette.setColor(QPalette.ColorRole.BrightText, QColor("#ffffff"))
-    palette.setColor(QPalette.ColorRole.Link, QColor(highlight))
-    palette.setColor(QPalette.ColorRole.Highlight, QColor(highlight))
+    palette.setColor(QPalette.ColorRole.Window, QColor(colors["background"]))
+    palette.setColor(QPalette.ColorRole.WindowText, QColor(colors["text"]))
+    palette.setColor(QPalette.ColorRole.Base, QColor(colors["surface"]))
+    palette.setColor(QPalette.ColorRole.AlternateBase, QColor(colors["elevated"]))
+    palette.setColor(QPalette.ColorRole.ToolTipBase, QColor(colors["elevated"]))
+    palette.setColor(QPalette.ColorRole.ToolTipText, QColor(colors["text"]))
+    palette.setColor(QPalette.ColorRole.Text, QColor(colors["text"]))
+    palette.setColor(QPalette.ColorRole.Button, QColor(colors["primary"]))
+    palette.setColor(QPalette.ColorRole.ButtonText, QColor(colors["button_text"]))
+    palette.setColor(QPalette.ColorRole.BrightText, QColor("#FFFFFF"))
+    palette.setColor(QPalette.ColorRole.Link, QColor(colors["focus"]))
     palette.setColor(
-        QPalette.ColorRole.HighlightedText,
-        QColor(highlighted_text),
+        QPalette.ColorGroup.Disabled,
+        QPalette.ColorRole.WindowText,
+        QColor(colors["muted"]),
     )
+    palette.setColor(
+        QPalette.ColorGroup.Disabled,
+        QPalette.ColorRole.Text,
+        QColor(colors["muted"]),
+    )
+    palette.setColor(
+        QPalette.ColorGroup.Disabled,
+        QPalette.ColorRole.ButtonText,
+        QColor(colors["muted"]),
+    )
+
+    highlight = QColor(colors["accent"])
+    highlight.setAlpha(56)
+    palette.setColor(QPalette.ColorRole.Highlight, highlight)
+    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(colors["text"]))
     return palette
+
+
+def _rgba(color: str, alpha: int) -> str:
+    value = QColor(color)
+    return f"rgba({value.red()}, {value.green()}, {value.blue()}, {alpha})"
+
+
+def _stylesheet(colors: dict[str, str]) -> str:
+    success_background = _rgba(colors["success"], 36)
+    warning_background = _rgba(colors["warning"], 36)
+    error_background = _rgba(colors["error"], 36)
+
+    return f"""
+        QWidget {{
+            color: {colors["text"]};
+            font-family: "Segoe UI";
+        }}
+        QComboBox#themeSelector,
+        QComboBox#themeSelector QAbstractItemView {{
+            font-size: 14pt;
+        }}
+        QMainWindow, QDialog {{
+            background-color: {colors["background"]};
+        }}
+        QMenuBar, QMenu, QToolBar {{
+            background-color: {colors["surface"]};
+            border: 0;
+        }}
+        QMenuBar::item:selected, QMenu::item:selected {{
+            background-color: {colors["selection"]};
+            color: {colors["text"]};
+        }}
+        QLabel, QCheckBox, QRadioButton {{
+            background-color: transparent;
+        }}
+        QLineEdit, QPlainTextEdit, QTextEdit, QComboBox,
+        QTreeWidget, QTableWidget {{
+            background-color: {colors["surface"]};
+            border: 1px solid {colors["control_border"]};
+            border-radius: 8px;
+            padding: 6px;
+            selection-background-color: {colors["selection"]};
+            selection-color: {colors["text"]};
+        }}
+        QPlainTextEdit#storyEditor {{
+            font-family: "Georgia", "Cambria", serif;
+            font-size: 15px;
+        }}
+        QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus,
+        QComboBox:focus, QTreeWidget:focus, QTableWidget:focus {{
+            border: 2px solid {colors["focus"]};
+        }}
+        QComboBox QAbstractItemView {{
+            background-color: {colors["surface"]};
+            border: 1px solid {colors["control_border"]};
+            selection-background-color: {colors["selection"]};
+            selection-color: {colors["text"]};
+        }}
+        QPushButton {{
+            background-color: {colors["primary"]};
+            color: {colors["button_text"]};
+            border: 1px solid {colors["control_border"]};
+            border-radius: 8px;
+            padding: 7px 12px;
+        }}
+        QPushButton:hover {{
+            background-color: {colors["elevated"]};
+            border-color: {colors["accent"]};
+            color: {colors["text"]};
+        }}
+        QPushButton:pressed {{
+            background-color: {colors["accent"]};
+            color: {colors["accent_text"]};
+        }}
+        QPushButton:focus {{
+            border: 2px solid {colors["focus"]};
+        }}
+        QPushButton[accent="true"] {{
+            background-color: {colors["accent"]};
+            color: {colors["accent_text"]};
+            border: 1px solid {colors["focus"]};
+        }}
+        QPushButton[accent="true"]:hover {{
+            background-color: {colors["accent"]};
+            border: 2px solid {colors["focus"]};
+        }}
+        QPushButton:disabled {{
+            background-color: {colors["elevated"]};
+            color: {colors["secondary"]};
+            border-color: {colors["border"]};
+        }}
+        QTabWidget::pane {{
+            background-color: {colors["surface"]};
+            border: 1px solid {colors["border"]};
+            border-radius: 10px;
+        }}
+        QTabBar::tab {{
+            background-color: {colors["surface"]};
+            border: 1px solid {colors["border"]};
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            padding: 8px 12px;
+        }}
+        QTabBar::tab:selected {{
+            background-color: {colors["elevated"]};
+            color: {colors["focus"]};
+            border-bottom: 2px solid {colors["focus"]};
+        }}
+        QHeaderView::section {{
+            background-color: {colors["elevated"]};
+            border: 1px solid {colors["border"]};
+            padding: 6px;
+        }}
+        QTreeWidget::item:selected, QTableWidget::item:selected {{
+            background-color: {colors["selection"]};
+            color: {colors["text"]};
+        }}
+        QToolTip {{
+            background-color: {colors["elevated"]};
+            color: {colors["text"]};
+            border: 1px solid {colors["tooltip_border"]};
+            border-radius: 6px;
+            padding: 5px;
+        }}
+        QLabel[status="success"] {{
+            color: {colors["success_text"]};
+            background-color: {success_background};
+            border-radius: 6px;
+            padding: 3px 6px;
+        }}
+        QLabel[status="warning"] {{
+            color: {colors["warning_text"]};
+            background-color: {warning_background};
+            border-radius: 6px;
+            padding: 3px 6px;
+        }}
+        QLabel[status="error"] {{
+            color: {colors["error_text"]};
+            background-color: {error_background};
+            border-radius: 6px;
+            padding: 3px 6px;
+        }}
+    """
 
 
 def apply_theme(theme_name: str) -> None:
@@ -43,63 +265,12 @@ def apply_theme(theme_name: str) -> None:
     application.setStyle("Fusion")
 
     normalized = theme_name.strip().casefold()
-    if normalized == "dark":
-        palette = _palette(
-            "#202124",
-            "#2b2d31",
-            "#34363b",
-            "#e8eaed",
-            "#34363b",
-            "#5b8def",
-            "#ffffff",
-        )
-        stylesheet = """
-            QToolTip { border: 1px solid #6f747d; }
-            QLineEdit, QPlainTextEdit, QComboBox, QTreeWidget, QTableWidget {
-                border: 1px solid #55585f;
-            }
-            QPushButton { border: 1px solid #60646b; padding: 4px 8px; }
-            QPushButton:hover { background-color: #3b3e44; }
-            QTabWidget::pane { border: 1px solid #55585f; }
-        """
+    if normalized == "light":
+        colors = _LIGHT
     elif normalized == "sepia":
-        palette = _palette(
-            "#e8dfc9",
-            "#fbf6e8",
-            "#efe6cf",
-            "#463929",
-            "#d8cbaa",
-            "#9b6545",
-            "#ffffff",
-        )
-        stylesheet = """
-            QToolTip { border: 1px solid #9b8d70; }
-            QLineEdit, QPlainTextEdit, QComboBox, QTreeWidget, QTableWidget {
-                border: 1px solid #b1a589;
-            }
-            QPushButton { border: 1px solid #a99b7e; padding: 4px 8px; }
-            QPushButton:hover { background-color: #e0d3b2; }
-            QTabWidget::pane { border: 1px solid #b1a589; }
-        """
+        colors = _SEPIA
     else:
-        palette = _palette(
-            "#f2f3f5",
-            "#ffffff",
-            "#f7f8fa",
-            "#202124",
-            "#e8eaed",
-            "#4c75b9",
-            "#ffffff",
-        )
-        stylesheet = """
-            QToolTip { border: 1px solid #aeb3ba; }
-            QLineEdit, QPlainTextEdit, QComboBox, QTreeWidget, QTableWidget {
-                border: 1px solid #ccd0d5;
-            }
-            QPushButton { border: 1px solid #c1c5ca; padding: 4px 8px; }
-            QPushButton:hover { background-color: #dde2e8; }
-            QTabWidget::pane { border: 1px solid #ccd0d5; }
-        """
+        colors = _DARK
 
-    application.setPalette(palette)
-    application.setStyleSheet(stylesheet)
+    application.setPalette(_palette(colors))
+    application.setStyleSheet(_stylesheet(colors))

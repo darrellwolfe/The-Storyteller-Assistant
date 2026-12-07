@@ -4,7 +4,8 @@ import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QPalette
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
 from storyteller.ai.models import (
     AnalysisFinding,
@@ -12,6 +13,7 @@ from storyteller.ai.models import (
     AnalysisResult,
 )
 from storyteller.engine.story_engine import StoryEngine
+from storyteller.branding import APP_LOGO_PATH
 from storyteller.ui.main_window import MainWindow
 from storyteller.ui.themes import THEMES
 
@@ -228,7 +230,7 @@ def test_external_markdown_change_reloads_when_editor_is_clean(tmp_path: Path):
 
 def test_theme_selector_applies_and_persists_builtin_themes(monkeypatch):
     application = QApplication.instance() or QApplication([])
-    settings = {"theme": "Light", "ollama_model": "llama3.2"}
+    settings = {"ollama_model": "llama3.2"}
     monkeypatch.setattr(
         "storyteller.ui.main_window.load_settings",
         lambda: dict(settings),
@@ -240,13 +242,71 @@ def test_theme_selector_applies_and_persists_builtin_themes(monkeypatch):
 
     window = MainWindow()
     try:
-        assert tuple(THEMES) == ("Light", "Dark", "Sepia")
+        assert tuple(THEMES) == ("Dark", "Light", "Sepia")
+        assert window.theme_input.currentText() == "Dark"
         assert window.theme_input.count() == 3
+        assert window.theme_input.font().pointSize() >= 14
+        assert window.theme_input.view().font().pointSize() >= 14
+        assert window.theme_input.minimumWidth() >= 160
+        assert window.theme_input.minimumHeight() >= 42
 
+        window.theme_input.setCurrentText("Light")
         for theme_name in THEMES:
             window.theme_input.setCurrentText(theme_name)
             application.processEvents()
             assert settings["theme"] == theme_name
+            assert window.theme_input.font().pointSize() >= 14
+            assert window.theme_input.view().font().pointSize() >= 14
+            if theme_name == "Dark":
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorRole.Window)
+                    .name()
+                    == "#121826"
+                )
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorRole.Base)
+                    .name()
+                    == "#1a2233"
+                )
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorRole.Highlight)
+                    .alpha()
+                    == 56
+                )
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+                    .name()
+                    == "#7e8795"
+                )
+            elif theme_name == "Light":
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorRole.Window)
+                    .name()
+                    == "#faf7f0"
+                )
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorRole.Base)
+                    .name()
+                    == "#ffffff"
+                )
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorRole.Highlight)
+                    .alpha()
+                    == 56
+                )
+                assert (
+                    application.palette()
+                    .color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+                    .name()
+                    == "#6b7280"
+                )
         assert window.theme_input.currentText() == "Sepia"
     finally:
         window.close()
@@ -318,11 +378,11 @@ def test_close_project_saves_pending_edits_and_keeps_application_open(
 
     window = MainWindow()
     try:
-        assert not window.close_project_button.isEnabled()
+        assert not window.close_project_action.isEnabled()
         window.open_project_instance(project.root)
         window.show()
         application.processEvents()
-        assert window.close_project_button.isEnabled()
+        assert window.close_project_action.isEnabled()
         assert window.project_navigator.project_root == project.root
 
         assert window.project_navigator.select_path(scene.path)
@@ -330,13 +390,13 @@ def test_close_project_saves_pending_edits_and_keeps_application_open(
         window.review_notes_editor.setPlainText("Check the arrival timeline.")
         assert window.editor_dirty
         assert window.review_notes_dirty
-        window.close_project_button.click()
+        window.close_project_action.trigger()
         application.processEvents()
 
         assert window.isVisible()
         assert window.engine is None
         assert window.watcher is None
-        assert not window.close_project_button.isEnabled()
+        assert not window.close_project_action.isEnabled()
         assert window.project_label.text() == "No project open"
         assert window.project_navigator.project_root is None
         assert window.project_navigator.topLevelItemCount() == 0
@@ -366,7 +426,7 @@ def test_close_project_saves_pending_edits_and_keeps_application_open(
 
         window.open_project_instance(project.root)
         assert window.engine is not None
-        assert window.close_project_button.isEnabled()
+        assert window.close_project_action.isEnabled()
     finally:
         window.close()
 
@@ -398,22 +458,78 @@ def test_recent_projects_persist_and_open_without_duplicates(
             str(second_project.root),
             str(first_project.root),
         ]
-        assert window.recent_projects_input.count() == 3
-        assert window.recent_projects_input.itemData(1) == str(second_project.root)
-        assert window.recent_projects_input.itemData(2) == str(first_project.root)
+        recent_actions = window.recent_projects_menu.actions()
+        assert len(recent_actions) == 2
+        assert recent_actions[0].data() == str(second_project.root)
+        assert recent_actions[1].data() == str(first_project.root)
 
         settings["recent_projects"].append(str(tmp_path / "Unavailable"))
         window.app_settings = dict(settings)
         window.refresh_recent_projects()
-        assert window.recent_projects_input.count() == 3
+        assert len(window.recent_projects_menu.actions()) == 2
 
         window.close_project()
-        window.open_recent_project(2)
+        window.recent_projects_menu.actions()[1].trigger()
         assert window.engine is not None
         assert window.engine.project.root == first_project.root
         assert settings["recent_projects"] == [
             str(first_project.root),
             str(second_project.root),
         ]
+    finally:
+        window.close()
+
+
+def test_project_and_help_menus_keep_theme_in_toolbar():
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    try:
+        menus = {
+            action.text().replace("&", ""): action.menu()
+            for action in window.menuBar().actions()
+        }
+        project_menu = menus["Project"]
+        help_menu = menus["Help"]
+        assert isinstance(project_menu, QMenu)
+        assert isinstance(help_menu, QMenu)
+        project_actions = {
+            action.text().replace("&", "") for action in project_menu.actions()
+        }
+        assert {
+            "Create Project...",
+            "Open Project...",
+            "Recent Projects",
+            "Close Project",
+            "New Folder...",
+            "New Item...",
+        } <= project_actions
+        help_actions = {
+            action.text().replace("&", "") for action in help_menu.actions()
+        }
+        assert {"How to Use...", "About..."} <= help_actions
+        assert window.theme_input.count() == 3
+    finally:
+        window.close()
+
+
+def test_placeholder_logo_is_used_in_window_and_about_dialog(monkeypatch):
+    QApplication.instance() or QApplication([])
+    window = MainWindow()
+    about_details = {}
+
+    def capture_about(dialog):
+        about_details["icon"] = dialog.iconPixmap()
+        about_details["text"] = dialog.text()
+        return QMessageBox.StandardButton.Ok
+
+    monkeypatch.setattr(QMessageBox, "exec", capture_about)
+    try:
+        assert APP_LOGO_PATH.is_file()
+        assert not window.windowIcon().isNull()
+
+        window.show_about()
+
+        assert not about_details["icon"].isNull()
+        assert "placeholder artwork" in about_details["text"]
     finally:
         window.close()

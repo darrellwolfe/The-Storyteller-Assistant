@@ -74,11 +74,11 @@ storyteller/
 
 ### ReferenceWiki
 - Load a packaged, normalized JSON catalog independently of project storage
-- Provide offline topic filtering and text search over titles and descriptions
+- Group articles into expandable topic and section folders
+- Provide offline search over folder names, titles, and descriptions
 - Keep articles read-only and descriptive; do not connect them to project
   entities or apply them to story files
-- License the bundled Wiki catalog under the same CC0 license as application
-  code
+- License application source and the bundled Wiki catalog under AGPL-3.0
 
 ### FileWatcher
 - Detect create/modify/delete
@@ -107,7 +107,14 @@ storyteller/
 - Local provider requests are validated with live Ollama smoke tests
 
 ## UI
-- Theme selector with Light, Dark, and Sepia presets persisted in application settings
+- Compact Project menu for create/open/recent/close project and new item/folder actions
+- Help menu for How to Use and About
+- Use the packaged application logo for the window icon and About dialog
+- Dark-first Theme selector with Dark, Light, and Sepia palettes persisted in
+  application settings
+- Native Qt theme styling for controls, editor surfaces, selection, and focus;
+  web design tokens and Tailwind configuration live in `design/` and the
+  repository root
 - Project creation, opening, and closing without exiting the application
 - Recent-project selector for reopening known project folders
 - Folder navigator with manual Markdown file ordering

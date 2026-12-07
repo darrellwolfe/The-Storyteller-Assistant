@@ -58,7 +58,8 @@
 - [x] Offline, searchable Reference Wiki kept independent from project content
 
 ## Release Hardening
-- [x] Light, Dark, and Sepia theme selector with persisted preference
+- [x] Dark-first theme selector with Light, Dark, and Sepia presets and a
+  persisted preference
 - [x] Debounced Markdown and asset watcher events
 - [x] Autosave after typing pauses
 - [x] External Markdown change detection and conflict choices
