@@ -57,6 +57,12 @@ storyteller/
 - Let users exclude related items or Markdown body text
 - Keep copying explicit; do not make AI or network requests
 
+### ReviewMode
+- Navigate scenes in story-day order
+- Display current timeline warnings and scene prose read-only
+- Persist review notes as separate Markdown files under `.storyteller/review-notes`
+- Keep review notes outside the disposable SQLite cache and scene documents
+
 ### FileWatcher
 - Detect create/modify/delete
 - Trigger reindexing
@@ -90,6 +96,7 @@ storyteller/
 - Timeline
 - Relationship Explorer
 - Context Builder
+- Review Mode
 
 The initial timeline view is read-only. Scene ordering is derived from each
 scene's `story_day` frontmatter value, and warnings are recalculated from
@@ -109,6 +116,10 @@ The Context Builder derives its preview from the selected Markdown entity and
 its direct graph relationships. It never writes generated context to project
 files and only places the preview on the clipboard after an explicit user
 action.
+
+Review Mode reads scenes and warnings from the derived timeline. Review notes
+are separate project Markdown sidecars stored under `.storyteller/review-notes`;
+they are excluded from normal entity indexing and do not modify scene files.
 
 AI analysis uses either the selected entity and its direct links or an
 explicitly chosen whole-project context. The exact context is previewed before

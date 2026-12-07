@@ -70,6 +70,8 @@ Your writing is stored in Markdown under folders such as `Scenes`,
 
 The SQLite cache in `.storyteller/cache.sqlite3` is disposable. The Markdown
 files and `storyteller.json` remain the source of truth.
+Review notes under `.storyteller/review-notes` are user data, not cache; they
+are retained across reindexing and travel with the project folder.
 
 ## Editing
 
@@ -111,6 +113,10 @@ files and `storyteller.json` remain the source of truth.
   items and Markdown body text, then use **Copy context** when you explicitly
   want the preview on your clipboard. This feature runs locally and does not
   contact an AI service or change project files.
+- Use **Review Mode** to move through scenes in story-day order, read each
+  scene without editing it, and see its current timeline warnings. Write
+  separate review notes; they autosave to Markdown sidecars under
+  `.storyteller\review-notes` and never alter the scene document.
 - Drag a Markdown file onto a folder to move it. Drag it above or below another
   Markdown file in the same folder to change its order. Manual order is saved
   in the Markdown frontmatter as `sort_order`.

@@ -168,6 +168,12 @@ Generated:
 
 Generated content is calculated, not stored.
 
+## Review Mode
+
+Review scenes in story order with derived continuity warnings while keeping
+scene prose read-only. Author-authored review notes are separate from the
+scene documents.
+
 ## Inbox System
 
 New content lands in Inbox until classified as:

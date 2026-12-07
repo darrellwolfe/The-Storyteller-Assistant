@@ -10,6 +10,7 @@ from storyteller.engine.character_dashboard import CharacterDashboard, build_cha
 from storyteller.engine.context_builder import ContextBundle, build_context_bundle
 from storyteller.engine.metadata_parser import MetadataParser
 from storyteller.engine.relationship_explorer import EntityRelationship, build_relationships
+from storyteller.engine.review_mode import ReviewNotes, ReviewNotesStore
 from storyteller.engine.timeline import TimelineReport, build_timeline
 from storyteller.models.project import Project, StoryEntity
 from storyteller.storage.cache import SQLiteCache
@@ -23,6 +24,7 @@ class StoryEngine:
         self.parser = MetadataParser()
         self.graph = GraphManager()
         self.cache = SQLiteCache(project.root)
+        self.review_notes = ReviewNotesStore(project.root)
         self.entities: list[StoryEntity] = []
 
     @staticmethod
@@ -104,6 +106,12 @@ class StoryEngine:
             include_related=include_related,
             include_body=include_body,
         )
+
+    def review_notes_for(self, scene: StoryEntity) -> ReviewNotes:
+        return self.review_notes.load(scene)
+
+    def save_review_notes(self, scene: StoryEntity, text: str) -> ReviewNotes:
+        return self.review_notes.save(scene, text)
 
     def save_entity(self, entity: StoryEntity) -> StoryEntity:
         self.parser.save(entity)

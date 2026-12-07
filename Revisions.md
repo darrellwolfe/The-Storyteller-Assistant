@@ -158,3 +158,16 @@ order.
 - Rebuilt and smoke-started `dist\StorytellerAssistant\StorytellerAssistant.exe`.
 - Added an immediate theme selector with Light, Dark, and Sepia presets and
   a persisted application preference.
+
+## 2026-12-06
+
+- Added Review Mode with story-day navigation, read-only scene text, and
+  current timeline warnings.
+- Added autosaved, separate Markdown review notes under
+  `.storyteller/review-notes`, isolated from scene prose and the disposable
+  SQLite cache.
+- Added conflict checks for review-note edits and tests for note persistence,
+  safety, scene ordering, warnings, and non-mutation of scene content.
+- Updated the product requirements, project vision, roadmap, architecture,
+  and README for Phase 4 Review Mode.
+- Rebuilt and smoke-started the Windows EXE with Review Mode included.

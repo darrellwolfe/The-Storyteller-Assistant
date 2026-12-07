@@ -73,6 +73,10 @@ class MainWindow(QMainWindow):
         self.prepared_analysis_context: str | None = None
         self.analysis_revision = 0
         self.active_analysis_revision: int | None = None
+        self.review_scene: StoryEntity | None = None
+        self.review_notes_signature: bytes | None = None
+        self.review_notes_dirty = False
+        self.loading_review_notes = False
         self.change_signal = ExternalChangeSignal()
         self.change_signal.changed.connect(self.refresh_project)
 
@@ -81,6 +85,10 @@ class MainWindow(QMainWindow):
         self.autosave_timer.setSingleShot(True)
         self.autosave_timer.setInterval(900)
         self.autosave_timer.timeout.connect(self.autosave_current)
+        self.review_autosave_timer = QTimer(self)
+        self.review_autosave_timer.setSingleShot(True)
+        self.review_autosave_timer.setInterval(900)
+        self.review_autosave_timer.timeout.connect(self.autosave_review_notes)
         self._connect_autosave_signals()
         saved_model = str(self.app_settings.get("ollama_model", "llama3.2")).strip()
         self.analysis_model_input.setText(saved_model or "llama3.2")
@@ -236,10 +244,13 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.context_builder_tab, "Context Builder")
         self.ai_analysis_tab = self._build_ai_analysis()
         self.editor_tabs.addTab(self.ai_analysis_tab, "AI Analysis")
+        self.review_mode_tab = self._build_review_mode()
+        self.editor_tabs.addTab(self.review_mode_tab, "Review Mode")
         self.editor_tabs.setTabEnabled(1, False)
         self.editor_tabs.setTabEnabled(2, False)
         self.editor_tabs.setTabEnabled(3, False)
         self.editor_tabs.setTabEnabled(4, False)
+        self.editor_tabs.setTabEnabled(5, False)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -412,6 +423,63 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.analysis_status)
         return analysis
 
+    def _build_review_mode(self) -> QWidget:
+        review = QWidget()
+        layout = QVBoxLayout(review)
+        layout.addWidget(
+            QLabel(
+                "Review scenes in story-day order. Scene text is read-only here; "
+                "your review notes are saved separately from story files."
+            )
+        )
+
+        navigation = QHBoxLayout()
+        self.review_previous_button = QPushButton("Previous Scene")
+        self.review_scene_selector = QComboBox()
+        self.review_next_button = QPushButton("Next Scene")
+        self.review_previous_button.clicked.connect(lambda: self.move_review_scene(-1))
+        self.review_next_button.clicked.connect(lambda: self.move_review_scene(1))
+        self.review_scene_selector.currentIndexChanged.connect(
+            self.select_review_scene
+        )
+        navigation.addWidget(self.review_previous_button)
+        navigation.addWidget(self.review_scene_selector, 1)
+        navigation.addWidget(self.review_next_button)
+        layout.addLayout(navigation)
+
+        self.review_scene_summary = QLabel("Open a project to review its scenes.")
+        self.review_scene_summary.setWordWrap(True)
+        self.review_scene_warnings = QLabel("")
+        self.review_scene_warnings.setWordWrap(True)
+        layout.addWidget(self.review_scene_summary)
+        layout.addWidget(self.review_scene_warnings)
+
+        content = QSplitter(Qt.Orientation.Horizontal)
+        scene_panel = QWidget()
+        scene_layout = QVBoxLayout(scene_panel)
+        scene_layout.addWidget(QLabel("Scene text (read-only)"))
+        self.review_scene_text = QPlainTextEdit()
+        self.review_scene_text.setReadOnly(True)
+        scene_layout.addWidget(self.review_scene_text)
+
+        notes_panel = QWidget()
+        notes_layout = QVBoxLayout(notes_panel)
+        notes_layout.addWidget(QLabel("Review notes (separate file)"))
+        self.review_notes_editor = QPlainTextEdit()
+        self.review_notes_editor.setPlaceholderText(
+            "Capture questions, continuity checks, or revision reminders here."
+        )
+        self.review_notes_editor.textChanged.connect(self.mark_review_notes_dirty)
+        self.review_notes_status = QLabel("")
+        notes_layout.addWidget(self.review_notes_editor)
+        notes_layout.addWidget(self.review_notes_status)
+
+        content.addWidget(scene_panel)
+        content.addWidget(notes_panel)
+        content.setSizes([500, 500])
+        layout.addWidget(content)
+        return review
+
     def create_project(self) -> None:
         parent = QFileDialog.getExistingDirectory(self, "Choose a parent folder")
         if not parent:
@@ -434,6 +502,13 @@ class MainWindow(QMainWindow):
             self.open_project_instance(Path(folder))
 
     def open_project_instance(self, root: Path) -> None:
+        if self.editor_dirty:
+            self.save_current()
+            if self.editor_dirty:
+                return
+        if self.review_notes_dirty and not self.save_review_notes():
+            return
+        self.review_autosave_timer.stop()
         self.autosave_timer.stop()
         if self.watcher:
             self.watcher.stop()
@@ -449,6 +524,7 @@ class MainWindow(QMainWindow):
             return
         self.project_label.setText(project.name)
         self.editor_tabs.setTabEnabled(4, True)
+        self.editor_tabs.setTabEnabled(5, True)
         self.watcher = ProjectFileWatcher(root, self.change_signal.changed.emit)
         self.watcher.start()
         self.refresh_project()
@@ -485,6 +561,7 @@ class MainWindow(QMainWindow):
         self.refresh_metadata_controls()
         self.display_project(self.search_input.text())
         self.refresh_timeline()
+        self.refresh_review_workspace()
         self.invalidate_analysis_preview()
         self.refreshing_project = False
 
@@ -623,6 +700,206 @@ class MainWindow(QMainWindow):
         self.timeline_warnings.setText(
             " | ".join(warning_parts) if warning_parts else "No timeline gaps or metadata warnings."
         )
+
+    def refresh_review_workspace(self) -> None:
+        if not self.engine:
+            return
+        report = self.engine.timeline()
+        selected_path = (
+            self.review_scene.path.resolve() if self.review_scene is not None else None
+        )
+        self.review_scene_selector.blockSignals(True)
+        self.review_scene_selector.clear()
+        selected_index = -1
+        for scene in report.scenes:
+            label = f"Day {scene.display_day} - {scene.entity.title}"
+            if scene.warnings:
+                label += f" ({len(scene.warnings)} warning(s))"
+            self.review_scene_selector.addItem(label, str(scene.entity.path))
+            if selected_path == scene.entity.path.resolve():
+                selected_index = self.review_scene_selector.count() - 1
+        if selected_index < 0 and self.review_scene_selector.count():
+            selected_index = 0
+        self.review_scene_selector.setCurrentIndex(selected_index)
+        self.review_scene_selector.blockSignals(False)
+
+        has_scenes = selected_index >= 0
+        self.review_previous_button.setEnabled(has_scenes and selected_index > 0)
+        self.review_next_button.setEnabled(
+            has_scenes and selected_index < self.review_scene_selector.count() - 1
+        )
+        if selected_path is not None and selected_index < 0 and self.review_notes_dirty:
+            self.review_scene_selector.setCurrentIndex(-1)
+            self.review_scene_summary.setText(
+                "The reviewed scene moved or was deleted. Save or resolve its notes "
+                "before selecting another scene."
+            )
+            self.review_scene_warnings.setText(
+                "Review notes remain attached to the original project path."
+            )
+            self.review_scene_text.clear()
+            return
+        if not has_scenes:
+            self.review_scene = None
+            self.review_scene_summary.setText("This project has no scenes to review.")
+            self.review_scene_warnings.clear()
+            self.review_scene_text.clear()
+            self.loading_review_notes = True
+            self.review_notes_editor.clear()
+            self.loading_review_notes = False
+            self.review_notes_signature = None
+            self.review_notes_dirty = False
+            self.review_notes_status.clear()
+            return
+
+        path = Path(self.review_scene_selector.currentData())
+        scene = next((item.entity for item in report.scenes if item.entity.path == path), None)
+        if scene is not None:
+            self.display_review_scene(scene, reload_notes=not self.review_notes_dirty)
+
+    def display_review_scene(
+        self,
+        scene: StoryEntity,
+        reload_notes: bool = True,
+    ) -> None:
+        if not self.engine:
+            return
+        timeline_scene = next(
+            (
+                item
+                for item in self.engine.timeline().scenes
+                if item.entity.path == scene.path
+            ),
+            None,
+        )
+        if timeline_scene is None:
+            return
+
+        self.review_scene = scene
+        day = timeline_scene.display_day
+        pov = str(scene.metadata.get("pov", "")).strip() or "Not specified"
+        characters = self._join_metadata(scene, "characters") or "None listed"
+        locations = self._join_metadata(scene, "locations") or "None listed"
+        self.review_scene_summary.setText(
+            f"{scene.title} | Day {day} | POV: {pov} | "
+            f"Characters: {characters} | Locations: {locations}"
+        )
+        self.review_scene_warnings.setText(
+            "Warnings: " + "; ".join(timeline_scene.warnings)
+            if timeline_scene.warnings
+            else "No timeline metadata warnings."
+        )
+        self.review_scene_text.setPlainText(scene.body)
+        if reload_notes:
+            self.loading_review_notes = True
+            try:
+                review_notes = self.engine.review_notes_for(scene)
+                self.review_notes_editor.setPlainText(review_notes.text)
+                self.review_notes_signature = self._file_signature(
+                    review_notes.notes_path
+                )
+                self.review_notes_dirty = False
+                self.review_notes_status.setText(
+                    "Saved separately from the scene." if review_notes.text else ""
+                )
+            except (OSError, ValueError) as error:
+                self.logger.exception("Unable to load review notes for %s", scene.path)
+                self.review_notes_status.setText("Could not load review notes.")
+                QMessageBox.warning(self, "Unable to load review notes", str(error))
+            finally:
+                self.loading_review_notes = False
+
+    def select_review_scene(self, index: int) -> None:
+        if not self.engine or index < 0:
+            return
+        if self.review_notes_dirty and not self.save_review_notes():
+            self._restore_review_scene_selection()
+            return
+        path_value = self.review_scene_selector.itemData(index)
+        if not path_value:
+            return
+        scene = next(
+            (
+                item
+                for item in self.engine.timeline().scenes
+                if item.entity.path == Path(path_value)
+            ),
+            None,
+        )
+        if scene is not None:
+            self.display_review_scene(scene.entity)
+        self.review_previous_button.setEnabled(index > 0)
+        self.review_next_button.setEnabled(
+            index < self.review_scene_selector.count() - 1
+        )
+
+    def _restore_review_scene_selection(self) -> None:
+        if self.review_scene is None:
+            return
+        self.review_scene_selector.blockSignals(True)
+        index = self.review_scene_selector.findData(str(self.review_scene.path))
+        if index >= 0:
+            self.review_scene_selector.setCurrentIndex(index)
+        self.review_scene_selector.blockSignals(False)
+
+    def move_review_scene(self, direction: int) -> None:
+        index = self.review_scene_selector.currentIndex()
+        target_index = index + direction
+        if 0 <= target_index < self.review_scene_selector.count():
+            self.review_scene_selector.setCurrentIndex(target_index)
+
+    def mark_review_notes_dirty(self) -> None:
+        if self.loading_review_notes or self.review_scene is None:
+            return
+        self.review_notes_dirty = True
+        self.review_notes_status.setText("Unsaved review notes...")
+        self.review_autosave_timer.start()
+
+    def autosave_review_notes(self) -> None:
+        self.save_review_notes()
+
+    def save_review_notes(self) -> bool:
+        if not self.review_notes_dirty:
+            return True
+        if not self.engine or not self.review_scene:
+            return False
+        try:
+            notes_path = self.engine.review_notes.notes_path_for(self.review_scene)
+            current_signature = self._file_signature(notes_path)
+            if current_signature != self.review_notes_signature:
+                choice = QMessageBox.question(
+                    self,
+                    "Review notes changed externally",
+                    "These review notes changed outside the application. "
+                    "Overwrite them with your current notes, reload them, or cancel?",
+                    QMessageBox.StandardButton.Save
+                    | QMessageBox.StandardButton.Discard
+                    | QMessageBox.StandardButton.Cancel,
+                    QMessageBox.StandardButton.Cancel,
+                )
+                if choice == QMessageBox.StandardButton.Discard:
+                    self.display_review_scene(self.review_scene)
+                    return True
+                if choice != QMessageBox.StandardButton.Save:
+                    self.review_notes_status.setText(
+                        "Conflict: review notes were not overwritten."
+                    )
+                    return False
+
+            notes = self.engine.save_review_notes(
+                self.review_scene,
+                self.review_notes_editor.toPlainText(),
+            )
+            self.review_notes_signature = self._file_signature(notes.notes_path)
+            self.review_notes_dirty = False
+            self.review_notes_status.setText("Review notes saved separately.")
+            self.logger.info("Saved review notes for %s", self.review_scene.path)
+            return True
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to save review notes")
+            self.review_notes_status.setText("Review note save failed.")
+            QMessageBox.warning(self, "Unable to save review notes", str(error))
+            return False
 
     def search(self, text: str) -> None:
         if not self.engine:
@@ -1156,6 +1433,7 @@ class MainWindow(QMainWindow):
             return
         disk_signature = self._file_signature(refreshed.path)
         if disk_signature == self.loaded_entity_signature:
+            self.current_entity = refreshed
             return
 
         if not self.editor_dirty:
@@ -1325,8 +1603,17 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.autosave_timer.stop()
+        self.review_autosave_timer.stop()
         if self.editor_dirty:
             self.save_current()
+            if self.editor_dirty:
+                self.autosave_timer.start()
+                event.ignore()
+                return
+        if self.review_notes_dirty and not self.save_review_notes():
+            self.review_autosave_timer.start()
+            event.ignore()
+            return
         if self.watcher:
             self.watcher.stop()
         if self.engine:

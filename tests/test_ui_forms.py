@@ -250,3 +250,56 @@ def test_theme_selector_applies_and_persists_builtin_themes(monkeypatch):
         assert window.theme_input.currentText() == "Sepia"
     finally:
         window.close()
+
+
+def test_review_mode_navigates_scenes_and_autosaves_separate_notes(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    later_scene = engine.create_entity("scene", "Later")
+    later_scene.body = "Second scene text."
+    later_scene.metadata["story_day"] = 2
+    engine.save_entity(later_scene)
+    earlier_scene = engine.create_entity("scene", "Earlier")
+    earlier_scene.body = "First scene text."
+    earlier_scene.metadata["story_day"] = 1
+    engine.save_entity(earlier_scene)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        assert window.editor_tabs.isTabEnabled(5)
+        assert window.review_scene_selector.count() == 2
+        assert window.review_scene_selector.currentData() == str(earlier_scene.path)
+        assert window.review_scene_text.toPlainText() == "First scene text."
+        assert window.review_scene_text.isReadOnly()
+        assert window.review_scene_warnings.text().startswith("Warnings:")
+
+        window.review_notes_editor.setPlainText("Check the opening's pacing.")
+        window.review_autosave_timer.setInterval(20)
+        window.review_autosave_timer.start()
+
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            application.processEvents()
+            time.sleep(0.01)
+            notes = window.engine.review_notes_for(
+                next(item for item in window.engine.entities if item.path == earlier_scene.path)
+            )
+            if notes.text == "Check the opening's pacing.":
+                break
+
+        saved_scene = window.engine.parser.parse(earlier_scene.path)
+        notes = window.engine.review_notes_for(saved_scene)
+        assert notes.text == "Check the opening's pacing."
+        assert saved_scene.body == "First scene text."
+        assert window.review_scene_selector.currentData() == str(earlier_scene.path)
+
+        window.review_next_button.click()
+        application.processEvents()
+        assert window.review_scene_selector.currentData() == str(later_scene.path)
+        assert window.review_scene_text.toPlainText() == "Second scene text."
+        assert window.review_notes_editor.toPlainText() == ""
+    finally:
+        window.close()

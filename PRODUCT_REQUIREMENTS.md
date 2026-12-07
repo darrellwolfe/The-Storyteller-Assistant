@@ -14,3 +14,10 @@ replacement story prose, dialogue, plot events, or character actions. Analysis
 is optional, user-triggered, and never writes to Markdown files. The initial
 provider is local Ollama; project text is shown for review and requires
 explicit approval before it is sent to the local service.
+
+## Phase 4 Review Mode
+
+Review Mode presents scenes in story-day order, shows their current timeline
+warnings, and keeps scene prose read-only. User-authored review notes are stored
+as separate Markdown files under the project's `.storyteller/review-notes`
+directory and never modify scene prose or metadata.

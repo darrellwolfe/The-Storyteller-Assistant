@@ -52,7 +52,8 @@
 ## Phase 4
 - Mobile companion app
 - Voice capture
-- Review mode
+- [x] Review Mode with story-day scene navigation and current continuity warnings
+- [x] Read-only scene text and separate autosaved Markdown review notes
 
 ## Release Hardening
 - [x] Light, Dark, and Sepia theme selector with persisted preference
