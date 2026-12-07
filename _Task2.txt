@@ -19,6 +19,35 @@ Ingore any '_Task... txt' files, those are where I will be placing notes for thi
 Task Begins:
 -----------------------------------------------------------------------------------------------
 
+Feature Requests:
+
+
+Import files
+Export files: User chooses which files to export
+Create Manuscript: All scenes as a single Word Doc Manuscript, use Front Pages at the opening of the word doc.
+
+Front Page: 
+Title Page
+Copyright
+Dedication
+
+Universal Dictionary with Spell Check features in the app.
+
+Statistics that only reads Scenes: (auto-updates at top of screen)
+Word Counter
+Character Counter 
+Paragraph Counter
+Sentences Counter
+Average Paragraph Length
+Average Sentence Length
+Common Words (with count), top 20. 
+Reading Time Estimate
+
+Project Target: How many words does the user want to have in their final manuscript, and then autoupdate and count words in Scenes to determine the project completion satus.
+
+Provide font options in Seriff, Sans Serrif, and something ADHD friendly. 
+
+Update the logo not just in the app but in the logo showing on the task bar in windows.
 
 
 

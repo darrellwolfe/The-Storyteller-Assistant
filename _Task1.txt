@@ -20,7 +20,7 @@ Task Begins:
 -----------------------------------------------------------------------------------------------
 
 
-
+For this task, you are not writing the program. You are the oversear and project manager. Review the root .md files to understand the project. Determine what has been done and hasn't been done yet. Look for ways the project can be improved for the writer. Make suggestions (including UI and features). Make a list of items already known that are still undone, and make a list of proposed features or upgrades. 
 
 
 

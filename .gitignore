@@ -8,6 +8,7 @@ storyteller_cache.db
 dist/
 build/
 *.spec
+!StorytellerAssistant.spec
 *.egg-info/
 .gradle/
 **/build/

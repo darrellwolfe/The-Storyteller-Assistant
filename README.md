@@ -70,7 +70,10 @@ To create a new EXE when needed:
 
 1. Press **Ctrl+Shift+B** and choose **Storyteller: Build Windows EXE**, or
    open **Terminal > Run Task**.
-2. The EXE is written to `dist\StorytellerAssistant\StorytellerAssistant.exe`.
+2. The EXE is written under
+   `dist\build_<timestamp>\StorytellerAssistant\StorytellerAssistant.exe`.
+   Each build gets a fresh output folder so a previous build synced by OneDrive
+   cannot block the next build.
 
 Run the build task only when you want a new distributable. Normal launches
 and tests do not rebuild the EXE.
