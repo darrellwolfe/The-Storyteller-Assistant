@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
 from storyteller.models.project import StoryEntity
@@ -10,6 +11,7 @@ from storyteller.models.project import StoryEntity
 
 class ProjectNavigator(QTreeWidget):
     entity_selected = Signal(object)
+    entities_selected = Signal(list)  # New signal for multi-selection
     move_requested = Signal(str, str)
     reorder_requested = Signal(str, list)
 
@@ -21,8 +23,9 @@ class ProjectNavigator(QTreeWidget):
         self.setDropIndicatorShown(True)
         self.setDragEnabled(True)
         self.setAcceptDrops(True)
-        self.setSelectionMode(QTreeWidget.SelectionMode.SingleSelection)
+        self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         self.currentItemChanged.connect(self._selection_changed)
+        self._last_selected_item: QTreeWidgetItem | None = None
 
     def rebuild(
         self,
@@ -291,5 +294,118 @@ class ProjectNavigator(QTreeWidget):
     ) -> None:
         if current is None or current.data(0, Qt.ItemDataRole.UserRole + 1) != "entity":
             self.entity_selected.emit(None)
+            self.entities_selected.emit([])
             return
+        
         self.entity_selected.emit(self._path_for_item(current))
+        
+        # Emit list of all selected entities
+        selected_paths = self.get_selected_entity_paths()
+        self.entities_selected.emit(selected_paths)
+
+    def get_selected_entity_paths(self) -> list[Path]:
+        """Get all currently selected entity paths.
+        
+        Returns only items marked as "entity", not folders.
+        """
+        selected_paths = []
+        for item in self.selectedItems():
+            if item.data(0, Qt.ItemDataRole.UserRole + 1) == "entity":
+                path = self._path_for_item(item)
+                if path is not None:
+                    selected_paths.append(path)
+        return selected_paths
+
+    def get_selected_items(self) -> list[QTreeWidgetItem]:
+        """Get all currently selected tree items."""
+        return self.selectedItems()
+
+    def clear_selection(self) -> None:
+        """Clear all selections."""
+        self.clearSelection()
+        self._last_selected_item = None
+
+    def select_range(self, start_item: QTreeWidgetItem, end_item: QTreeWidgetItem) -> None:
+        """Select all items between start and end (inclusive).
+        
+        Uses visual tree order to determine range.
+        
+        Args:
+            start_item: The starting item.
+            end_item: The ending item.
+        """
+        all_items = self._get_all_tree_items()
+        
+        try:
+            start_idx = all_items.index(start_item)
+            end_idx = all_items.index(end_item)
+        except ValueError:
+            return
+
+        if start_idx > end_idx:
+            start_idx, end_idx = end_idx, start_idx
+
+        signal_blocker = QSignalBlocker(self)
+        self.clearSelection()
+        for item in all_items[start_idx : end_idx + 1]:
+            item.setSelected(True)
+        del signal_blocker
+        
+        # Trigger selection change signal
+        if self.currentItem() is not None:
+            self._selection_changed(self.currentItem(), None)
+
+    def _get_all_tree_items(self) -> list[QTreeWidgetItem]:
+        """Get all tree items in visual order (depth-first traversal).
+        
+        Returns:
+            List of all QTreeWidgetItem objects in tree order.
+        """
+        all_items = []
+        
+        def traverse(parent_item: QTreeWidgetItem | None) -> None:
+            count = self.topLevelItemCount() if parent_item is None else parent_item.childCount()
+            for idx in range(count):
+                item = self.topLevelItem(idx) if parent_item is None else parent_item.child(idx)
+                if item is not None:
+                    all_items.append(item)
+                    traverse(item)
+        
+        traverse(None)
+        return all_items
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Handle mouse clicks with multi-select support.
+        
+        Implements Windows-style selection:
+        - Single click: select item
+        - Ctrl+click: add/remove item from selection
+        - Shift+click: select range from last selected item
+        """
+        item = self.itemAt(event.position().toPoint())
+        
+        if item is None:
+            super().mousePressEvent(event)
+            return
+        
+        # Only apply multi-select to entity items, not folders
+        item_type = item.data(0, Qt.ItemDataRole.UserRole + 1)
+        
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            # Ctrl+click: toggle selection
+            if item_type == "entity":
+                item.setSelected(not item.isSelected())
+                self._last_selected_item = item
+                self._selection_changed(item, None)
+                return
+        elif event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+            # Shift+click: select range
+            if item_type == "entity" and self._last_selected_item is not None:
+                self.select_range(self._last_selected_item, item)
+                return
+        else:
+            # Regular click: single selection
+            self._last_selected_item = item
+        
+        super().mousePressEvent(event)
+

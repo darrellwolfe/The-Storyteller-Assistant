@@ -51,6 +51,7 @@ from PySide6.QtWidgets import (
 from storyteller.engine.story_engine import StoryEngine
 from storyteller import __version__
 from storyteller.engine.manuscript import assemble_markdown
+from storyteller.engine.media_manager import MediaManager
 from storyteller.engine.spelling import (
     add_personal_word,
     add_project_word,
@@ -79,6 +80,7 @@ from storyteller.updater import (
 from storyteller.ui.themes import THEMES, apply_theme
 from storyteller.ui.analysis_worker import AnalysisWorker
 from storyteller.ui.focus_mode import FocusModeOverlay
+from storyteller.ui.media_browser import MediaBrowser
 from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
 from storyteller.ui.timeline_graphic import TimelineGraphicView
@@ -128,6 +130,9 @@ class MainWindow(QMainWindow):
         self.loading_editor = False
         self.refreshing_project = False
         self._external_conflict_prompted = False
+        self.media_browser: MediaBrowser | None = None
+        self.media_manager: MediaManager | None = None
+        self.selected_entities: list[Path] = []  # For multi-select
         self.analysis_worker: AnalysisWorker | None = None
         self.analysis_thread: Thread | None = None
         self.prepared_analysis_context: str | None = None
@@ -231,6 +236,7 @@ class MainWindow(QMainWindow):
         self.navigation_tabs = QTabWidget()
         self.project_navigator = ProjectNavigator()
         self.project_navigator.entity_selected.connect(self.select_entity)
+        self.project_navigator.entities_selected.connect(self._handle_multi_select)
         self.project_navigator.move_requested.connect(self.move_entity)
         self.project_navigator.reorder_requested.connect(self.reorder_entities)
         self.navigation_tabs.addTab(self.project_navigator, "Project")
@@ -366,6 +372,8 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.review_mode_tab, "Review Mode")
         self.voice_capture_tab = self._build_voice_capture()
         self.editor_tabs.addTab(self.voice_capture_tab, "Voice Capture")
+        self.media_browser_tab = QWidget()  # Placeholder, populated on project open
+        self.editor_tabs.addTab(self.media_browser_tab, "Media")
         self.wiki_tab = self._build_wiki()
         self.editor_tabs.addTab(self.wiki_tab, "Wiki")
         self.statistics_tab = self._build_statistics()
@@ -375,8 +383,9 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(3, False)
         self.editor_tabs.setTabEnabled(4, False)
         self.editor_tabs.setTabEnabled(5, False)
-        self.editor_tabs.setTabEnabled(6, True)
+        self.editor_tabs.setTabEnabled(6, False)  # Media tab (5)
         self.editor_tabs.setTabEnabled(7, True)
+        self.editor_tabs.setTabEnabled(8, True)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -2074,8 +2083,14 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(3, True)
         self.editor_tabs.setTabEnabled(4, True)
         self.editor_tabs.setTabEnabled(5, True)
+        self.editor_tabs.setTabEnabled(6, True)  # Enable Media tab
         self.editor_tabs.setTabEnabled(7, True)
         self.update_voice_capture_controls()
+        
+        # Initialize media manager and browser
+        self.media_manager = MediaManager(self.engine)
+        self._setup_media_browser()
+        
         self.watcher = ProjectFileWatcher(root, self.change_signal.changed.emit)
         self.watcher.start()
         self.refresh_project()
@@ -2171,6 +2186,11 @@ class MainWindow(QMainWindow):
         if self.watcher:
             self.watcher.stop()
         self.watcher = None
+        
+        # Clean up media manager and browser
+        self.media_manager = None
+        self.media_browser = None
+        
         engine = self.engine
         self.engine = None
         engine.close()
@@ -3620,6 +3640,51 @@ class MainWindow(QMainWindow):
 
     def clear_current_editor(self) -> None:
         self.loading_editor = True
+        self.title_input.clear()
+        self.type_input.setCurrentIndex(0)
+        self.status_input.setCurrentIndex(0)
+        self.description_input.clear()
+        self.pov_input.setCurrentIndex(-1)
+        self.story_day_input.clear()
+        self.characters_input.clear_checked()
+        self.locations_input.clear_checked()
+        self.plotlines_input.clear_checked()
+        self.body_editor.clear()
+        self.current_entity = None
+        self.loaded_entity_signature = None
+        self.editor_dirty = False
+        self.loading_editor = False
+
+    def _setup_media_browser(self) -> None:
+        """Initialize and set up the media browser tab."""
+        if not self.engine or self.media_manager is None:
+            return
+        
+        # Clear old tab content
+        old_layout = self.media_browser_tab.layout()
+        if old_layout is not None:
+            while old_layout.count():
+                item = old_layout.takeAt(0)
+                if item.widget():
+                    item.widget().deleteLater()
+        
+        # Create new media browser
+        self.media_browser = MediaBrowser(self.engine)
+        new_layout = QVBoxLayout()
+        new_layout.setContentsMargins(0, 0, 0, 0)
+        new_layout.addWidget(self.media_browser)
+        self.media_browser_tab.setLayout(new_layout)
+
+    def _handle_multi_select(self, paths: list[Path]) -> None:
+        """Handle multi-selection of entities from the project navigator.
+        
+        Args:
+            paths: List of selected entity paths.
+        """
+        self.selected_entities = paths
+        if paths:
+            self.logger.info("Selected %d entities", len(paths))
+
         self.current_entity = None
         self.loaded_entity_signature = None
         self.editor_dirty = False
