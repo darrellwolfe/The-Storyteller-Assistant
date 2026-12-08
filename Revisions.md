@@ -587,3 +587,18 @@ order.
   persistent Android release-key configuration.
 - Added release, signing, beta-testing, GitHub Pages, and owner-only repository
   configuration documentation.
+
+## 2026-12-07
+
+- Ran the full desktop regression suite: Python compilation, 99 automated
+  tests, and workspace diagnostics completed without errors.
+- Built and smoke-tested a fresh PyInstaller Windows executable and built the
+  Inno Setup installer successfully.
+- Built the Android debug APK and ran its unit-test task with the locally
+  installed Android Studio JDK and SDK.
+- Verified the Storyteller Ollama setup call reaches the loopback service and
+  discovers the installed `qwen2.5:7b` model without sending project content.
+- Verified the static download site renders locally and identified the missing
+  GitHub Pages enablement as the cause of the failed deployment.
+- Updated the Pages workflow to enable the site on deployment and aligned the
+  release documentation with that behavior.

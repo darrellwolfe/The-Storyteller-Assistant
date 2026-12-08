@@ -6,8 +6,10 @@ GitHub Actions workflow. The public download site is served from the
 
 ## One-time GitHub configuration
 
-1. In **Settings > Pages**, set **Build and deployment > Source** to
-   **GitHub Actions**. The deployed address is:
+1. The Pages workflow enables the repository's GitHub Pages site and selects
+   **GitHub Actions** as the build source on its first successful deployment.
+   If organization policy blocks this, configure the same settings manually in
+   **Settings > Pages**. The deployed address is:
    `https://darrellwolfe.github.io/The-Storyteller-Assistant/`.
 2. In **Settings > Collaborators and teams**, keep the collaborator list empty
    unless another account must have write access. Public cloning does not grant
