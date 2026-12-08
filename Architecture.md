@@ -109,6 +109,15 @@ storyteller/
 - Avoid proprietary collaboration servers and make Android existing-document
   editing intentionally unavailable.
 
+### FocusMode
+- Cover the application window with a distraction-free composition overlay
+- Reparent the active editor instead of creating a second text model
+- Preserve cursor, selection, dirty state, autosave, and external-change behavior
+- Blur the normal application surface and draw an adjustable-opacity backdrop
+- Adjust writing width, Focus Mode text size, and left/center/right placement
+- Restore the editor's layout index and standard font appearance on exit
+- Persist Focus Mode presentation settings independently from editor settings
+
 ### VoiceCapture
 - Capture microphone audio through Qt Multimedia as mono 16-bit PCM WAV
 - Keep recordings temporary until the user saves or discards them
@@ -171,6 +180,10 @@ storyteller/
 - Native Qt theme styling for controls, editor surfaces, selection, and focus;
   web design tokens and Tailwind configuration live in `design/` and the
   repository root
+- Full-window Focus Mode with F11/Escape access and bottom-only presentation controls
+- Window-level `QAction` shortcuts for project creation, items, folders, save,
+  open, search, spelling, Focus Mode, backup, restore, and tab navigation
+- Alt-key menu mnemonics and a Help menu shortcut reference
 - Project creation, opening, and closing without exiting the application
 - Recent-project selector for reopening known project folders
 - Folder navigator with manual Markdown file ordering

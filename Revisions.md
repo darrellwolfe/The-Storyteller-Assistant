@@ -424,3 +424,31 @@ order.
   starter-project, recovery, and spelling support.
 - Reviewed the project roadmap and implementation markers after completion.
   No unchecked roadmap items or TODO/FIXME markers remain.
+
+## 2026-12-07
+
+- Added a full-application-window Focus Mode opened with F11 from the View
+  menu or the main shortcut action.
+- Reused the active story editor inside the focus surface so text, cursor,
+  selection, dirty state, autosave, and external-change behavior remain shared
+  with the normal editor.
+- Added a blurred and adjustable-opacity background plus a compact bottom
+  control bar for writing width, Focus Mode text size, left/center/right
+  placement, and exit.
+- Persisted Focus Mode presentation settings independently while restoring the
+  normal editor font and layout position on exit or application close.
+- Added focused UI tests for shared-editor behavior, settings, Escape/F11
+  access, restoration, autosave state, and the no-selected-item guard.
+
+## 2026-12-07
+
+- Added platform-standard and Windows-familiar `QAction` shortcuts for project,
+  item, folder, save, open, import/export, search, backup, restore, spelling,
+  Focus Mode, Help, and enabled-tab navigation.
+- Assigned Ctrl+N to New Item and Ctrl+Shift+N to New Folder so the common new
+  shortcuts create writing content rather than a project.
+- Added Alt-key mnemonics to Project, View, Help, and their commands.
+- Added Help > Keyboard Shortcuts with the complete command reference and
+  standard editor-control guidance.
+- Added UI tests covering shortcut assignments, menu mnemonics, search focus,
+  enabled-tab cycling, and the shortcut-reference content.

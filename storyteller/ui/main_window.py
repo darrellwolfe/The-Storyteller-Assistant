@@ -8,7 +8,7 @@ import wave
 from datetime import datetime
 
 from PySide6.QtCore import QObject, QIODevice, Qt, QTimer, Signal
-from PySide6.QtGui import QFont, QIcon, QPixmap
+from PySide6.QtGui import QFont, QIcon, QKeySequence, QPixmap
 from PySide6.QtMultimedia import (
     QAudio,
     QAudioDevice,
@@ -66,6 +66,7 @@ from storyteller.models.project import StoryEntity
 from storyteller.settings import load_settings, save_settings
 from storyteller.ui.themes import THEMES, apply_theme
 from storyteller.ui.analysis_worker import AnalysisWorker
+from storyteller.ui.focus_mode import FocusModeOverlay
 from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
 from storyteller.ui.voice_transcription_worker import VoiceTranscriptionWorker
@@ -136,6 +137,9 @@ class MainWindow(QMainWindow):
         self.change_signal.changed.connect(self.refresh_project)
 
         self._build_ui()
+        self.focus_overlay = FocusModeOverlay(self)
+        self.focus_overlay.exit_requested.connect(self.exit_focus_mode)
+        self.focus_overlay.settings_changed.connect(self._save_focus_mode_settings)
         self.theme_input.blockSignals(True)
         self.theme_input.setCurrentText(saved_theme)
         self.theme_input.blockSignals(False)
@@ -225,7 +229,7 @@ class MainWindow(QMainWindow):
         left_layout.addWidget(self.navigation_tabs)
 
         editor = QWidget()
-        editor_layout = QVBoxLayout(editor)
+        self.editor_panel_layout = QVBoxLayout(editor)
         metadata_layout = QHBoxLayout()
 
         self.title_input = QLineEdit()
@@ -257,13 +261,13 @@ class MainWindow(QMainWindow):
         self.description_label = QLabel("Description")
         self.description_input.setPlaceholderText("Description")
 
-        editor_layout.addLayout(metadata_layout)
+        self.editor_panel_layout.addLayout(metadata_layout)
         description_layout = QHBoxLayout()
         description_layout.addWidget(self.description_label)
         description_layout.addWidget(self.description_input)
         self.description_fields = QWidget()
         self.description_fields.setLayout(description_layout)
-        editor_layout.addWidget(self.description_fields)
+        self.editor_panel_layout.addWidget(self.description_fields)
         second_row = QHBoxLayout()
         second_row.addWidget(QLabel("POV"))
         second_row.addWidget(self.pov_input)
@@ -279,16 +283,16 @@ class MainWindow(QMainWindow):
         scene_fields_layout.addWidget(self.plotlines_input)
         self.scene_fields = QWidget()
         self.scene_fields.setLayout(scene_fields_layout)
-        editor_layout.addWidget(self.scene_fields)
+        self.editor_panel_layout.addWidget(self.scene_fields)
 
         self.body_label = QLabel("Content")
-        editor_layout.addWidget(self.body_label)
+        self.editor_panel_layout.addWidget(self.body_label)
         self.body_editor = QPlainTextEdit()
         self.body_editor.setObjectName("storyEditor")
-        editor_layout.addWidget(self.body_editor)
+        self.editor_panel_layout.addWidget(self.body_editor)
         save_button = QPushButton("Save")
         save_button.clicked.connect(self.save_current)
-        editor_layout.addWidget(save_button)
+        self.editor_panel_layout.addWidget(save_button)
 
         self.editor_tabs = QTabWidget()
         self.editor_tabs.addTab(editor, "Editor")
@@ -360,39 +364,91 @@ class MainWindow(QMainWindow):
         return widget
 
     def _build_menus(self) -> None:
+        def add_shortcut(action, shortcut) -> None:
+            action.setShortcut(QKeySequence(shortcut))
+            action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+
         project_menu = self.menuBar().addMenu("&Project")
-        project_menu.addAction("Create Project...", self.create_project)
-        project_menu.addAction(
-            "Create Starter Project...",
+        self.create_project_action = project_menu.addAction(
+            "&Create Project...", self.create_project
+        )
+        add_shortcut(
+            self.create_project_action,
+            "Ctrl+Shift+P",
+        )
+        self.create_starter_project_action = project_menu.addAction(
+            "Create &Starter Project...",
             self.create_starter_project,
         )
-        project_menu.addAction("Open Project...", self.open_project)
-        self.recent_projects_menu = project_menu.addMenu("Recent Projects")
+        self.open_project_action = project_menu.addAction(
+            "&Open Project...", self.open_project
+        )
+        add_shortcut(
+            self.open_project_action,
+            QKeySequence.StandardKey.Open,
+        )
+        self.recent_projects_menu = project_menu.addMenu("Recent &Projects")
+        self.save_action = project_menu.addAction(
+            "&Save", self.save_current
+        )
+        add_shortcut(self.save_action, QKeySequence.StandardKey.Save)
         self.close_project_action = project_menu.addAction(
-            "Close Project", self.close_project
+            "&Close Project", self.close_project
+        )
+        add_shortcut(
+            self.close_project_action,
+            QKeySequence.StandardKey.Close,
         )
         self.close_project_action.setEnabled(False)
         project_menu.addSeparator()
-        project_menu.addAction("New Folder...", self.create_folder)
-        project_menu.addAction("New Item...", self.create_entity_dialog)
+        self.new_folder_action = project_menu.addAction(
+            "New &Folder...", self.create_folder
+        )
+        add_shortcut(self.new_folder_action, "Ctrl+Shift+N")
+        self.new_item_action = project_menu.addAction(
+            "New &Item...", self.create_entity_dialog
+        )
+        add_shortcut(self.new_item_action, QKeySequence.StandardKey.New)
         project_menu.addSeparator()
-        project_menu.addAction("Import File...", self.import_file)
-        project_menu.addAction("Export Current Item...", self.export_current_item)
-        project_menu.addAction("Manuscript Details...", self.edit_manuscript_details)
-        project_menu.addAction("Create Manuscript...", self.create_manuscript)
-        project_menu.addAction("Preview Manuscript...", self.preview_manuscript)
-        project_menu.addAction("Run StoryQL...", self.run_storyql)
-        project_menu.addAction("Set Author Name...", self.set_author_name)
+        self.import_action = project_menu.addAction(
+            "&Import File...", self.import_file
+        )
+        add_shortcut(self.import_action, "Ctrl+I")
+        self.export_action = project_menu.addAction(
+            "E&xport Current Item...", self.export_current_item
+        )
+        add_shortcut(self.export_action, "Ctrl+Shift+E")
         project_menu.addAction(
-            "Collaboration Status...",
+            "Manuscript &Details...", self.edit_manuscript_details
+        )
+        project_menu.addAction(
+            "Create &Manuscript...", self.create_manuscript
+        )
+        project_menu.addAction(
+            "&Preview Manuscript...", self.preview_manuscript
+        )
+        project_menu.addAction(
+            "Run Story&QL...", self.run_storyql
+        )
+        project_menu.addAction(
+            "Set &Author Name...", self.set_author_name
+        )
+        project_menu.addAction(
+            "Collaboration S&tatus...",
             self.show_collaboration_status,
         )
         project_menu.addSeparator()
-        project_menu.addAction("Create Backup...", self.create_project_backup)
-        project_menu.addAction("Restore from Backup...", self.restore_project_backup)
+        self.backup_action = project_menu.addAction(
+            "Create &Backup...", self.create_project_backup
+        )
+        add_shortcut(self.backup_action, "Ctrl+Shift+B")
+        self.restore_action = project_menu.addAction(
+            "&Restore from Backup...", self.restore_project_backup
+        )
+        add_shortcut(self.restore_action, "Ctrl+Shift+R")
 
         view_menu = self.menuBar().addMenu("&View")
-        font_menu = view_menu.addMenu("Editor Font")
+        font_menu = view_menu.addMenu("Editor &Font")
         for label, family in (
             ("Serif - Georgia", "Georgia"),
             ("Sans serif - Segoe UI", "Segoe UI"),
@@ -402,17 +458,70 @@ class MainWindow(QMainWindow):
                 label,
                 lambda checked=False, selected=family: self.set_editor_font_family(selected),
             )
-        size_menu = view_menu.addMenu("Editor Font Size")
+        size_menu = view_menu.addMenu("Editor Font &Size")
         for size in (12, 14, 16, 18, 20):
             size_menu.addAction(
                 str(size),
                 lambda checked=False, selected=size: self.set_editor_font_size(selected),
             )
-        view_menu.addAction("Check Spelling", self.check_current_spelling)
+        self.project_search_action = view_menu.addAction(
+            "Find in &Project", self.focus_project_search
+        )
+        add_shortcut(
+            self.project_search_action,
+            QKeySequence.StandardKey.Find,
+        )
+        self.spelling_action = view_menu.addAction(
+            "Check &Spelling", self.check_current_spelling
+        )
+        add_shortcut(self.spelling_action, "F7")
+        self.previous_tab_action = view_menu.addAction(
+            "Previous &Tab", lambda: self.cycle_editor_tab(-1)
+        )
+        add_shortcut(self.previous_tab_action, "Ctrl+PgUp")
+        self.next_tab_action = view_menu.addAction(
+            "Ne&xt Tab", lambda: self.cycle_editor_tab(1)
+        )
+        add_shortcut(self.next_tab_action, "Ctrl+PgDown")
+        self.focus_mode_action = view_menu.addAction(
+            "F&ocus Mode",
+            self.toggle_focus_mode,
+        )
+        add_shortcut(self.focus_mode_action, "F11")
 
         help_menu = self.menuBar().addMenu("&Help")
-        help_menu.addAction("How to Use...", self.show_how_to_use)
-        help_menu.addAction("About...", self.show_about)
+        self.how_to_use_action = help_menu.addAction(
+            "How to &Use...", self.show_how_to_use
+        )
+        add_shortcut(
+            self.how_to_use_action,
+            QKeySequence.StandardKey.HelpContents,
+        )
+        help_menu.addAction(
+            "Keyboard &Shortcuts...", self.show_keyboard_shortcuts
+        )
+        help_menu.addAction("&About...", self.show_about)
+
+    def focus_project_search(self) -> None:
+        if self.focus_overlay.isVisible():
+            self.exit_focus_mode()
+        self.search_input.setFocus()
+        self.search_input.selectAll()
+
+    def cycle_editor_tab(self, offset: int) -> None:
+        enabled_tabs = [
+            index
+            for index in range(self.editor_tabs.count())
+            if self.editor_tabs.isTabEnabled(index)
+        ]
+        if not enabled_tabs:
+            return
+        current = self.editor_tabs.currentIndex()
+        if current not in enabled_tabs:
+            self.editor_tabs.setCurrentIndex(enabled_tabs[0])
+            return
+        position = (enabled_tabs.index(current) + offset) % len(enabled_tabs)
+        self.editor_tabs.setCurrentIndex(enabled_tabs[position])
 
     def edit_manuscript_details(self) -> None:
         if not self.engine:
@@ -684,6 +793,35 @@ class MainWindow(QMainWindow):
             "project.\n"
             "7. Choose Project > Create Backup or Restore from Backup to protect "
             "and recover your Markdown project.",
+        )
+
+    def show_keyboard_shortcuts(self) -> None:
+        QMessageBox.information(
+            self,
+            "Keyboard Shortcuts",
+            "Project\n"
+            "  Ctrl+N          New item\n"
+            "  Ctrl+O          Open project\n"
+            "  Ctrl+S          Save current item\n"
+            "  Ctrl+F4         Close project\n"
+            "  Ctrl+Shift+P    Create project\n"
+            "  Ctrl+Shift+N    New folder\n"
+            "  Ctrl+I          Import file\n"
+            "  Ctrl+Shift+E    Export current item\n"
+            "  Ctrl+Shift+B    Create backup\n"
+            "  Ctrl+Shift+R    Restore backup\n\n"
+            "Workspace\n"
+            "  Ctrl+F          Focus project search\n"
+            "  Ctrl+PgUp        Previous enabled tab\n"
+            "  Ctrl+PgDown      Next enabled tab\n"
+            "  F7              Check spelling\n"
+            "  F11             Toggle Focus Mode\n"
+            "  Escape          Exit Focus Mode\n"
+            "  F1              How to Use\n\n"
+            "Menus use Alt-key mnemonics: Alt+P for Project, Alt+V for View, "
+            "and Alt+H for Help. Standard editor controls such as undo, redo, "
+            "cut, copy, paste, select all, and arrow-key navigation remain "
+            "available in writing fields.",
         )
 
     def show_about(self) -> None:
@@ -2755,6 +2893,63 @@ class MainWindow(QMainWindow):
         font = QFont(family, max(8, min(32, size)))
         self.body_editor.setFont(font)
 
+    def toggle_focus_mode(self) -> None:
+        if self.focus_overlay.isVisible():
+            self.exit_focus_mode()
+        else:
+            self.enter_focus_mode()
+
+    def enter_focus_mode(self) -> None:
+        if self.focus_overlay.isVisible():
+            return
+        if not self.current_entity:
+            QMessageBox.information(
+                self,
+                "Item required",
+                "Select a Markdown item before entering Focus Mode.",
+            )
+            return
+
+        self.editor_tabs.setCurrentIndex(0)
+        self._focus_editor_layout_index = self.editor_panel_layout.indexOf(
+            self.body_editor
+        )
+        central_widget = self.centralWidget()
+        if central_widget is not None:
+            from PySide6.QtWidgets import QGraphicsBlurEffect
+
+            central_blur = QGraphicsBlurEffect(self)
+            central_blur.setBlurRadius(18)
+            central_widget.setGraphicsEffect(central_blur)
+            menu_blur = QGraphicsBlurEffect(self)
+            menu_blur.setBlurRadius(18)
+            self.menuBar().setGraphicsEffect(menu_blur)
+        self.focus_overlay.update_geometry(self.rect())
+        self.focus_overlay.show_editor(self.body_editor, self.app_settings)
+
+    def exit_focus_mode(self) -> None:
+        if not self.focus_overlay.isVisible():
+            return
+        editor = self.focus_overlay.release_editor()
+        if editor is not None:
+            self.editor_panel_layout.insertWidget(
+                max(0, getattr(self, "_focus_editor_layout_index", 3)),
+                editor,
+            )
+        central_widget = self.centralWidget()
+        if central_widget is not None:
+            central_widget.setGraphicsEffect(None)
+        self.menuBar().setGraphicsEffect(None)
+        self._apply_editor_font_setting()
+        editor = editor or self.body_editor
+        editor.setFocus()
+
+    def _save_focus_mode_settings(self, settings: dict) -> None:
+        self.app_settings = load_settings()
+        self.app_settings.update(settings)
+        if not save_settings(self.app_settings):
+            self.logger.error("Could not persist Focus Mode settings")
+
     def set_project_target(self, value: int) -> None:
         if not self.engine:
             return
@@ -3055,7 +3250,13 @@ class MainWindow(QMainWindow):
             return
         self.refresh_project()
 
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if hasattr(self, "focus_overlay") and self.focus_overlay.isVisible():
+            self.focus_overlay.update_geometry(self.rect())
+
     def closeEvent(self, event) -> None:
+        self.exit_focus_mode()
         self.autosave_timer.stop()
         self.review_autosave_timer.stop()
         if self.editor_dirty:

@@ -153,6 +153,18 @@ are retained across reindexing and travel with the project folder.
 - Use **View > Editor Font** to choose Georgia serif, Segoe UI sans serif,
   or Verdana readability styling. Use **View > Editor Font Size** to select
   a writing font size from 12 to 20 points.
+- Press **F11** or choose **View > Focus Mode** to concentrate on the selected
+  item. The normal interface is blurred and dimmed behind the writing area.
+  Use the bottom controls to adjust writing width, Focus Mode text size,
+  left/center/right placement, and background opacity. Press **F11** or
+  **Escape** to return. These Focus Mode preferences are remembered
+  separately from the normal editor font settings.
+- Use keyboard controls throughout the workspace: **Ctrl+N** creates a new
+  item, **Ctrl+Shift+N** creates a folder, **Ctrl+O** opens a project,
+  **Ctrl+S** saves, **Ctrl+F** focuses project search, **F7** checks spelling,
+  and **Ctrl+PgUp/Ctrl+PgDown** changes enabled editor tabs. Use **Alt+P**,
+  **Alt+V**, and **Alt+H** to open the Project, View, and Help menus. Open
+  **Help > Keyboard Shortcuts** for the complete list.
 - Use **View > Check Spelling** to scan the selected item offline. Custom words
   can be added to a project dictionary or the personal dictionary stored under
   your user profile. Spelling data never leaves the computer.

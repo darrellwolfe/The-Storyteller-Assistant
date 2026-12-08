@@ -75,6 +75,10 @@
 
 ## Phase 5
 - [x] StoryQL
+- [x] F11 Focus Mode with adjustable writing width, text size, horizontal
+  placement, and background opacity
+- [x] Keyboard shortcuts, Alt menu mnemonics, tab navigation, and an in-app
+  shortcut reference
 - [x] Collaboration features: provider-folder coauthoring with author metadata
   and external-change conflict controls
 - Publishing workflows

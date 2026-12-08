@@ -116,3 +116,27 @@ service. Users may set an author name, saved Markdown metadata identifies the
 last editor and edit time, and external file changes trigger reload, overwrite,
 or keep-editing conflict choices. The Android companion remains intentionally
 read-only for existing story documents.
+
+## Focus Mode
+
+Pressing F11 opens an in-application composition overlay for the selected
+Markdown item. The normal interface is blurred and dimmed behind the active
+writing editor, which remains the same document and editor used by standard
+mode. A compact bottom toolbar controls writing width, text size, left/center/
+right placement, and background opacity. F11 or Escape exits Focus Mode.
+
+Focus Mode preferences persist between sessions, while normal editor font
+preferences remain independent. Entering or leaving Focus Mode never changes
+story text, metadata, autosave behavior, or the human-authorship boundary.
+
+## Keyboard Navigation
+
+The desktop interface provides platform-standard and Windows-familiar keyboard
+shortcuts for common project and writing actions. Ctrl+N creates a new item,
+Ctrl+Shift+N creates a folder, Ctrl+O opens a project, Ctrl+S saves, Ctrl+F
+focuses project search, F7 checks spelling, and F11 toggles Focus Mode.
+
+Project, View, and Help menus provide Alt-key mnemonics. Users can cycle enabled
+editor tabs with Ctrl+Page Up and Ctrl+Page Down, and open a complete shortcut
+reference from Help > Keyboard Shortcuts. Standard text-editing controls remain
+available in writing fields.

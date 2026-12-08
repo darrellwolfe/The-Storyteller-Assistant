@@ -4,7 +4,8 @@ import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtGui import QPalette
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeyEvent, QPalette
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
 from storyteller.ai.models import (
@@ -201,6 +202,202 @@ def test_editor_autosaves_after_typing_stops(tmp_path: Path):
         assert window.engine.parser.parse(scene.path).body == "This text should autosave."
         assert not window.editor_dirty
         assert window.save_status_label.text() == "Saved"
+    finally:
+        window.close()
+
+
+def test_focus_mode_reuses_editor_and_restores_it(tmp_path: Path, monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    settings = {
+        "editor_font_family": "Georgia",
+        "editor_font_size": 15,
+        "focus_mode_width": 61,
+        "focus_mode_font_size": 20,
+        "focus_mode_position": "Right",
+        "focus_mode_opacity": 64,
+    }
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.load_settings",
+        lambda: dict(settings),
+    )
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.save_settings",
+        lambda value: settings.update(value) or True,
+    )
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "Focus")
+    scene.body = "The same editor, without the surrounding interface."
+    engine.save_entity(scene)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        assert window.project_navigator.select_path(scene.path)
+        window.show()
+        application.processEvents()
+        original_parent = window.body_editor.parent()
+        original_index = window.editor_panel_layout.indexOf(window.body_editor)
+        window.body_editor.selectAll()
+        selected_text = window.body_editor.textCursor().selectedText()
+
+        window.enter_focus_mode()
+        application.processEvents()
+
+        assert window.focus_overlay.isVisible()
+        assert window.body_editor.parentWidget() is window.focus_overlay.paper
+        assert window.body_editor.toPlainText() == scene.body
+        assert window.body_editor.textCursor().selectedText() == selected_text
+        assert window.focus_overlay.width_slider.value() == 61
+        assert window.focus_overlay.font_size_input.value() == 20
+        assert window.focus_overlay.position_input.currentText() == "Right"
+        assert window.focus_overlay.opacity_slider.value() == 64
+        assert window.body_editor.font().pointSize() == 20
+        assert window.focus_mode_action.shortcut().toString() == "F11"
+
+        window.body_editor.setPlainText("Edited while focused.")
+        assert window.editor_dirty
+        assert window.autosave_timer.isActive()
+
+        window.exit_focus_mode()
+        application.processEvents()
+
+        assert not window.focus_overlay.isVisible()
+        assert window.body_editor.parentWidget() is original_parent
+        assert window.editor_panel_layout.indexOf(window.body_editor) == original_index
+        assert window.body_editor.toPlainText() == "Edited while focused."
+        assert window.body_editor.font().pointSize() == 15
+    finally:
+        window.close()
+
+
+def test_keyboard_shortcuts_and_alt_mnemonics_are_available(monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    help_messages = []
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.load_settings",
+        lambda: {},
+    )
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.save_settings",
+        lambda value: True,
+    )
+    monkeypatch.setattr(
+        QMessageBox,
+        "information",
+        lambda _parent, title, text: help_messages.append((title, text)),
+    )
+    window = MainWindow()
+    try:
+        window.show()
+        application.processEvents()
+
+        assert window.new_item_action.shortcut().toString() == "Ctrl+N"
+        assert window.new_folder_action.shortcut().toString() == "Ctrl+Shift+N"
+        assert window.create_project_action.shortcut().toString() == "Ctrl+Shift+P"
+        assert window.open_project_action.shortcut().toString() == "Ctrl+O"
+        assert window.save_action.shortcut().toString() == "Ctrl+S"
+        assert window.close_project_action.shortcut().toString() == "Ctrl+F4"
+        assert window.project_search_action.shortcut().toString() == "Ctrl+F"
+        assert window.spelling_action.shortcut().toString() == "F7"
+        assert window.focus_mode_action.shortcut().toString() == "F11"
+
+        menu_titles = [action.text() for action in window.menuBar().actions()]
+        assert "&Project" in menu_titles
+        assert "&View" in menu_titles
+        assert "&Help" in menu_titles
+        assert "&Item" in window.new_item_action.text()
+        assert "&Folder" in window.new_folder_action.text()
+
+        window.project_search_action.trigger()
+        assert window.search_input.hasFocus()
+        window.next_tab_action.trigger()
+        assert window.editor_tabs.currentIndex() == 7
+        window.previous_tab_action.trigger()
+        assert window.editor_tabs.currentIndex() == 0
+
+        window.show_keyboard_shortcuts()
+        assert help_messages
+        assert "Ctrl+N          New item" in help_messages[-1][1]
+        assert "Alt+P" in help_messages[-1][1]
+    finally:
+        window.close()
+
+
+def test_focus_mode_controls_persist_and_escape_exits(tmp_path: Path, monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    settings = {}
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.load_settings",
+        lambda: dict(settings),
+    )
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.save_settings",
+        lambda value: settings.update(value) or True,
+    )
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "Controls")
+    engine.save_entity(scene)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        assert window.project_navigator.select_path(scene.path)
+        window.show()
+        window.focus_mode_action.trigger()
+        application.processEvents()
+        assert window.focus_overlay.isVisible()
+
+        window.focus_overlay.width_slider.setValue(48)
+        window.focus_overlay.font_size_input.setValue(22)
+        window.focus_overlay.position_input.setCurrentText("Left")
+        window.focus_overlay.opacity_slider.setValue(57)
+
+        assert settings["focus_mode_width"] == 48
+        assert settings["focus_mode_font_size"] == 22
+        assert settings["focus_mode_position"] == "Left"
+        assert settings["focus_mode_opacity"] == 57
+        assert window.body_editor.font().pointSize() == 22
+
+        escape = QKeyEvent(
+            QEvent.Type.KeyPress,
+            Qt.Key.Key_Escape,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        QApplication.sendEvent(window.focus_overlay, escape)
+        assert not window.focus_overlay.isVisible()
+
+        window.focus_mode_action.trigger()
+        window.focus_overlay.exit_button.click()
+        assert not window.focus_overlay.isVisible()
+    finally:
+        window.close()
+
+
+def test_focus_mode_rejects_no_selected_item(monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    messages = []
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.load_settings",
+        lambda: {},
+    )
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.save_settings",
+        lambda value: True,
+    )
+    monkeypatch.setattr(
+        QMessageBox,
+        "information",
+        lambda *_args, **_kwargs: messages.append(True),
+    )
+    window = MainWindow()
+    try:
+        window.enter_focus_mode()
+        assert not window.focus_overlay.isVisible()
+        assert messages
     finally:
         window.close()
 

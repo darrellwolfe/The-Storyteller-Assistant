@@ -157,9 +157,18 @@ def _stylesheet(colors: dict[str, str]) -> str:
             selection-background-color: {colors["selection"]};
             selection-color: {colors["text"]};
         }}
-        QPlainTextEdit#storyEditor {{
-            font-family: "Georgia", "Cambria", serif;
-            font-size: 15px;
+        QPlainTextEdit#storyEditor[focusMode="true"] {{
+            background-color: transparent;
+            border: 0;
+            padding: 0;
+        }}
+        QWidget#focusPaper, QWidget#focusControlBar {{
+            background-color: {colors["surface"]};
+            border: 1px solid {colors["control_border"]};
+            border-radius: 12px;
+        }}
+        QWidget#focusWritingArea {{
+            background-color: transparent;
         }}
         QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus,
         QComboBox:focus, QTreeWidget:focus, QTableWidget:focus {{
