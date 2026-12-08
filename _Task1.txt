@@ -21,8 +21,7 @@ Task Begins:
 -----------------------------------------------------------------------------------------------
 
 
-Okay. Begin a full regression analysis and testing protocal. You test everything first, and then let me know what to test. I'll download the program from the webiste once GitHub loads the site as a user experience test. 
-
+Review the root docs for project context, then determine if the project looks like it is ready for me to try to download the installer from the webiste to test it. 
 
 
 
