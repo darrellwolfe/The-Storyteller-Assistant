@@ -42,6 +42,19 @@
             },
             "group": "build",
             "problemMatcher": []
+        },
+        {
+            "label": "Storyteller: Build Windows Installer",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "${workspaceFolder}/scripts/build_installer.py"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": "build",
+            "problemMatcher": []
         }
     ]
 }

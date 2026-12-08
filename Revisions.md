@@ -343,3 +343,20 @@ order.
 - Retried Android `testDebugUnitTest assembleDebug lintDebug` with the
   Android Studio JDK and SDK configured. Validation remains blocked by stale
   locked build-output directories that Gradle could not delete.
+
+## 2026-12-07
+
+- Restored valid Android Gradle environment variables for the Android Studio
+  JDK and SDK and cleared the stale build lock by moving the prior build
+  directory aside.
+- Re-ran `testDebugUnitTest assembleDebug lintDebug` successfully. All unit
+  tests, APK assembly, and lint checks passed.
+- Installed Inno Setup 6 and added an Inno Setup installer project plus the
+  **Storyteller: Build Windows Installer** VS Code task.
+- Built and verified the Windows desktop executable and installer:
+  `The-Storyteller-Assistant-Setup-0.2.0.exe`.
+- Built and copied `Storyteller-Android-debug.apk` to the repository root.
+- Started the API 37 emulator, installed the APK, launched the companion,
+  confirmed the Project UI and restored-folder state, and verified the
+  New Inbox note dialog.
+- Smoke-started and stopped the packaged Windows desktop executable.

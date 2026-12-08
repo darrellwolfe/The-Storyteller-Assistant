@@ -78,6 +78,19 @@ To create a new EXE when needed:
 Run the build task only when you want a new distributable. Normal launches
 and tests do not rebuild the EXE.
 
+### Build a Windows installer
+
+Install **Inno Setup 6** once, then press **Ctrl+Shift+B** and choose
+**Storyteller: Build Windows Installer**. The task builds the PyInstaller
+application and creates:
+
+```text
+dist\installer\The-Storyteller-Assistant-Setup-0.2.0.exe
+```
+
+The installer creates Start Menu and optional desktop shortcuts and supports
+normal Add/Remove Programs uninstall behavior.
+
 ### Android companion
 
 The Android MVP is a separate native app in [`mobile\android`](./mobile/android).
