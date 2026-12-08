@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from PySide6.QtCore import QEvent, QTimer, Qt
+from PySide6.QtCore import QEvent, QSize, QTimer, Qt
 from PySide6.QtGui import QMouseEvent, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QComboBox
 
@@ -21,6 +21,9 @@ class CheckableComboBox(QComboBox):
         self._line_edit.setReadOnly(True)
         self._line_edit.setPlaceholderText(placeholder)
         self._line_edit.installEventFilter(self)
+        self.setMaxVisibleItems(8)
+        self.view().setMinimumHeight(36)
+        self.view().setMaximumHeight(290)
         self.view().pressed.connect(self._toggle_item)
         self._item_model.itemChanged.connect(self._update_display)
 
@@ -43,6 +46,7 @@ class CheckableComboBox(QComboBox):
         self._item_model.clear()
         for key, value in sorted(unique_options.items(), key=lambda item: item[1].casefold()):
             item = QStandardItem(value)
+            item.setSizeHint(QSize(0, 34))
             item.setFlags(
                 Qt.ItemFlag.ItemIsEnabled
                 | Qt.ItemFlag.ItemIsSelectable
@@ -55,6 +59,7 @@ class CheckableComboBox(QComboBox):
             self._item_model.appendRow(item)
         self._item_model.blockSignals(False)
         self._update_display()
+        self._refresh_popup_layout()
 
     def selected_values(self) -> list[str]:
         return [
@@ -68,14 +73,13 @@ class CheckableComboBox(QComboBox):
         if (
             watched is self._line_edit
             and isinstance(event, QMouseEvent)
-            and event.type() == QEvent.Type.MouseButtonPress
             and event.button() == Qt.MouseButton.LeftButton
         ):
-            if self.view().isVisible():
-                self.hidePopup()
-            else:
+            if event.type() == QEvent.Type.MouseButtonPress:
+                return True
+            if event.type() == QEvent.Type.MouseButtonRelease:
                 self.showPopup()
-            return True
+                return True
         return super().eventFilter(watched, event)
 
     def hidePopup(self) -> None:
@@ -86,7 +90,9 @@ class CheckableComboBox(QComboBox):
 
     def showPopup(self) -> None:
         self._keep_popup_open = False
+        self._refresh_popup_layout()
         super().showPopup()
+        QTimer.singleShot(0, self._refresh_popup_layout)
 
     def _toggle_item(self, index) -> None:
         item = self._item_model.itemFromIndex(index)
@@ -103,3 +109,7 @@ class CheckableComboBox(QComboBox):
 
     def _update_display(self) -> None:
         self._line_edit.setText(", ".join(self.selected_values()))
+
+    def _refresh_popup_layout(self) -> None:
+        self.view().doItemsLayout()
+        self.view().updateGeometries()

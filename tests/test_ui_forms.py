@@ -6,6 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent, QPalette
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
 from storyteller.ai.models import (
@@ -66,6 +67,46 @@ def test_editor_fields_adapt_to_selected_entity_type(tmp_path: Path):
         assert saved.type == "character"
         assert "story_day" not in saved.metadata
         assert saved.body == "Scene prose"
+    finally:
+        window.close()
+
+
+def test_character_dashboard_tab_opens_with_scene_selected(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    sarah = engine.create_entity("character", "Sarah")
+    david = engine.create_entity("character", "David")
+    scene = engine.create_entity("scene", "Arrival")
+    engine.save_entity(scene)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        assert window.project_navigator.select_path(scene.path)
+        window.show()
+        application.processEvents()
+
+        assert window.editor_tabs.isTabEnabled(1)
+        QTest.mouseClick(
+            window.editor_tabs.tabBar(),
+            Qt.MouseButton.LeftButton,
+            pos=window.editor_tabs.tabBar().tabRect(1).center(),
+        )
+        application.processEvents()
+
+        assert window.editor_tabs.currentIndex() == 1
+        assert window.character_dashboard_selector.count() == 2
+        assert {
+            window.character_dashboard_selector.itemText(index)
+            for index in range(window.character_dashboard_selector.count())
+        } == {"Sarah", "David"}
+
+        david_index = window.character_dashboard_selector.findText("David")
+        window.character_dashboard_selector.setCurrentIndex(david_index)
+        assert window.character_dashboard_title.text() == david.title
+        assert window.character_dashboard_title.text() != sarah.title
     finally:
         window.close()
 

@@ -49,6 +49,7 @@ storyteller/
 ### CharacterDashboard
 - Calculate scene appearances from character and POV metadata
 - Summarize related locations and plotlines without persisting generated data
+- Keep a character selector independent from the currently edited entity
 
 ### RelationshipExplorer
 - Present direct relationships generated from scene frontmatter

@@ -205,8 +205,9 @@ are retained across reindexing and travel with the project folder.
   plotlines from their multi-select dropdowns; create an entity first for it to
   appear as a relationship choice.
 - Character items have editable description and biography fields. Open the
-  **Character Dashboard** tab to see calculated scene appearances, locations,
-  and plotlines; double-click an appearance to open that scene.
+  **Character Dashboard** tab at any time and choose a character to see
+  calculated scene appearances, locations, and plotlines; double-click an
+  appearance to open that scene.
 - Select any item and open the **Relationship Explorer** tab to see its direct
   links to characters, scenes, locations, and plotlines. Double-click a linked
   item to navigate to it.

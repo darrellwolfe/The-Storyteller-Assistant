@@ -856,6 +856,16 @@ class MainWindow(QMainWindow):
     def _build_character_dashboard(self) -> QWidget:
         dashboard = QWidget()
         layout = QVBoxLayout(dashboard)
+        selector_layout = QHBoxLayout()
+        self.character_dashboard_selector = QComboBox()
+        self.character_dashboard_selector.setAccessibleName(
+            "Character Dashboard character"
+        )
+        self.character_dashboard_selector.currentIndexChanged.connect(
+            self.display_selected_character_dashboard
+        )
+        selector_layout.addWidget(QLabel("Character"))
+        selector_layout.addWidget(self.character_dashboard_selector, 1)
         self.character_dashboard_title = QLabel("Select a character to view their dashboard.")
         self.character_dashboard_title.setStyleSheet("font-size: 18px; font-weight: bold;")
         self.character_dashboard_description = QLabel()
@@ -877,6 +887,7 @@ class MainWindow(QMainWindow):
         self.character_dashboard_table.cellDoubleClicked.connect(
             self.open_character_dashboard_scene
         )
+        layout.addLayout(selector_layout)
         layout.addWidget(self.character_dashboard_title)
         layout.addWidget(QLabel("Description"))
         layout.addWidget(self.character_dashboard_description)
@@ -2014,6 +2025,17 @@ class MainWindow(QMainWindow):
         self.plotlines_input.set_options(
             [*self._entity_titles("plotline"), *self._metadata_values("plotlines")]
         )
+        self.refresh_character_dashboard_selector(
+            str(self.current_entity.path)
+            if (
+                self.current_entity is not None
+                and self.current_entity.type.strip().casefold() in {
+                    "character",
+                    "characters",
+                }
+            )
+            else None
+        )
 
     def _entity_titles(self, entity_type: str) -> list[str]:
         if not self.engine:
@@ -2327,7 +2349,7 @@ class MainWindow(QMainWindow):
             self.description_input.setEnabled(False)
             self.body_label.setText("Content")
             self.body_editor.clear()
-            self.editor_tabs.setTabEnabled(1, False)
+            self.refresh_character_dashboard_selector()
             self.editor_tabs.setTabEnabled(2, False)
             self.editor_tabs.setTabEnabled(3, False)
             self.clear_character_dashboard()
@@ -2384,10 +2406,9 @@ class MainWindow(QMainWindow):
         self.description_input.setText(str(entity.metadata.get("description", "")))
         self.body_editor.setPlainText(entity.body)
         self.update_editor_for_type(entity.type)
-        if is_character:
-            self.refresh_character_dashboard(entity)
-        else:
-            self.clear_character_dashboard()
+        self.refresh_character_dashboard_selector(
+            str(entity.path) if is_character else None
+        )
         self.editor_tabs.setTabEnabled(2, True)
         self.refresh_relationship_explorer(entity)
         self.editor_tabs.setTabEnabled(3, True)
@@ -2435,13 +2456,6 @@ class MainWindow(QMainWindow):
         }
         self.body_label.setText(body_labels.get(normalized_type, "Content"))
 
-        is_character = normalized_type in {"character", "characters"}
-        selected_entity_is_character = (
-            self.current_entity is not None
-            and self.current_entity.type.strip().casefold() in {"character", "characters"}
-        )
-        self.editor_tabs.setTabEnabled(1, is_character and selected_entity_is_character)
-
     def clear_character_dashboard(self) -> None:
         self.character_dashboard_title.setText("Select a character to view their dashboard.")
         self.character_dashboard_description.clear()
@@ -2450,6 +2464,74 @@ class MainWindow(QMainWindow):
         self.character_dashboard_locations.clear()
         self.character_dashboard_plotlines.clear()
         self.character_dashboard_table.setRowCount(0)
+
+    def refresh_character_dashboard_selector(
+        self,
+        preferred_path: str | None = None,
+    ) -> None:
+        if not self.engine:
+            self.character_dashboard_selector.blockSignals(True)
+            self.character_dashboard_selector.clear()
+            self.character_dashboard_selector.setEnabled(False)
+            self.character_dashboard_selector.blockSignals(False)
+            self.editor_tabs.setTabEnabled(1, False)
+            self.clear_character_dashboard()
+            return
+
+        characters = sorted(
+            (
+                item
+                for item in self.engine.entities
+                if item.type.strip().casefold().rstrip("s") == "character"
+            ),
+            key=lambda item: (item.title.casefold(), str(item.path).casefold()),
+        )
+        selected_path = preferred_path or self.character_dashboard_selector.currentData()
+        self.character_dashboard_selector.blockSignals(True)
+        self.character_dashboard_selector.clear()
+        for character in characters:
+            self.character_dashboard_selector.addItem(
+                character.title,
+                str(character.path),
+            )
+        if selected_path:
+            index = self.character_dashboard_selector.findData(str(selected_path))
+            if index >= 0:
+                self.character_dashboard_selector.setCurrentIndex(index)
+        elif characters:
+            self.character_dashboard_selector.setCurrentIndex(0)
+        self.character_dashboard_selector.setEnabled(bool(characters))
+        self.character_dashboard_selector.blockSignals(False)
+
+        self.editor_tabs.setTabEnabled(1, bool(characters))
+        if characters:
+            self.display_selected_character_dashboard(
+                self.character_dashboard_selector.currentIndex()
+            )
+        else:
+            self.clear_character_dashboard()
+
+    def display_selected_character_dashboard(self, index: int) -> None:
+        if not self.engine or index < 0:
+            self.clear_character_dashboard()
+            return
+        path = self.character_dashboard_selector.itemData(index)
+        if not isinstance(path, str):
+            self.clear_character_dashboard()
+            return
+        character = next(
+            (
+                item
+                for item in self.engine.entities
+                if str(item.path) == path
+                and item.type.strip().casefold().rstrip("s") == "character"
+            ),
+            None,
+        )
+        if character is None:
+            self.clear_character_dashboard()
+            return
+        self.refresh_character_dashboard(character)
 
     def refresh_character_dashboard(self, character: StoryEntity) -> None:
         if not self.engine:

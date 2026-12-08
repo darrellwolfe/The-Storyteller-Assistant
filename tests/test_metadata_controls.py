@@ -20,7 +20,15 @@ def test_checkable_dropdown_supports_multiple_selected_values(application):
     combo.set_options(["Sarah", "David"])
     combo.show()
     application.processEvents()
-    QTest.mouseClick(
+    QTest.mousePress(
+        combo.lineEdit(),
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        combo.lineEdit().rect().center(),
+    )
+    application.processEvents()
+    assert not combo.view().isVisible()
+    QTest.mouseRelease(
         combo.lineEdit(),
         Qt.MouseButton.LeftButton,
         Qt.KeyboardModifier.NoModifier,
@@ -28,6 +36,7 @@ def test_checkable_dropdown_supports_multiple_selected_values(application):
     )
     application.processEvents()
     assert combo.view().isVisible()
+    assert combo.view().visualRect(combo.model().index(0, 0)).height() >= 30
 
     view = combo.view()
     for row in (0, 1):

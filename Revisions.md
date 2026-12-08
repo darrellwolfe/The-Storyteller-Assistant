@@ -475,3 +475,33 @@ order.
   folder-based inference.
 - Added engine and UI regression tests for nested location discovery,
   explicit-type precedence, and location dropdown population.
+
+## 2026-12-07
+
+- Fixed checkable relationship popup layout after discovering that a populated
+  Location model rendered its visible list at 2 pixels high while the data row
+  had an invalid rectangle.
+- Added explicit row size hints and minimum/maximum popup sizing, and force a
+  list-view layout pass when options change or the popup opens.
+- Added a regression assertion that visible option rows are at least 30 pixels
+  high; the affected real-project Location row now renders at 34 pixels high.
+
+## 2026-12-07
+
+- Changed whole-field relationship dropdown opening from mouse press to mouse
+  release so Qt no longer closes a popup during the remainder of the same
+  click.
+- Added press/release regression coverage confirming the popup remains closed
+  during press and stays open after the completed field click, while arrow-based
+  popup behavior remains native.
+
+## 2026-12-07
+
+- Made the Character Dashboard tab available whenever the project contains
+  character entities instead of disabling it unless a character file is the
+  active editor item.
+- Added an in-dashboard character selector, preserving synchronization when a
+  character is opened from the project tree while allowing the dashboard to be
+  used from a selected scene or other entity type.
+- Added UI coverage that clicks the Character Dashboard tab while a scene is
+  selected and verifies character switching.
