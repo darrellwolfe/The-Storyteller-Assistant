@@ -207,7 +207,8 @@ are retained across reindexing and travel with the project folder.
 - Character items have editable description and biography fields. Open the
   **Character Dashboard** tab at any time and choose a character to see
   calculated scene appearances, locations, and plotlines; double-click an
-  appearance to open that scene.
+  appearance to open that scene. Appearances include explicit POV/character
+  metadata and exact, case-insensitive whole-name mentions in scene prose.
 - Select any item and open the **Relationship Explorer** tab to see its direct
   links to characters, scenes, locations, and plotlines. Double-click a linked
   item to navigate to it.

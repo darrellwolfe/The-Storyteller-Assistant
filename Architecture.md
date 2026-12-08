@@ -48,6 +48,8 @@ storyteller/
 
 ### CharacterDashboard
 - Calculate scene appearances from character and POV metadata
+- Include case-insensitive whole-name mentions from scene prose as read-only
+  "Mentioned in text" appearances without modifying Markdown or metadata
 - Summarize related locations and plotlines without persisting generated data
 - Keep a character selector independent from the currently edited entity
 

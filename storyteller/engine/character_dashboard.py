@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 
 from storyteller.engine.timeline import build_timeline
@@ -35,6 +36,17 @@ def _values(value: Any) -> list[str]:
     return [text] if text else []
 
 
+def _mentions_character(scene_body: str, character_name: str) -> bool:
+    name = character_name.strip()
+    if not name:
+        return False
+    pattern = re.compile(
+        rf"(?<![\w-]){re.escape(name)}(?![\w-])",
+        flags=re.IGNORECASE,
+    )
+    return pattern.search(scene_body) is not None
+
+
 def build_character_dashboard(
     character: StoryEntity,
     entities: list[StoryEntity],
@@ -54,7 +66,8 @@ def build_character_dashboard(
             for name in _values(scene.metadata.get("characters"))
         )
         is_pov = str(scene.metadata.get("pov", "")).strip().casefold() == character_name
-        if not is_character and not is_pov:
+        is_mentioned = _mentions_character(scene.body, character.title)
+        if not is_character and not is_pov and not is_mentioned:
             continue
 
         roles = []
@@ -62,6 +75,8 @@ def build_character_dashboard(
             roles.append("Character")
         if is_pov:
             roles.append("POV")
+        if is_mentioned and not is_character and not is_pov:
+            roles.append("Mentioned in text")
         appearances.append(
             CharacterAppearance(
                 scene=scene,

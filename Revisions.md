@@ -505,3 +505,14 @@ order.
   used from a selected scene or other entity type.
 - Added UI coverage that clicks the Character Dashboard tab while a scene is
   selected and verifies character switching.
+
+## 2026-12-07
+
+- Added deterministic Character Dashboard detection for exact, case-insensitive
+  whole-name mentions in scene prose, labeled as "Mentioned in text".
+- Kept prose detection read-only: it derives dashboard appearances without
+  adding or rewriting scene character metadata.
+- Prevented partial-name false positives, including names embedded in longer
+  words or hyphenated names.
+- Added dashboard tests and verified the current project now lists Ana in the
+  scene where her name appears in the manuscript text.

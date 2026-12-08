@@ -80,3 +80,40 @@ def test_character_dashboard_rejects_non_character_entities(tmp_path: Path):
 
     with pytest.raises(ValueError, match="requires a character"):
         build_character_dashboard(scene, [scene])
+
+
+def test_character_dashboard_includes_exact_name_mentions_in_scene_prose(
+    tmp_path: Path,
+):
+    character = _entity(
+        tmp_path / "Characters" / "Ana.md",
+        "character",
+        "Ana",
+    )
+    scenes = [
+        _entity(
+            tmp_path / "Scenes" / "Cafe.md",
+            "scene",
+            "Cafe",
+            {
+                "story_day": 2,
+                "locations": ["Cafe"],
+                "plotlines": ["Morning"],
+            },
+            "ANA entered just before closing.",
+        ),
+        _entity(
+            tmp_path / "Scenes" / "Research Note.md",
+            "scene",
+            "Research Note",
+            {"story_day": 1},
+            "The anatomical sketch was unrelated to Ana-Marie.",
+        ),
+    ]
+
+    dashboard = build_character_dashboard(character, [character, *scenes])
+
+    assert [item.scene.title for item in dashboard.appearances] == ["Cafe"]
+    assert dashboard.appearances[0].role == "Mentioned in text"
+    assert dashboard.locations == ("Cafe",)
+    assert dashboard.plotlines == ("Morning",)

@@ -26,6 +26,10 @@ warnings, and keeps scene prose read-only. User-authored review notes are stored
 as separate Markdown files under the project's `.storyteller/review-notes`
 directory and never modify scene prose or metadata.
 
+Character dashboards derive scene appearances from POV metadata, character
+metadata, and exact whole-name mentions in scene prose. Prose-derived
+appearances are marked as text mentions and never add or rewrite scene metadata.
+
 ## Phase 4 Voice Capture
 
 Voice Capture lets a user explicitly record a voice note, transcribe it with a
