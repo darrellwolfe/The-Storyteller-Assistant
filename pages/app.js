@@ -1,10 +1,18 @@
 const repository = "darrellwolfe/The-Storyteller-Assistant";
+const releasesUrl = `https://github.com/${repository}/releases`;
 const releaseState = document.querySelector("#release-state");
+const stableWindows = document.querySelector("#stable-windows");
+const stableAndroid = document.querySelector("#stable-android");
 const betaSection = document.querySelector("#beta-section");
 
 function assetUrl(release, filename) {
   const asset = release.assets.find((item) => item.name === filename);
   return asset ? asset.browser_download_url : null;
+}
+
+function setStableDownload(link, url, availableLabel, fallbackLabel) {
+  link.href = url || releasesUrl;
+  link.textContent = url ? availableLabel : fallbackLabel;
 }
 
 async function loadReleases() {
@@ -17,10 +25,38 @@ async function loadReleases() {
     const releases = (await response.json()).filter((release) => !release.draft);
     const stable = releases.find((release) => !release.prerelease);
     const beta = releases.find((release) => release.prerelease);
+    const stableWindowsUrl = stable
+      ? assetUrl(stable, "The-Storyteller-Assistant-Setup.exe")
+      : null;
+    const stableAndroidUrl = stable
+      ? assetUrl(stable, "Storyteller-Android.apk")
+      : null;
 
-    releaseState.textContent = stable
-      ? `Current stable release: ${stable.name || stable.tag_name}`
-      : "Stable downloads will appear after the first tagged release.";
+    setStableDownload(
+      stableWindows,
+      stableWindowsUrl,
+      "Download Windows installer",
+      "View Windows downloads"
+    );
+    setStableDownload(
+      stableAndroid,
+      stableAndroidUrl,
+      "Download Android APK",
+      "View Android downloads"
+    );
+
+    if (!stable) {
+      releaseState.textContent =
+        "No stable release is published yet. Preview available releases or check back soon.";
+    } else if (!stableWindowsUrl || !stableAndroidUrl) {
+      releaseState.textContent = `Current stable release: ${
+        stable.name || stable.tag_name
+      }. One or more download assets are unavailable; use All releases.`;
+    } else {
+      releaseState.textContent = `Current stable release: ${
+        stable.name || stable.tag_name
+      }`;
+    }
 
     if (!beta) return;
     const windows = assetUrl(beta, "The-Storyteller-Assistant-Setup.exe");
@@ -32,8 +68,20 @@ async function loadReleases() {
     document.querySelector("#beta-android").href = android;
     betaSection.hidden = false;
   } catch (error) {
+    setStableDownload(
+      stableWindows,
+      null,
+      "Download Windows installer",
+      "View Windows downloads"
+    );
+    setStableDownload(
+      stableAndroid,
+      null,
+      "Download Android APK",
+      "View Android downloads"
+    );
     releaseState.textContent =
-      "Use the download buttons, or open All releases if a download is not yet published.";
+      "Release status is unavailable. Use the download buttons to view published releases.";
   }
 }
 

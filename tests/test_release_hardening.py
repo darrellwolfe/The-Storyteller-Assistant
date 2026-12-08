@@ -54,3 +54,17 @@ def test_windows_executable_and_installer_use_branded_icon():
     assert "icon=str(" in spec
     assert "SetupIconFile=" in installer
     assert (root / "storyteller" / "assets" / "TheStorytellerAssistant_Logo.ico").is_file()
+
+
+def test_download_site_uses_release_page_fallbacks():
+    root = Path(__file__).resolve().parents[1]
+    page = (root / "pages" / "index.html").read_text(encoding="utf-8")
+    script = (root / "pages" / "app.js").read_text(encoding="utf-8")
+
+    assert "/releases/latest/download/" not in page
+    assert 'id="stable-windows"' in page
+    assert 'id="stable-android"' in page
+    assert "darrellwolfe/The-Storyteller-Assistant/releases" in page
+    assert 'assetUrl(stable, "The-Storyteller-Assistant-Setup.exe")' in script
+    assert 'assetUrl(stable, "Storyteller-Android.apk")' in script
+    assert "link.href = url || releasesUrl" in script

@@ -15,6 +15,7 @@ Create a Revisions.md that is only ever appended and never deleted, update that 
 The README should be user-centric, showing the user who downloads or clones the project how to use it or improve it for themselves. 
 
 Ingore any '_Task... txt' files, those are where I will be placing notes for things I will ask for assistance on later or now.
+
 -----------------------------------------------------------------------------------------------
 Task Begins:
 -----------------------------------------------------------------------------------------------

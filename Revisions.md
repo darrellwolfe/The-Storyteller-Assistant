@@ -602,3 +602,13 @@ order.
   GitHub Pages enablement as the cause of the failed deployment.
 - Updated the Pages workflow to enable the site on deployment and aligned the
   release documentation with that behavior.
+
+## 2026-12-08
+
+- Replaced hard-coded latest-release download URLs with safe Release-page
+  fallbacks so the public site never sends users to a 404 before a stable
+  release exists.
+- Added exact stable-asset resolution after the GitHub Release API responds and
+  retained release browsing when the API is unavailable or assets are missing.
+- Added regression coverage preventing direct latest-download links from
+  returning before a matching published asset has been verified.
