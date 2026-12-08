@@ -19,9 +19,17 @@ Ingore any '_Task... txt' files, those are where I will be placing notes for thi
 Task Begins:
 -----------------------------------------------------------------------------------------------
 
+I'm loving what we have so far. 
+
 Review the project details and give me a full status update. 
 
+If I sent the user a link to GitHub:
 
+1. Could the user easily download an installable?
+
+2. Could the user easily install the mobile app on Android?
+
+3. Could the user receive updates from GitHub when I push them? 
 
 
 

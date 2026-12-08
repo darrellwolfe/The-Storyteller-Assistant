@@ -4,6 +4,21 @@ The Storyteller Assistant is an offline-first desktop writing system that keeps
 your novel in ordinary Markdown files. It is built to organize stories, not
 write them.
 
+## Download
+
+- **Project website:** [darrellwolfe.github.io/The-Storyteller-Assistant](https://darrellwolfe.github.io/The-Storyteller-Assistant/)
+- **Windows:** Download and run the standard installer from the project
+  website.
+- **Android:** Download the APK from the project website. Android may ask for
+  permission to install from the browser or downloaded-file provider.
+- **Beta testing:** The website shows preview downloads when a tagged
+  alpha/beta Release exists. In the desktop app, choose
+  **Help > Update Channel** and select **Beta** to receive preview updates.
+- **Verification:** Every GitHub Release includes `SHA256SUMS.txt`.
+
+Only clone and build the source if you want to inspect or improve the project.
+The normal installer does not require Python or administrator access.
+
 ## Requirements
 
 - Windows 10 or later
@@ -114,6 +129,29 @@ The app does not implement cloud syncing. It relies on the storage provider
 chosen in Android's folder picker; sync, offline availability, and write
 support depend on that provider. Avoid editing the same file on desktop and
 phone simultaneously.
+
+### Automatic updates
+
+Windows installations built from the release installer check GitHub Releases
+the first time they start and every 90 days after that. Select
+**Help > Check for Updates** to check immediately, or
+**Help > Update Channel** to choose Stable or Beta releases.
+
+Storyteller downloads the Windows installer and checksum from the configured
+GitHub repository, verifies its SHA-256 value, asks for permission, closes
+safely, and launches the normal installer. It does not send project content as
+part of an update check.
+
+The Android companion is installed separately from the website or its APK.
+Android package upgrades require every release to use the same private upload
+key.
+
+### Feedback and privacy
+
+Choose **Help > Send Feedback** to open the repository's GitHub feedback form.
+GitHub sign-in is required for submission. The app does not send feedback,
+project files, story text, or logs automatically. Do not paste private writing
+or credentials into a feedback issue.
 
 ### Folder coauthoring
 

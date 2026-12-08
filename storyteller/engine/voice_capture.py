@@ -41,14 +41,6 @@ def transcribe_wav(audio_path: Path, model_path: Path) -> str:
         raise VoiceCaptureError(f"Local speech model folder not found: {model_path}")
 
     try:
-        import vosk
-    except (ImportError, OSError) as error:
-        raise VoiceCaptureError(
-            'Local transcription requires the optional voice extra. '
-            'Install it with: python -m pip install -e ".[voice]"'
-        ) from error
-
-    try:
         with wave.open(str(audio_path), "rb") as recording:
             if recording.getcomptype() != "NONE":
                 raise VoiceCaptureError("The recording must use uncompressed PCM audio.")
@@ -61,6 +53,13 @@ def transcribe_wav(audio_path: Path, model_path: Path) -> str:
                 raise VoiceCaptureError("The recording contains no audio.")
 
             try:
+                try:
+                    import vosk
+                except (ImportError, OSError) as error:
+                    raise VoiceCaptureError(
+                        'Local transcription requires the optional voice extra. '
+                        'Install it with: python -m pip install -e ".[voice]"'
+                    ) from error
                 model = vosk.Model(str(model_path))
                 recognizer = vosk.KaldiRecognizer(model, sample_rate)
                 recognized_segments: list[str] = []

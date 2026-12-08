@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Download The Storyteller Assistant for Windows or Android.">
+  <title>The Storyteller Assistant</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero__inner">
+      <p class="eyebrow">Offline-first. Human-authored. Yours.</p>
+      <h1>The Storyteller Assistant</h1>
+      <p class="lede">Organize, write, review, and publish your story while keeping every project file in ordinary Markdown.</p>
+      <div class="actions">
+        <a class="button button--primary" href="https://github.com/darrellwolfe/The-Storyteller-Assistant/releases/latest/download/The-Storyteller-Assistant-Setup.exe">
+          Download Windows installer
+        </a>
+        <a class="button button--secondary" href="https://github.com/darrellwolfe/The-Storyteller-Assistant/releases/latest/download/Storyteller-Android.apk">
+          Download Android APK
+        </a>
+      </div>
+      <p class="release-state" id="release-state">Loading the latest release…</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="split">
+      <article>
+        <p class="card-label">Windows desktop</p>
+        <h2>Full writing workspace</h2>
+        <ul>
+          <li>Scenes, characters, locations, plotlines, and timelines</li>
+          <li>Offline AI Story Coach through optional local Ollama</li>
+          <li>Review Mode, Focus Mode, spelling, backups, and DOCX export</li>
+          <li>Manual and quarterly in-app update checks</li>
+        </ul>
+        <p>Windows 10 or later. Administrator access is not required.</p>
+      </article>
+      <article>
+        <p class="card-label">Android companion</p>
+        <h2>Capture ideas away from your desk</h2>
+        <ul>
+          <li>Browse a synced project folder read-only</li>
+          <li>Create new Markdown notes in Inbox</li>
+          <li>No proprietary cloud service</li>
+          <li>Android 8 or later</li>
+        </ul>
+        <p>Android may ask you to permit installation from this download source.</p>
+      </article>
+    </section>
+
+    <section class="beta" id="beta-section" hidden>
+      <div>
+        <p class="card-label">For beta testers</p>
+        <h2 id="beta-name">Preview build</h2>
+        <p>Preview builds may be less stable. Install them only when testing requested features or changes.</p>
+      </div>
+      <div class="actions">
+        <a class="button button--secondary" id="beta-windows" href="#">Download beta installer</a>
+        <a class="button button--secondary" id="beta-android" href="#">Download beta Android APK</a>
+      </div>
+    </section>
+
+    <section class="details">
+      <h2>Own your writing</h2>
+      <p>The Storyteller Assistant stores projects as normal Markdown files. The software can disappear, and your writing remains readable and editable in other tools.</p>
+      <div class="actions">
+        <a class="button button--quiet" href="https://github.com/darrellwolfe/The-Storyteller-Assistant/issues/new?template=feedback.yml">Send feedback</a>
+        <a class="button button--quiet" href="https://github.com/darrellwolfe/The-Storyteller-Assistant/releases">All releases and checksums</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>The Storyteller Assistant · AGPL-3.0 · Project files remain yours.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

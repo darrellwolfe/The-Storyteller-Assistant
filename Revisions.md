@@ -572,3 +572,18 @@ order.
 - Added Visual Timeline/Table controls and click-to-open behavior in both views.
 - Kept both views synchronized from the same deterministic timeline report and
   refreshed graphic colors when the application theme changes.
+
+## 2026-12-07
+
+- Added a public GitHub Pages download site with separate Windows and Android
+  downloads, an isolated beta section, release information, and feedback.
+- Added tag-driven GitHub Release automation for Windows installers, signed
+  Android APKs, and SHA-256 checksums.
+- Added desktop manual and 90-day update checks with Stable and Beta channels,
+  integrity verification, explicit installation consent, and installer launch.
+- Added an in-app Feedback action backed by a privacy-conscious GitHub issue
+  form rather than collecting email or story content in the application.
+- Synchronized public desktop and Android fallback versions at 0.2.0 and added
+  persistent Android release-key configuration.
+- Added release, signing, beta-testing, GitHub Pages, and owner-only repository
+  configuration documentation.

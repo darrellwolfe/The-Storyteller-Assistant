@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+import sys
 import tempfile
 from threading import Thread
 import wave
-from datetime import datetime
+from datetime import datetime, timezone
 
-from PySide6.QtCore import QObject, QIODevice, Qt, QTimer, Signal
-from PySide6.QtGui import QFont, QIcon, QKeySequence, QPixmap
+from PySide6.QtCore import QObject, QIODevice, QProcess, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QFont, QIcon, QKeySequence, QPixmap
 from PySide6.QtMultimedia import (
     QAudio,
     QAudioDevice,
@@ -48,6 +49,7 @@ from PySide6.QtWidgets import (
 )
 
 from storyteller.engine.story_engine import StoryEngine
+from storyteller import __version__
 from storyteller.engine.manuscript import assemble_markdown
 from storyteller.engine.spelling import (
     add_personal_word,
@@ -67,6 +69,13 @@ from storyteller.ai.models import (
 from storyteller.ai.ollama_provider import OllamaProvider
 from storyteller.models.project import StoryEntity
 from storyteller.settings import load_settings, save_settings
+from storyteller.updater import (
+    ReleaseInfo,
+    UpdateCheckWorker,
+    UpdateDownloadWorker,
+    WINDOWS_INSTALLER_NAME,
+    automatic_update_check_due,
+)
 from storyteller.ui.themes import THEMES, apply_theme
 from storyteller.ui.analysis_worker import AnalysisWorker
 from storyteller.ui.focus_mode import FocusModeOverlay
@@ -84,6 +93,10 @@ from storyteller.watcher.file_watcher import ProjectFileWatcher
 
 
 MAX_RECENT_PROJECTS = 10
+FEEDBACK_URL = (
+    "https://github.com/darrellwolfe/The-Storyteller-Assistant/"
+    "issues/new?template=feedback.yml"
+)
 
 
 class ExternalChangeSignal(QObject):
@@ -134,6 +147,12 @@ class MainWindow(QMainWindow):
         self.voice_is_recording = False
         self.voice_transcription_worker: VoiceTranscriptionWorker | None = None
         self.voice_transcription_thread: Thread | None = None
+        self.update_check_worker: UpdateCheckWorker | None = None
+        self.update_check_thread: Thread | None = None
+        self.update_download_worker: UpdateDownloadWorker | None = None
+        self.update_download_thread: Thread | None = None
+        self.update_check_automatic = False
+        self.pending_update: ReleaseInfo | None = None
         self.wiki_articles = load_articles()
         self.wiki_articles_by_id = {
             article.id: article for article in self.wiki_articles
@@ -168,6 +187,14 @@ class MainWindow(QMainWindow):
         saved_voice_model = str(self.app_settings.get("vosk_model_path", "")).strip()
         self.voice_model_path_input.setText(saved_voice_model)
         self.update_voice_capture_controls()
+        if (
+            sys.platform == "win32"
+            and getattr(sys, "frozen", False)
+            and automatic_update_check_due(
+                self.app_settings.get("last_update_check")
+            )
+        ):
+            QTimer.singleShot(5000, lambda: self.check_for_updates(automatic=True))
 
     def _build_ui(self) -> None:
         self._build_menus()
@@ -530,7 +557,169 @@ class MainWindow(QMainWindow):
         help_menu.addAction(
             "Keyboard &Shortcuts...", self.show_keyboard_shortcuts
         )
+        self.check_updates_action = help_menu.addAction(
+            "Check for &Updates...", self.check_for_updates
+        )
+        help_menu.addAction("Update &Channel...", self.choose_update_channel)
+        help_menu.addAction("Send &Feedback...", self.send_feedback)
         help_menu.addAction("&About...", self.show_about)
+
+    def send_feedback(self) -> None:
+        if not QDesktopServices.openUrl(QUrl(FEEDBACK_URL)):
+            QMessageBox.information(
+                self,
+                "Send feedback",
+                "Open this address to send feedback:\n\n"
+                "https://github.com/darrellwolfe/"
+                "The-Storyteller-Assistant/issues/new"
+                "?template=feedback.yml",
+            )
+
+    def choose_update_channel(self) -> None:
+        current = str(self.app_settings.get("update_channel", "stable")).casefold()
+        options = ["Stable", "Beta"]
+        selected, accepted = QInputDialog.getItem(
+            self,
+            "Update Channel",
+            "Receive updates from:",
+            options,
+            1 if current == "beta" else 0,
+            False,
+        )
+        if not accepted:
+            return
+        self.app_settings["update_channel"] = selected.casefold()
+        if save_settings(self.app_settings):
+            QMessageBox.information(
+                self,
+                "Update channel saved",
+                f"Storyteller will now check the {selected} update channel.",
+            )
+        else:
+            QMessageBox.warning(
+                self,
+                "Could not save setting",
+                "The update channel could not be saved.",
+            )
+
+    def check_for_updates(self, automatic: bool = False) -> None:
+        if self.update_check_thread and self.update_check_thread.is_alive():
+            return
+        self.update_check_automatic = automatic
+        channel = str(self.app_settings.get("update_channel", "stable")).casefold()
+        if channel not in {"stable", "beta"}:
+            channel = "stable"
+        self.app_settings["last_update_check"] = datetime.now(
+            timezone.utc
+        ).isoformat()
+        save_settings(self.app_settings)
+        self.check_updates_action.setEnabled(False)
+        if not automatic:
+            self.save_status_label.setText("Checking for updates...")
+        self.update_check_worker = UpdateCheckWorker(__version__, channel)
+        self.update_check_worker.completed.connect(self._update_check_completed)
+        self.update_check_worker.failed.connect(self._update_check_failed)
+        self.update_check_thread = Thread(
+            target=self.update_check_worker.run,
+            name="storyteller-update-check",
+            daemon=True,
+        )
+        self.update_check_thread.start()
+
+    def _update_check_completed(self, release: ReleaseInfo | None) -> None:
+        self.check_updates_action.setEnabled(True)
+        self.save_status_label.clear()
+        if release is None:
+            if not self.update_check_automatic:
+                QMessageBox.information(
+                    self,
+                    "No updates available",
+                    f"You are running the latest version ({__version__}).",
+                )
+            return
+        preview = release.notes.strip()
+        if len(preview) > 1200:
+            preview = preview[:1197].rstrip() + "..."
+        choice = QMessageBox.question(
+            self,
+            "Update available",
+            f"{release.name} is available.\n\n"
+            f"Installed version: {__version__}\n"
+            f"Available version: {release.version}\n\n"
+            f"{preview}\n\n"
+            "Download and install this update?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+        if choice == QMessageBox.StandardButton.Yes:
+            self._download_update(release)
+
+    def _update_check_failed(self, message: str) -> None:
+        self.check_updates_action.setEnabled(True)
+        self.save_status_label.clear()
+        if not self.update_check_automatic:
+            QMessageBox.warning(self, "Update check failed", message)
+        else:
+            self.logger.warning("Automatic update check failed: %s", message)
+
+    def _download_update(self, release: ReleaseInfo) -> None:
+        update_directory = (
+            Path(tempfile.gettempdir()) / "The Storyteller Assistant" / "updates"
+        )
+        destination = update_directory / f"{release.version}-{WINDOWS_INSTALLER_NAME}"
+        self.pending_update = release
+        self.check_updates_action.setEnabled(False)
+        self.save_status_label.setText("Downloading update...")
+        self.update_download_worker = UpdateDownloadWorker(release, destination)
+        self.update_download_worker.completed.connect(self._update_download_completed)
+        self.update_download_worker.failed.connect(self._update_download_failed)
+        self.update_download_thread = Thread(
+            target=self.update_download_worker.run,
+            name="storyteller-update-download",
+            daemon=True,
+        )
+        self.update_download_thread.start()
+
+    def _update_download_completed(self, path: str) -> None:
+        self.check_updates_action.setEnabled(True)
+        self.save_status_label.clear()
+        installer = Path(path)
+        choice = QMessageBox.question(
+            self,
+            "Install update",
+            "The update was downloaded and its checksum was verified. "
+            "Storyteller must close to install it. Install now?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        if not self.close():
+            QMessageBox.warning(
+                self,
+                "Installation canceled",
+                "Close or save pending writing first, then check for updates again.",
+            )
+            return
+        installer_path = str(installer).replace("'", "''")
+        started = QProcess.startDetached(
+            "powershell.exe",
+            [
+                "-NoProfile",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                f"Start-Sleep -Seconds 2; "
+                f"Start-Process -FilePath '{installer_path}'",
+            ],
+        )
+        if not started:
+            self.logger.error("Could not start verified installer: %s", installer)
+
+    def _update_download_failed(self, message: str) -> None:
+        self.check_updates_action.setEnabled(True)
+        self.save_status_label.clear()
+        QMessageBox.warning(self, "Update download failed", message)
 
     def focus_project_search(self) -> None:
         if self.focus_overlay.isVisible():
@@ -861,6 +1050,7 @@ class MainWindow(QMainWindow):
         dialog.setTextFormat(Qt.TextFormat.RichText)
         dialog.setText(
             "<b>The Storyteller Assistant</b><br><br>"
+            f"Version {__version__}<br><br>"
             "An offline-first writing workspace that organizes stories in "
             "Markdown without writing them for you.<br><br>"
             "Licensed under the GNU Affero General Public License v3.0.<br><br>"

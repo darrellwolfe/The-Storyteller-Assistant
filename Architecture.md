@@ -167,6 +167,21 @@ storyteller/
   user's `.storyteller/settings.json`
 - Surface recoverable filesystem, project, and provider errors in the UI
 
+### Release and Update Delivery
+- Publish a tag-driven GitHub Release with fixed-name Windows and Android
+  download assets plus a shared SHA-256 manifest
+- Mark alpha and beta tags as prereleases and expose them separately to
+  volunteer testers
+- Check GitHub Releases manually or after a 90-day interval in installed
+  Windows builds
+- Verify the downloaded installer against the Release checksum before
+  offering installation
+- Use a persistent Android release keystore so installed beta and stable APKs
+  can be upgraded by later builds
+- Serve a static GitHub Pages site from `pages/` with stable, beta, and feedback
+  links
+- Submit feedback through a public issue form; never transmit project content
+
 ## Storage
 - Markdown files
 - SQLite cache

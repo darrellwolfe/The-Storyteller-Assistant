@@ -21,11 +21,13 @@ DefaultGroupName={#AppName}
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExeName}
 SetupIconFile=..\storyteller\assets\TheStorytellerAssistant_Logo.ico
+AppMutex=DarrellWolfe.TheStorytellerAssistant
 OutputDir={#OutputDir}
 OutputBaseFilename=The-Storyteller-Assistant-Setup-{#AppVersion}
 Compression=lzma
 SolidCompression=yes
 PrivilegesRequired=lowest
+CloseApplications=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

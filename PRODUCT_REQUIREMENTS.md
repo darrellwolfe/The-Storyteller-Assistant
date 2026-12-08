@@ -156,3 +156,20 @@ Project, View, and Help menus provide Alt-key mnemonics. Users can cycle enabled
 editor tabs with Ctrl+Page Up and Ctrl+Page Down, and open a complete shortcut
 reference from Help > Keyboard Shortcuts. Standard text-editing controls remain
 available in writing fields.
+
+## Release Delivery and Updates
+
+Users must be able to download a Windows installer and Android APK from one
+public project website. Official tagged releases include a SHA-256 manifest.
+Installed Windows applications check for updates on request and automatically
+check once per calendar quarter. Stable users do not receive prereleases by
+default; volunteers may opt into alpha/beta updates.
+
+An update is never installed without explicit permission. The installer is
+verified before launch, and update checks must not send project text, logs, or
+metadata. Android receives updates through a separately downloaded APK signed
+with the project's persistent release key.
+
+The application provides a Feedback action that opens a GitHub issue form.
+Submission requires the user's GitHub account and explicitly warns against
+including private story content or credentials.

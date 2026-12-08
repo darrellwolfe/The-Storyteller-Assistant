@@ -947,7 +947,13 @@ def test_project_and_help_menus_keep_theme_in_toolbar():
         help_actions = {
             action.text().replace("&", "") for action in help_menu.actions()
         }
-        assert {"How to Use...", "About..."} <= help_actions
+        assert {
+            "How to Use...",
+            "Check for Updates...",
+            "Update Channel...",
+            "Send Feedback...",
+            "About...",
+        } <= help_actions
         assert window.theme_input.count() == 3
     finally:
         window.close()

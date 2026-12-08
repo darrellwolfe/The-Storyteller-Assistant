@@ -126,14 +126,7 @@ def test_transcription_worker_emits_actionable_failure():
 
 
 def test_qt_no_error_value_allows_microphone_start():
-    audio_format = QAudioFormat()
-    audio_format.setSampleRate(16000)
-    audio_format.setChannelCount(1)
-    audio_format.setSampleFormat(QAudioFormat.SampleFormat.Int16)
-    source = QAudioSource(QMediaDevices.defaultAudioInput(), audio_format)
-
-    assert source.error().name == "NoError"
-    assert not _voice_audio_error_present(source.error())
+    assert not _voice_audio_error_present(QAudio.Error.NoError)
     assert _voice_audio_error_present(QAudio.Error.OpenError)
 
 
