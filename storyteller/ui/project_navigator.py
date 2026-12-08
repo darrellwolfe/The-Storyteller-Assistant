@@ -95,17 +95,27 @@ class ProjectNavigator(QTreeWidget):
             event.acceptProposedAction()
 
     def dropEvent(self, event) -> None:
-        source = self.currentItem()
+        # Get all selected items (supports multi-select batch operations)
+        selected_items = self.selectedItems()
         if (
             self.project_root is None
-            or source is None
-            or source.data(0, Qt.ItemDataRole.UserRole + 1) not in {"entity", "file"}
+            or not selected_items
+            or all(
+                item.data(0, Qt.ItemDataRole.UserRole + 1) not in {"entity", "file"}
+                for item in selected_items
+            )
         ):
             event.ignore()
             return
 
-        source_path = self._path_for_item(source)
-        if source_path is None:
+        # Get paths for all selected items
+        source_paths = []
+        for item in selected_items:
+            path = self._path_for_item(item)
+            if path is not None:
+                source_paths.append(path)
+        
+        if not source_paths:
             event.ignore()
             return
 
@@ -113,41 +123,67 @@ class ProjectNavigator(QTreeWidget):
         indicator = self.dropIndicatorPosition()
         target_type = target.data(0, Qt.ItemDataRole.UserRole + 1) if target else None
 
+        # Handle batch moves to folder or parent directory
         if target_type == "entity":
+            # Moving multiple items to same location as target entity
             target_path = self._path_for_item(target)
             if target_path is None:
                 event.ignore()
                 return
-            source_parent = source.parent()
+            
+            source_parent = selected_items[0].parent()
             target_parent = target.parent()
+            
+            # If all selected items are entities in same folder and target is entity in same folder
             if (
-                source.data(0, Qt.ItemDataRole.UserRole + 1) == "entity"
+                all(
+                    item.data(0, Qt.ItemDataRole.UserRole + 1) == "entity"
+                    and item.parent() == source_parent
+                    for item in selected_items
+                )
                 and target_type == "entity"
                 and self._directory_path(source_parent) == self._directory_path(target_parent)
             ):
+                # Reorder within same folder
                 siblings = self._entity_sibling_paths(source_parent)
-                siblings.remove(source_path)
-                insert_at = siblings.index(target_path)
+                for source_path in source_paths:
+                    if source_path in siblings:
+                        siblings.remove(source_path)
+                
+                target_path_obj = self._path_for_item(target)
+                insert_at = siblings.index(target_path_obj) if target_path_obj in siblings else len(siblings)
                 if indicator == QTreeWidget.DropIndicatorPosition.BelowItem:
                     insert_at += 1
-                siblings.insert(insert_at, source_path)
+                
+                # Insert all selected paths at the target position
+                for i, source_path in enumerate(source_paths):
+                    siblings.insert(insert_at + i, source_path)
+                
                 self.reorder_requested.emit(
                     str(self._directory_path(source_parent)),
                     [str(path) for path in siblings],
                 )
             else:
-                self.move_requested.emit(str(source_path), str(self._directory_path(target_parent)))
+                # Move multiple items to target's parent directory
+                target_dir = self._directory_path(target_parent)
+                for source_path in source_paths:
+                    self.move_requested.emit(str(source_path), str(target_dir))
+        
         elif target_type == "folder" and indicator == QTreeWidget.DropIndicatorPosition.OnItem:
+            # Moving all selected items to target folder
             target_path = self._path_for_item(target)
             if target_path is None:
                 event.ignore()
                 return
-            self.move_requested.emit(str(source_path), str(target_path))
+            for source_path in source_paths:
+                self.move_requested.emit(str(source_path), str(target_path))
+        
         elif target is None and indicator == QTreeWidget.DropIndicatorPosition.OnViewport:
-            if source_path.parent == self.project_root:
-                event.ignore()
-                return
-            self.move_requested.emit(str(source_path), str(self.project_root))
+            # Moving to project root
+            for source_path in source_paths:
+                if source_path.parent == self.project_root:
+                    continue
+                self.move_requested.emit(str(source_path), str(self.project_root))
         else:
             event.ignore()
             return

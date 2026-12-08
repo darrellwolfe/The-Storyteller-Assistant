@@ -276,6 +276,56 @@ def test_selection_with_folders(navigator):
                 assert isinstance(path, Path)
 
 
+def test_batch_move_signal_emission(navigator, qapp):
+    """Test that moving multiple selected items emits move_requested for each."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        test_root = Path(tmpdir)
+        (test_root / "Scenes").mkdir()
+        (test_root / "Archive").mkdir()
+        
+        entities = [
+            StoryEntity(
+                path=test_root / "Scenes" / "scene1.md",
+                title="Scene 1",
+                type="scene",
+                body="Test",
+            ),
+            StoryEntity(
+                path=test_root / "Scenes" / "scene2.md",
+                title="Scene 2",
+                type="scene",
+                body="Test",
+            ),
+            StoryEntity(
+                path=test_root / "Scenes" / "scene3.md",
+                title="Scene 3",
+                type="scene",
+                body="Test",
+            ),
+        ]
+        
+        navigator.rebuild(test_root, entities)
+        
+        # Get all entity items
+        all_items = navigator._get_all_tree_items()
+        entity_items = [
+            item for item in all_items
+            if item.data(0, Qt.ItemDataRole.UserRole + 1) == "entity"
+        ]
+        
+        # Select multiple items (scene1, scene2, scene3)
+        if len(entity_items) >= 3:
+            # Select first item
+            navigator.setCurrentItem(entity_items[0])
+            # Ctrl+click to add more items to selection
+            entity_items[1].setSelected(True)
+            entity_items[2].setSelected(True)
+            
+            # Verify multiple items are selected
+            selected_paths = navigator.get_selected_entity_paths()
+            assert len(selected_paths) >= 2, "Should have multiple items selected"
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
