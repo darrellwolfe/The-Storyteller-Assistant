@@ -2,7 +2,7 @@
 #define AppPublisher "Darrell Wolfe"
 #define AppExeName "StorytellerAssistant.exe"
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.3.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist"
