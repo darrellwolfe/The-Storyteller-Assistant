@@ -551,3 +551,14 @@ order.
 - Added a branded Windows ICO generated from the packaged logo and embedded it
   in the PyInstaller executable, installer, package data, and shortcut icon
   metadata; Windows app identity is also registered at launch.
+
+## 2026-12-07
+
+- Kept Start Review actionable when setup or item selection is incomplete,
+  showing a specific status message instead of appearing disabled or inert.
+- Added an independent item selector to Relationship Explorer and enabled the
+  tab whenever a project contains indexed items.
+- Added UI regression tests for no-selection Start Review guidance and opening
+  Relationship Explorer without an active editor item.
+- Documented that VS Code launches use `python.exe` and may retain Python's
+  taskbar icon; the packaged Windows executable embeds the branded icon.

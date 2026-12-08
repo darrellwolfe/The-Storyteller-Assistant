@@ -91,6 +91,11 @@ dist\installer\The-Storyteller-Assistant-Setup-0.2.0.exe
 The installer creates Start Menu and optional desktop shortcuts and supports
 normal Add/Remove Programs uninstall behavior.
 
+The packaged EXE and installer use the branded Windows icon. When launching the
+source through VS Code/Python, Windows may show Python's taskbar icon because
+the host process is `python.exe`; use the packaged executable to verify the
+branded taskbar icon.
+
 ### Android companion
 
 The Android MVP is a separate native app in [`mobile\android`](./mobile/android).
@@ -210,8 +215,9 @@ are retained across reindexing and travel with the project folder.
   appearance to open that scene. Appearances include explicit POV/character
   metadata and exact, case-insensitive whole-name mentions in scene prose.
 - Select any item and open the **Relationship Explorer** tab to see its direct
-  links to characters, scenes, locations, and plotlines. Double-click a linked
-  item to navigate to it.
+  links to characters, scenes, locations, and plotlines. The tab is available
+  whenever a project is open; choose any item from its selector even when no
+  item is active in the editor. Double-click a linked item to navigate to it.
 - Use **Review Mode** to move through scenes in story-day order, read each
   scene without editing it, and see its current timeline warnings. Write
   separate review notes; they autosave to Markdown sidecars under
@@ -349,7 +355,9 @@ To enable analysis:
 4. Select **Check Ollama Setup**. Storyteller lists models already installed on
    this computer and selects an available model. Nothing from the project is
    sent during this setup check.
-5. Select **Start Review**. A single confirmation window shows the exact text
+5. Select **Start Review**. If the selected review needs an editor item, the
+   app tells you exactly what to select instead of leaving the button inert. A
+   single confirmation window shows the exact text
    and explains that it stays on this computer. Select **Start Local Review**
    there to begin.
 

@@ -284,6 +284,77 @@ def test_ai_analysis_uses_simple_review_cards_and_setup(monkeypatch):
         window.close()
 
 
+def test_start_review_explains_when_no_item_is_selected(
+    tmp_path: Path,
+    monkeypatch,
+):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    engine.create_entity("scene", "Arrival")
+    engine.close()
+    monkeypatch.setattr(
+        "storyteller.ai.ollama_provider.OllamaProvider.list_installed_models",
+        lambda: ("qwen2.5:7b",),
+    )
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.editor_tabs.setCurrentIndex(3)
+        assert window.current_entity is None
+        assert window.run_analysis_button.isEnabled()
+
+        window.run_analysis_button.click()
+        application.processEvents()
+
+        assert "Select a scene or another item" in window.analysis_status.text()
+    finally:
+        window.close()
+
+
+def test_relationship_explorer_tab_opens_without_editor_selection(
+    tmp_path: Path,
+):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    character = engine.create_entity("character", "Sarah")
+    scene = engine.create_entity("scene", "Arrival")
+    scene.metadata["characters"] = ["Sarah"]
+    engine.save_entity(scene)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.show()
+        application.processEvents()
+        assert window.current_entity is None
+        assert window.editor_tabs.isTabEnabled(2)
+
+        QTest.mouseClick(
+            window.editor_tabs.tabBar(),
+            Qt.MouseButton.LeftButton,
+            pos=window.editor_tabs.tabBar().tabRect(2).center(),
+        )
+        application.processEvents()
+
+        assert window.editor_tabs.currentIndex() == 2
+        assert window.relationship_explorer_selector.count() == 2
+        scene_index = next(
+            index
+            for index in range(window.relationship_explorer_selector.count())
+            if window.relationship_explorer_selector.itemData(index)
+            == str(scene.path)
+        )
+        window.relationship_explorer_selector.setCurrentIndex(scene_index)
+        assert window.relationship_explorer_title.text() == "Relationships for Arrival"
+        assert window.relationship_explorer_table.rowCount() == 1
+    finally:
+        window.close()
+
+
 def test_editor_autosaves_after_typing_stops(tmp_path: Path):
     application = QApplication.instance() or QApplication([])
     project = StoryEngine.create_project(tmp_path / "Novel")

@@ -904,6 +904,16 @@ class MainWindow(QMainWindow):
     def _build_relationship_explorer(self) -> QWidget:
         explorer = QWidget()
         layout = QVBoxLayout(explorer)
+        selector_layout = QHBoxLayout()
+        self.relationship_explorer_selector = QComboBox()
+        self.relationship_explorer_selector.setAccessibleName(
+            "Relationship Explorer item"
+        )
+        self.relationship_explorer_selector.currentIndexChanged.connect(
+            self.display_selected_relationship_explorer
+        )
+        selector_layout.addWidget(QLabel("Item"))
+        selector_layout.addWidget(self.relationship_explorer_selector, 1)
         self.relationship_explorer_title = QLabel(
             "Select an item to explore its relationships."
         )
@@ -921,6 +931,7 @@ class MainWindow(QMainWindow):
         self.relationship_explorer_table.cellDoubleClicked.connect(
             self.open_relationship_entity
         )
+        layout.addLayout(selector_layout)
         layout.addWidget(self.relationship_explorer_title)
         layout.addWidget(self.relationship_explorer_summary)
         layout.addWidget(self.relationship_explorer_table)
@@ -2076,6 +2087,9 @@ class MainWindow(QMainWindow):
             )
             else None
         )
+        self.refresh_relationship_explorer_selector(
+            str(self.current_entity.path) if self.current_entity is not None else None
+        )
 
     def _entity_titles(self, entity_type: str) -> list[str]:
         if not self.engine:
@@ -2390,8 +2404,7 @@ class MainWindow(QMainWindow):
             self.body_label.setText("Content")
             self.body_editor.clear()
             self.refresh_character_dashboard_selector()
-            self.editor_tabs.setTabEnabled(2, False)
-            self.clear_relationship_explorer()
+            self.refresh_relationship_explorer_selector()
             return
         entity = next((item for item in self.engine.entities if item.path == path), None)
         if entity is None:
@@ -2446,8 +2459,7 @@ class MainWindow(QMainWindow):
         self.refresh_character_dashboard_selector(
             str(entity.path) if is_character else None
         )
-        self.editor_tabs.setTabEnabled(2, True)
-        self.refresh_relationship_explorer(entity)
+        self.refresh_relationship_explorer_selector(str(entity.path))
         self.editor_tabs.setTabEnabled(3, True)
         self.loaded_entity_signature = self._file_signature(entity.path)
         self.editor_dirty = False
@@ -2615,6 +2627,67 @@ class MainWindow(QMainWindow):
         self.relationship_explorer_summary.clear()
         self.relationship_explorer_table.setRowCount(0)
 
+    def refresh_relationship_explorer_selector(
+        self,
+        preferred_path: str | None = None,
+    ) -> None:
+        if not self.engine:
+            self.relationship_explorer_selector.blockSignals(True)
+            self.relationship_explorer_selector.clear()
+            self.relationship_explorer_selector.setEnabled(False)
+            self.relationship_explorer_selector.blockSignals(False)
+            self.editor_tabs.setTabEnabled(2, False)
+            self.clear_relationship_explorer()
+            return
+
+        entities = sorted(
+            self.engine.entities,
+            key=lambda item: (item.title.casefold(), str(item.path).casefold()),
+        )
+        selected_path = (
+            preferred_path
+            or self.relationship_explorer_selector.currentData()
+        )
+        self.relationship_explorer_selector.blockSignals(True)
+        self.relationship_explorer_selector.clear()
+        for entity in entities:
+            self.relationship_explorer_selector.addItem(
+                f"{entity.title} ({entity.type})",
+                str(entity.path),
+            )
+        if selected_path:
+            index = self.relationship_explorer_selector.findData(str(selected_path))
+            if index >= 0:
+                self.relationship_explorer_selector.setCurrentIndex(index)
+        elif entities:
+            self.relationship_explorer_selector.setCurrentIndex(0)
+        self.relationship_explorer_selector.setEnabled(bool(entities))
+        self.relationship_explorer_selector.blockSignals(False)
+        self.editor_tabs.setTabEnabled(2, bool(entities))
+        if entities:
+            self.display_selected_relationship_explorer(
+                self.relationship_explorer_selector.currentIndex()
+            )
+        else:
+            self.clear_relationship_explorer()
+
+    def display_selected_relationship_explorer(self, index: int) -> None:
+        if not self.engine or index < 0:
+            self.clear_relationship_explorer()
+            return
+        path = self.relationship_explorer_selector.itemData(index)
+        if not isinstance(path, str):
+            self.clear_relationship_explorer()
+            return
+        entity = next(
+            (item for item in self.engine.entities if str(item.path) == path),
+            None,
+        )
+        if entity is None:
+            self.clear_relationship_explorer()
+            return
+        self.refresh_relationship_explorer(entity)
+
     def refresh_relationship_explorer(self, entity: StoryEntity) -> None:
         if not self.engine:
             return
@@ -2758,24 +2831,19 @@ class MainWindow(QMainWindow):
     def update_analysis_controls(self, _checked: bool = False) -> None:
         if not hasattr(self, "run_analysis_button"):
             return
-        model = self.analysis_model_input.currentText().strip()
-        has_model = bool(model)
-        model_available = (
-            self.analysis_installed_models is None
-            or model in self.analysis_installed_models
-        )
         running = self.analysis_thread is not None and self.analysis_thread.is_alive()
         scope_is_project = self.analysis_scope_input.currentData() == "project"
         has_target = bool(self.current_entity) or scope_is_project
         self.run_analysis_button.setEnabled(
             bool(
                 self.engine
-                and has_target
-                and has_model
-                and model_available
                 and not running
             )
         )
+        if self.engine and not has_target:
+            self.analysis_context_summary.setText(
+                "Select an item in the Project tree, or choose Full Story Review."
+            )
         if hasattr(self, "cancel_analysis_button"):
             self.cancel_analysis_button.setEnabled(running)
 
@@ -2832,11 +2900,35 @@ class MainWindow(QMainWindow):
         self.update_analysis_controls()
 
     def start_ai_review(self) -> None:
-        if self.analysis_installed_models is None:
+        if (
+            self.analysis_installed_models is None
+            or (
+                self.analysis_installed_models
+                and self.analysis_model_input.currentText().strip()
+                not in self.analysis_installed_models
+            )
+        ):
             self.check_ollama_setup()
-            if self.analysis_installed_models is None:
+            if (
+                self.analysis_installed_models is None
+                or not self.analysis_installed_models
+            ):
                 return
-        if not self.analysis_installed_models:
+        if (
+            self.analysis_scope_input.currentData() == "selected"
+            and self.current_entity is None
+        ):
+            self._set_analysis_status(
+                "Select a scene or another item in the Project tree, or choose "
+                "Full Story Review.",
+                "warning",
+            )
+            return
+        if not self.analysis_model_input.currentText().strip():
+            self._set_analysis_status(
+                "Check Ollama Setup and choose an available local reviewer.",
+                "warning",
+            )
             return
         self.prepare_analysis_context()
         if not self.prepared_analysis_context:

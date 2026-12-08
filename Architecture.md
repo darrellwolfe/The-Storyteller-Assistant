@@ -56,6 +56,7 @@ storyteller/
 ### RelationshipExplorer
 - Present direct relationships generated from scene frontmatter
 - Preserve separate relationship kinds between the same pair of entities
+- Keep an item selector independent from the currently edited entity
 
 ### ContextBuilder
 - Assemble a deterministic, non-persisted preview from a selected entity and optional direct relationships
