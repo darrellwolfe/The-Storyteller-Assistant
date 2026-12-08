@@ -612,3 +612,8 @@ order.
   retained release browsing when the API is unavailable or assets are missing.
 - Added regression coverage preventing direct latest-download links from
   returning before a matching published asset has been verified.
+
+## 2026-12-08
+
+- Marked the checked-in Android Gradle wrapper executable so the Linux Release
+  workflow can build and sign the APK after the `v0.2.0` tag is published.
