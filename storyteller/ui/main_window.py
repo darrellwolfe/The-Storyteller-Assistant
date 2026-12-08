@@ -724,19 +724,11 @@ class MainWindow(QMainWindow):
                 "Close or save pending writing first, then check for updates again.",
             )
             return
-        installer_path = str(installer).replace("'", "''")
-        started = QProcess.startDetached(
-            "powershell.exe",
-            [
-                "-NoProfile",
-                "-WindowStyle",
-                "Hidden",
-                "-Command",
-                f"Start-Sleep -Seconds 2; "
-                f"Start-Process -FilePath '{installer_path}'",
-            ],
-        )
-        if not started:
+        
+        # Execute the installer directly (Inno Setup installer handles everything)
+        # QProcess.startDetached returns (success: bool, pid: int) tuple
+        success, pid = QProcess.startDetached(str(installer), [])
+        if not success:
             self.logger.error("Could not start verified installer: %s", installer)
 
     def _update_download_failed(self, message: str) -> None:
