@@ -19,8 +19,15 @@ def test_checkable_dropdown_supports_multiple_selected_values(application):
     combo = CheckableComboBox("Select characters")
     combo.set_options(["Sarah", "David"])
     combo.show()
-    combo.showPopup()
     application.processEvents()
+    QTest.mouseClick(
+        combo.lineEdit(),
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        combo.lineEdit().rect().center(),
+    )
+    application.processEvents()
+    assert combo.view().isVisible()
 
     view = combo.view()
     for row in (0, 1):
@@ -34,5 +41,22 @@ def test_checkable_dropdown_supports_multiple_selected_values(application):
         application.processEvents()
 
     assert set(combo.selected_values()) == {"Sarah", "David"}
+    assert combo.lineEdit().text() == "David, Sarah"
     assert view.isVisible()
+    combo.close()
+
+
+def test_checkable_dropdown_preserves_checks_during_option_refresh(application):
+    combo = CheckableComboBox("Select characters")
+    combo.set_options(["Sarah", "David"], ["Sarah"])
+
+    combo.set_options(["Sarah", "David", "Mara"])
+
+    assert combo.selected_values() == ["Sarah"]
+    assert combo.lineEdit().text() == "Sarah"
+
+    combo.set_options(["Sarah", "David", "Mara"], [])
+
+    assert combo.selected_values() == []
+    assert combo.lineEdit().text() == ""
     combo.close()

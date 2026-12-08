@@ -301,11 +301,33 @@ class StoryEngine:
         )
 
     def reindex(self) -> list[StoryEntity]:
-        entities = [self.parser.parse(path) for path in self.discover_markdown()]
+        entities = [
+            self.parser.parse(path, self._inferred_entity_type(path))
+            for path in self.discover_markdown()
+        ]
         relationships = self.graph.rebuild(entities)
         self.cache.replace_entities(entities, relationships)
         self.entities = entities
         return entities
+
+    def _inferred_entity_type(self, path: Path) -> str | None:
+        relative_parts = tuple(
+            part.casefold()
+            for part in path.relative_to(self.project.root).parts
+        )
+        configured_directories = sorted(
+            (
+                (Path(directory).parts, entity_type)
+                for directory, entity_type in self.project.directories.items()
+            ),
+            key=lambda item: len(item[0]),
+            reverse=True,
+        )
+        for directory_parts, entity_type in configured_directories:
+            normalized_parts = tuple(part.casefold() for part in directory_parts)
+            if relative_parts[: len(normalized_parts)] == normalized_parts:
+                return str(entity_type).strip()
+        return None
 
     def search(self, query: str) -> list[dict]:
         if not query.strip():

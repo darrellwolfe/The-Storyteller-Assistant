@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtCore import QEvent, QTimer, Qt
+from PySide6.QtGui import QMouseEvent, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QComboBox
 
 
@@ -11,14 +11,26 @@ class CheckableComboBox(QComboBox):
     def __init__(self, placeholder: str):
         super().__init__()
         self._keep_popup_open = False
-        self.setModel(QStandardItemModel(self))
+        self._item_model = QStandardItemModel(self)
+        self.setModel(self._item_model)
         self.setEditable(True)
-        self.lineEdit().setReadOnly(True)
-        self.lineEdit().setPlaceholderText(placeholder)
+        line_edit = self.lineEdit()
+        if line_edit is None:
+            raise RuntimeError("Editable combo box did not create a line editor.")
+        self._line_edit = line_edit
+        self._line_edit.setReadOnly(True)
+        self._line_edit.setPlaceholderText(placeholder)
+        self._line_edit.installEventFilter(self)
         self.view().pressed.connect(self._toggle_item)
-        self.model().itemChanged.connect(self._update_display)
+        self._item_model.itemChanged.connect(self._update_display)
 
-    def set_options(self, options: Iterable[str], selected: Iterable[str] = ()) -> None:
+    def set_options(
+        self,
+        options: Iterable[str],
+        selected: Iterable[str] | None = None,
+    ) -> None:
+        if selected is None:
+            selected = self.selected_values()
         selected_values = [value.strip() for value in selected if value and value.strip()]
         selected_keys = {value.casefold() for value in selected_values}
         unique_options: dict[str, str] = {}
@@ -27,9 +39,8 @@ class CheckableComboBox(QComboBox):
             if normalized:
                 unique_options.setdefault(normalized.casefold(), normalized)
 
-        model = self.model()
-        model.blockSignals(True)
-        model.clear()
+        self._item_model.blockSignals(True)
+        self._item_model.clear()
         for key, value in sorted(unique_options.items(), key=lambda item: item[1].casefold()):
             item = QStandardItem(value)
             item.setFlags(
@@ -41,16 +52,31 @@ class CheckableComboBox(QComboBox):
                 Qt.CheckState.Checked if key in selected_keys else Qt.CheckState.Unchecked,
                 Qt.ItemDataRole.CheckStateRole,
             )
-            model.appendRow(item)
-        model.blockSignals(False)
+            self._item_model.appendRow(item)
+        self._item_model.blockSignals(False)
         self._update_display()
 
     def selected_values(self) -> list[str]:
         return [
-            self.model().item(index).text()
-            for index in range(self.model().rowCount())
-            if self.model().item(index).checkState() == Qt.CheckState.Checked
+            item.text()
+            for index in range(self._item_model.rowCount())
+            if (item := self._item_model.item(index)) is not None
+            and item.checkState() == Qt.CheckState.Checked
         ]
+
+    def eventFilter(self, watched, event) -> bool:
+        if (
+            watched is self._line_edit
+            and isinstance(event, QMouseEvent)
+            and event.type() == QEvent.Type.MouseButtonPress
+            and event.button() == Qt.MouseButton.LeftButton
+        ):
+            if self.view().isVisible():
+                self.hidePopup()
+            else:
+                self.showPopup()
+            return True
+        return super().eventFilter(watched, event)
 
     def hidePopup(self) -> None:
         if self._keep_popup_open:
@@ -63,7 +89,7 @@ class CheckableComboBox(QComboBox):
         super().showPopup()
 
     def _toggle_item(self, index) -> None:
-        item = self.model().itemFromIndex(index)
+        item = self._item_model.itemFromIndex(index)
         if item is None:
             return
         next_state = (
@@ -73,6 +99,7 @@ class CheckableComboBox(QComboBox):
         )
         item.setCheckState(next_state)
         self._keep_popup_open = True
+        QTimer.singleShot(0, self._update_display)
 
-    def _update_display(self, _item=None) -> None:
-        self.lineEdit().setText(", ".join(self.selected_values()))
+    def _update_display(self) -> None:
+        self._line_edit.setText(", ".join(self.selected_values()))

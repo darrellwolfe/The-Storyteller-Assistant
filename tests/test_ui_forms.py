@@ -70,6 +70,46 @@ def test_editor_fields_adapt_to_selected_entity_type(tmp_path: Path):
         window.close()
 
 
+def test_scene_dropdown_checks_survive_metadata_refresh(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    sarah = engine.create_entity("character", "Sarah")
+    engine.save_entity(sarah)
+    harbor = engine.create_entity("location", "Harbor")
+    engine.save_entity(harbor)
+    market = project.root / "Locations" / "Dawn Harbor" / "Market Square.md"
+    market.parent.mkdir(parents=True)
+    market.write_text("A crowded market.\n", encoding="utf-8")
+    scene = engine.create_entity("scene", "Arrival")
+    scene.metadata.update(
+        {
+            "characters": ["Sarah"],
+            "locations": ["Harbor"],
+        }
+    )
+    engine.save_entity(scene)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        assert window.project_navigator.select_path(scene.path)
+
+        window.refresh_metadata_controls()
+
+        assert window.characters_input.selected_values() == ["Sarah"]
+        assert window.locations_input.selected_values() == ["Harbor"]
+        assert window.characters_input.lineEdit().text() == "Sarah"
+        assert window.locations_input.lineEdit().text() == "Harbor"
+        assert "Market Square" in [
+            window.locations_input.model().item(index).text()
+            for index in range(window.locations_input.model().rowCount())
+        ]
+    finally:
+        window.close()
+
+
 def test_context_builder_previews_options_and_copies_explicitly(tmp_path: Path):
     application = QApplication.instance() or QApplication([])
     project = StoryEngine.create_project(tmp_path / "Novel")

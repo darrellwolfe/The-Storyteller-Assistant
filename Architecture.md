@@ -34,6 +34,8 @@ storyteller/
 ### MetadataParser
 - Parse frontmatter
 - Convert markdown into models
+- Infer missing entity types from configured top-level project folders, including
+  nested subfolders, while preserving explicit frontmatter types
 
 ### GraphManager
 - Maintain entity relationships

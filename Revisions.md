@@ -452,3 +452,26 @@ order.
   standard editor-control guidance.
 - Added UI tests covering shortcut assignments, menu mnemonics, search focus,
   enabled-tab cycling, and the shortcut-reference content.
+
+## 2026-12-07
+
+- Fixed scene relationship dropdowns so clicking anywhere in the editable
+  field opens the popup instead of requiring the small arrow.
+- Preserved checked Character, Location, and Plotline selections while
+  metadata options refresh during autosave and project reindexing.
+- Corrected the editable display after Qt processes a checked-row click so all
+  selected relationships remain visibly listed instead of only the last
+  clicked item.
+- Added component and integration tests for whole-field opening, multi-select
+  display feedback, selection preservation, and explicit clearing.
+
+## 2026-12-07
+
+- Fixed Markdown entity classification for files in nested project folders.
+  A file without an explicit `type` now inherits the configured top-level
+  project folder type, so nested Locations files appear in the scene Location
+  dropdown.
+- Normalized explicit frontmatter `type` whitespace while preserving it over
+  folder-based inference.
+- Added engine and UI regression tests for nested location discovery,
+  explicit-type precedence, and location dropdown population.

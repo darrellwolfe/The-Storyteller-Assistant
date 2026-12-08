@@ -10,10 +10,14 @@ from storyteller.models.project import StoryEntity
 
 class MetadataParser:
     @staticmethod
-    def parse(path: Path) -> StoryEntity:
+    def parse(path: Path, inferred_type: str | None = None) -> StoryEntity:
         post = frontmatter.load(path)
         metadata: dict[str, Any] = dict(post.metadata)
-        entity_type = str(metadata.get("type") or path.parent.name.lower().rstrip("s") or "inbox")
+        explicit_type = str(metadata.get("type") or "").strip()
+        entity_type = (
+            explicit_type
+            or str(inferred_type or path.parent.name.lower().rstrip("s") or "inbox").strip()
+        )
         title = str(metadata.get("title") or path.stem)
         return StoryEntity(
             path=path,

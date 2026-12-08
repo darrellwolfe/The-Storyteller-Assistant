@@ -103,6 +103,44 @@ def test_external_markdown_file_is_discovered(tmp_path: Path):
     engine.close()
 
 
+def test_nested_markdown_infers_type_from_configured_top_level_folder(
+    tmp_path: Path,
+):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    nested_location = (
+        project.root / "Locations" / "Dawn Harbor" / "Market Square.md"
+    )
+    nested_location.parent.mkdir(parents=True)
+    nested_location.write_text(
+        "A crowded market beside the harbor.\n",
+        encoding="utf-8",
+    )
+
+    entities = engine.reindex()
+
+    location = next(item for item in entities if item.path == nested_location)
+    assert location.type == "location"
+    assert location.title == "Market Square"
+    engine.close()
+
+
+def test_explicit_markdown_type_wins_over_containing_folder(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    nested_note = project.root / "Locations" / "Research.md"
+    nested_note.write_text(
+        "---\ntype: ' research '\ntitle: Harbor Notes\n---\n",
+        encoding="utf-8",
+    )
+
+    entities = engine.reindex()
+
+    note = next(item for item in entities if item.path == nested_note)
+    assert note.type == "research"
+    engine.close()
+
+
 def test_relationships_are_generated_by_title(tmp_path: Path):
     project = StoryEngine.create_project(tmp_path / "Novel")
     engine = StoryEngine(project)
