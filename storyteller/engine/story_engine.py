@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import shutil
+import tempfile
+import zipfile
+from datetime import datetime, timezone
 from typing import Iterable
-from pathlib import Path
 
 from storyteller.engine.graph_manager import GraphManager
 from storyteller.engine.character_dashboard import CharacterDashboard, build_character_dashboard
@@ -19,6 +21,7 @@ from storyteller.engine.statistics import (
     calculate_manuscript_statistics,
     calculate_scene_statistics,
 )
+from storyteller.engine.storyql import execute_storyql
 from storyteller.models.project import Project, StoryEntity
 from storyteller.storage.cache import SQLiteCache
 
@@ -57,6 +60,80 @@ class StoryEngine:
         return project
 
     @staticmethod
+    def create_starter_project(root: Path, name: str | None = None) -> Project:
+        project = StoryEngine.create_project(root, name)
+        engine = StoryEngine(project)
+        try:
+            character = engine.create_entity("character", "Mara")
+            character.metadata["description"] = (
+                "A patient harbor watch keeper who notices details others miss."
+            )
+            character.body = (
+                "Mara keeps the harbor lanterns burning and trusts evidence "
+                "over rumor."
+            )
+            engine.save_entity(character)
+
+            location = engine.create_entity("location", "Dawn Harbor")
+            location.metadata["description"] = (
+                "A sheltered harbor where fishing boats arrive before sunrise."
+            )
+            location.body = (
+                "The harbor is built around a narrow stone quay and an old "
+                "bell tower."
+            )
+            engine.save_entity(location)
+
+            plotline = engine.create_entity("plotline", "The Missing Lantern")
+            plotline.metadata["description"] = (
+                "A storm is approaching and the harbor beacon has vanished."
+            )
+            plotline.body = (
+                "Follow Mara as she searches the harbor for the missing "
+                "lantern before dusk."
+            )
+            engine.save_entity(plotline)
+
+            scene_one = engine.create_entity("scene", "The Bell at Dusk")
+            scene_one.metadata.update(
+                {
+                    "pov": "Mara",
+                    "story_day": 1,
+                    "characters": ["Mara"],
+                    "locations": ["Dawn Harbor"],
+                    "plotlines": ["The Missing Lantern"],
+                    "status": "draft",
+                }
+            )
+            scene_one.body = (
+                "The harbor bell sounded twice, though Mara had not lit the "
+                "rope. Beyond the quay, the storm gathered behind the islands."
+            )
+            engine.save_entity(scene_one)
+
+            scene_two = engine.create_entity("scene", "Lanterns at Low Tide")
+            scene_two.metadata.update(
+                {
+                    "pov": "Mara",
+                    "story_day": 2,
+                    "characters": ["Mara"],
+                    "locations": ["Dawn Harbor"],
+                    "plotlines": ["The Missing Lantern"],
+                    "status": "draft",
+                }
+            )
+            scene_two.body = (
+                "At low tide Mara found a brass fitting where the beacon "
+                "should have been. The tide was carrying it north."
+            )
+            engine.save_entity(scene_two)
+
+            engine.reindex()
+            return engine.project
+        finally:
+            engine.close()
+
+    @staticmethod
     def open_project(root: Path) -> Project:
         root = root.expanduser().resolve()
         config_path = root / "storyteller.json"
@@ -74,6 +151,7 @@ class StoryEngine:
             manuscript_title=str(config.get("manuscript_title", "")),
             copyright_text=str(config.get("copyright_text", "")),
             dedication=str(config.get("dedication", "")),
+            author_name=str(config.get("author_name", "")),
             directories=dict(config.get("directories", {})),
         )
 
@@ -102,6 +180,10 @@ class StoryEngine:
             config["dedication"] = self.project.dedication
         else:
             config.pop("dedication", None)
+        if self.project.author_name:
+            config["author_name"] = self.project.author_name
+        else:
+            config.pop("author_name", None)
         temporary = config_path.with_suffix(".tmp")
         temporary.write_text(
             json.dumps(config, indent=2, ensure_ascii=False),
@@ -114,6 +196,100 @@ class StoryEngine:
             target_word_count = max(0, int(target_word_count))
         self.project.target_word_count = target_word_count or None
         self.save_project_settings()
+
+    def set_author_name(self, author_name: str) -> None:
+        self.project.author_name = author_name.strip()
+        self.save_project_settings()
+
+    def create_backup(self, destination_directory: Path | None = None) -> Path:
+        root = self.project.root.resolve()
+        if destination_directory is None:
+            destination_directory = root.parent / "Storyteller Backups"
+        destination_directory = destination_directory.expanduser().resolve()
+        destination_directory.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        safe_name = "".join(
+            character if character.isalnum() or character in "._- " else "-"
+            for character in self.project.name
+        ).strip() or "Project"
+        backup_path = destination_directory / f"{safe_name}-{timestamp}.zip"
+
+        with zipfile.ZipFile(
+            backup_path,
+            "w",
+            compression=zipfile.ZIP_DEFLATED,
+        ) as archive:
+            for source in sorted(root.rglob("*")):
+                if not source.is_file():
+                    continue
+                relative = source.relative_to(root)
+                if relative.as_posix() in {
+                    ".storyteller/cache.sqlite3",
+                    ".storyteller/cache.sqlite",
+                }:
+                    continue
+                if source.suffix.casefold() == ".tmp":
+                    continue
+                archive.write(source, relative.as_posix())
+        return backup_path
+
+    def restore_backup(self, backup_path: Path) -> Path:
+        backup_path = backup_path.expanduser().resolve()
+        if not backup_path.is_file():
+            raise ValueError(f"Backup does not exist: {backup_path}")
+        root = self.project.root.resolve()
+
+        with zipfile.ZipFile(backup_path, "r") as archive:
+            names = archive.namelist()
+            if "storyteller.json" not in names:
+                raise ValueError("This is not a Storyteller project backup.")
+            for name in names:
+                normalized = name.replace("\\", "/")
+                parts = Path(normalized).parts
+                if (
+                    normalized.startswith("/")
+                    or ".." in parts
+                    or normalized.startswith("../")
+                    or normalized.endswith("/")
+                ):
+                    raise ValueError("The backup contains an unsafe file path.")
+
+            safety_backup = self.create_backup()
+            with tempfile.TemporaryDirectory(
+                prefix="storyteller-restore-",
+                dir=str(root.parent),
+            ) as temporary_directory:
+                temporary_root = Path(temporary_directory)
+                for name in names:
+                    normalized = name.replace("\\", "/")
+                    if normalized.endswith("/"):
+                        continue
+                    if normalized in {
+                        ".storyteller/cache.sqlite3",
+                        ".storyteller/cache.sqlite",
+                    }:
+                        continue
+                    staged_file = temporary_root.joinpath(*normalized.split("/"))
+                    staged_file.parent.mkdir(parents=True, exist_ok=True)
+                    staged_file.write_bytes(archive.read(name))
+                staged_root = temporary_root
+                if not (staged_root / "storyteller.json").is_file():
+                    raise ValueError("This backup does not contain a project configuration.")
+                for source in sorted(staged_root.rglob("*")):
+                    if not source.is_file():
+                        continue
+                    relative = source.relative_to(staged_root)
+                    if relative.as_posix() in {
+                        ".storyteller/cache.sqlite3",
+                        ".storyteller/cache.sqlite",
+                    }:
+                        continue
+                    destination = root / relative
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, destination)
+
+        self.reindex()
+        return safety_backup
 
     def discover_markdown(self) -> Iterable[Path]:
         return sorted(
@@ -169,6 +345,9 @@ class StoryEngine:
     def scene_statistics(self, scene: StoryEntity) -> TextStatistics:
         return calculate_scene_statistics(scene)
 
+    def query_storyql(self, query: str) -> tuple[StoryEntity, ...]:
+        return execute_storyql(query, self.entities)
+
     def manuscript_statistics(self) -> ManuscriptStatistics:
         return calculate_manuscript_statistics(
             self.entities,
@@ -176,6 +355,14 @@ class StoryEngine:
         )
 
     def save_entity(self, entity: StoryEntity) -> StoryEntity:
+        if self.project.author_name:
+            entity.metadata["last_edited_by"] = self.project.author_name
+        entity.metadata["last_edited_at"] = (
+            datetime.now(timezone.utc)
+            .replace(microsecond=0)
+            .isoformat()
+            .replace("+00:00", "Z")
+        )
         self.parser.save(entity)
         self.reindex()
         return entity

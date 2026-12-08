@@ -18,6 +18,7 @@ from PySide6.QtMultimedia import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QFileDialog,
     QAbstractItemView,
     QCheckBox,
@@ -40,9 +41,16 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
+    QTextBrowser,
 )
 
 from storyteller.engine.story_engine import StoryEngine
+from storyteller.engine.manuscript import assemble_markdown
+from storyteller.engine.spelling import (
+    add_personal_word,
+    add_project_word,
+    check_spelling,
+)
 from storyteller.engine.voice_capture import save_voice_capture
 from storyteller.ai.context import build_project_context
 from storyteller.branding import APP_LOGO_PATH
@@ -354,6 +362,10 @@ class MainWindow(QMainWindow):
     def _build_menus(self) -> None:
         project_menu = self.menuBar().addMenu("&Project")
         project_menu.addAction("Create Project...", self.create_project)
+        project_menu.addAction(
+            "Create Starter Project...",
+            self.create_starter_project,
+        )
         project_menu.addAction("Open Project...", self.open_project)
         self.recent_projects_menu = project_menu.addMenu("Recent Projects")
         self.close_project_action = project_menu.addAction(
@@ -368,6 +380,16 @@ class MainWindow(QMainWindow):
         project_menu.addAction("Export Current Item...", self.export_current_item)
         project_menu.addAction("Manuscript Details...", self.edit_manuscript_details)
         project_menu.addAction("Create Manuscript...", self.create_manuscript)
+        project_menu.addAction("Preview Manuscript...", self.preview_manuscript)
+        project_menu.addAction("Run StoryQL...", self.run_storyql)
+        project_menu.addAction("Set Author Name...", self.set_author_name)
+        project_menu.addAction(
+            "Collaboration Status...",
+            self.show_collaboration_status,
+        )
+        project_menu.addSeparator()
+        project_menu.addAction("Create Backup...", self.create_project_backup)
+        project_menu.addAction("Restore from Backup...", self.restore_project_backup)
 
         view_menu = self.menuBar().addMenu("&View")
         font_menu = view_menu.addMenu("Editor Font")
@@ -386,6 +408,7 @@ class MainWindow(QMainWindow):
                 str(size),
                 lambda checked=False, selected=size: self.set_editor_font_size(selected),
             )
+        view_menu.addAction("Check Spelling", self.check_current_spelling)
 
         help_menu = self.menuBar().addMenu("&Help")
         help_menu.addAction("How to Use...", self.show_how_to_use)
@@ -491,6 +514,121 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError) as error:
             QMessageBox.warning(self, "Unable to export item", str(error))
 
+    def set_author_name(self) -> None:
+        if not self.engine:
+            QMessageBox.information(
+                self,
+                "Project required",
+                "Create or open a project first.",
+            )
+            return
+        author_name, accepted = QInputDialog.getText(
+            self,
+            "Author Name",
+            "Name written into coauthored Markdown metadata:",
+            text=self.engine.project.author_name,
+        )
+        if not accepted:
+            return
+        try:
+            self.engine.set_author_name(author_name)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self,
+                "Unable to save author name",
+                str(error),
+            )
+
+    def show_collaboration_status(self) -> None:
+        if not self.engine:
+            QMessageBox.information(
+                self,
+                "Project required",
+                "Create or open a project first.",
+            )
+            return
+        author = self.engine.project.author_name or "No author name set"
+        authored = sum(
+            1
+            for entity in self.engine.entities
+            if entity.metadata.get("last_edited_by")
+        )
+        QMessageBox.information(
+            self,
+            "Provider-Folder Collaboration",
+            f"Author: {author}\n"
+            f"Tracked Markdown items: {authored}\n"
+            "Coauthoring uses existing synced folders. External file conflicts "
+            "are shown before app edits overwrite disk edits.",
+        )
+
+    def preview_manuscript(self) -> None:
+        if not self.engine:
+            QMessageBox.information(
+                self,
+                "Project required",
+                "Create or open a project first.",
+            )
+            return
+        preview_text = assemble_markdown(
+            self.engine.entities,
+            title=(
+                self.engine.project.manuscript_title
+                or self.engine.project.name
+            ),
+            copyright_text=self.engine.project.copyright_text,
+            dedication=self.engine.project.dedication,
+        )
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Manuscript Preview")
+        dialog.resize(900, 700)
+        layout = QVBoxLayout(dialog)
+        browser = QTextBrowser()
+        browser.setPlainText(preview_text)
+        layout.addWidget(browser)
+        close_button = QPushButton("Close")
+        close_button.clicked.connect(dialog.accept)
+        layout.addWidget(close_button)
+        dialog.exec()
+
+    def run_storyql(self) -> None:
+        if not self.engine:
+            QMessageBox.information(
+                self,
+                "Project required",
+                "Create or open a project first.",
+            )
+            return
+        query, accepted = QInputDialog.getText(
+            self,
+            "Run StoryQL",
+            "Query:",
+            text='SELECT scenes WHERE status = draft ORDER BY story_day ASC',
+        )
+        if not accepted:
+            return
+        try:
+            matches = self.engine.query_storyql(query)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Invalid StoryQL", str(error))
+            return
+        if not matches:
+            QMessageBox.information(
+                self,
+                "StoryQL results",
+                "No matching entities.",
+            )
+            return
+        lines = [
+            f"{entity.type.title()}: {entity.title}"
+            for entity in matches
+        ]
+        QMessageBox.information(
+            self,
+            f"StoryQL - {len(matches)} result(s)",
+            "\n".join(lines),
+        )
+
     def create_manuscript(self) -> None:
         if not self.engine:
             QMessageBox.information(self, "Project required", "Create or open a project first.")
@@ -541,7 +679,11 @@ class MainWindow(QMainWindow):
             "4. Use the Theme selector in the top toolbar to switch between "
             "Light, Dark, and Sepia.\n"
             "5. Browse the Project tree and the Timeline, Review Mode, Voice "
-            "Capture, and Wiki tabs to organize and explore your work.",
+            "Capture, and Wiki tabs to organize and explore your work.\n"
+            "6. Choose Project > Create Starter Project for a guided sample "
+            "project.\n"
+            "7. Choose Project > Create Backup or Restore from Backup to protect "
+            "and recover your Markdown project.",
         )
 
     def show_about(self) -> None:
@@ -1355,6 +1497,123 @@ class MainWindow(QMainWindow):
         root = Path(name)
         project = StoryEngine.create_project(root)
         self.open_project_instance(project.root, remember_recent=True)
+
+    def create_starter_project(self) -> None:
+        parent = QFileDialog.getExistingDirectory(
+            self,
+            "Choose a parent folder for the starter project",
+        )
+        if not parent:
+            return
+        name, accepted = QFileDialog.getSaveFileName(
+            self,
+            "Create starter project folder",
+            str(Path(parent) / "Starter Novel"),
+            "All files (*)",
+        )
+        if not accepted:
+            return
+        try:
+            project = StoryEngine.create_starter_project(
+                Path(name),
+                name=Path(name).name,
+            )
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self,
+                "Unable to create starter project",
+                str(error),
+            )
+            return
+        self.open_project_instance(project.root, remember_recent=True)
+        QMessageBox.information(
+            self,
+            "Starter Project",
+            "The sample includes Mara, Dawn Harbor, The Missing Lantern, "
+            "and two scenes. Open the Timeline and Character Dashboard to "
+            "explore the example.",
+        )
+
+    def create_project_backup(self) -> None:
+        if not self.engine:
+            QMessageBox.information(
+                self,
+                "Project required",
+                "Create or open a project first.",
+            )
+            return
+        if self.editor_dirty:
+            self.save_current()
+            if self.editor_dirty:
+                return
+        destination = QFileDialog.getExistingDirectory(
+            self,
+            "Choose a folder for the project backup",
+            str(self.engine.project.root.parent),
+        )
+        if not destination:
+            return
+        try:
+            backup_path = self.engine.create_backup(Path(destination))
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self,
+                "Unable to create backup",
+                str(error),
+            )
+            return
+        QMessageBox.information(
+            self,
+            "Backup created",
+            f"Saved project backup:\n{backup_path}",
+        )
+
+    def restore_project_backup(self) -> None:
+        if not self.engine:
+            QMessageBox.information(
+                self,
+                "Project required",
+                "Create or open a project first.",
+            )
+            return
+        if self.editor_dirty:
+            self.save_current()
+            if self.editor_dirty:
+                return
+        backup_path, accepted = QFileDialog.getOpenFileName(
+            self,
+            "Restore from Storyteller backup",
+            str(self.engine.project.root.parent),
+            "Storyteller backups (*.zip)",
+        )
+        if not accepted:
+            return
+        choice = QMessageBox.question(
+            self,
+            "Restore project backup?",
+            "Restore the selected backup? A safety backup of the current project "
+            "will be created first.",
+            QMessageBox.StandardButton.Ok
+            | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if choice != QMessageBox.StandardButton.Ok:
+            return
+        try:
+            safety_backup = self.engine.restore_backup(Path(backup_path))
+            self.refresh_project()
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self,
+                "Unable to restore backup",
+                str(error),
+            )
+            return
+        QMessageBox.information(
+            self,
+            "Backup restored",
+            f"Project files restored. Safety backup:\n{safety_backup}",
+        )
 
     def open_project(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Open Storyteller project")
@@ -2416,6 +2675,65 @@ class MainWindow(QMainWindow):
             self.logger.info("Theme changed to %s", theme_name)
         else:
             self.logger.error("Could not persist theme setting")
+
+    def check_current_spelling(self) -> None:
+        if not self.current_entity:
+            QMessageBox.information(
+                self,
+                "Item required",
+                "Select a Markdown item to check.",
+            )
+            return
+        issues = check_spelling(
+            self.body_editor.toPlainText(),
+            self.engine.project.root if self.engine else None,
+        )
+        if not issues:
+            QMessageBox.information(
+                self,
+                "Spelling check",
+                "No misspellings were found.",
+            )
+            return
+        lines = []
+        for issue in issues:
+            suggestions = ", ".join(issue.suggestions) or "No suggestion"
+            lines.append(
+                f"{issue.word} ({issue.count}x) - {suggestions}"
+            )
+        choice = QMessageBox.question(
+            self,
+            "Spelling issues",
+            "\n".join(lines)
+            + "\n\nAdd the first misspelled word to a dictionary?",
+            QMessageBox.StandardButton.Yes
+            | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        word, accepted = QInputDialog.getText(
+            self,
+            "Add spelling word",
+            "Correctly spelled word:",
+            text=issues[0].word,
+        )
+        if not accepted:
+            return
+        scope, accepted = QInputDialog.getItem(
+            self,
+            "Dictionary scope",
+            "Dictionary:",
+            ["Project", "Personal"],
+            0,
+            False,
+        )
+        if not accepted:
+            return
+        if scope == "Project" and self.engine:
+            add_project_word(self.engine.project.root, word)
+        else:
+            add_personal_word(word)
 
     def set_editor_font_family(self, family: str) -> None:
         self.app_settings = load_settings()

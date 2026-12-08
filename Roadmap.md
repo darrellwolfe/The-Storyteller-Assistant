@@ -74,15 +74,20 @@
 - [x] Expanded CI verification
 
 ## Phase 5
-- StoryQL
-- Collaboration features
+- [x] StoryQL
+- [x] Collaboration features: provider-folder coauthoring with author metadata
+  and external-change conflict controls
 - Publishing workflows
   - [x] Scene and manuscript statistics
   - [x] Project target word count
   - [x] Markdown, plain-text, and DOCX item/manuscript export
   - [x] Markdown and plain-text import
   - [x] Manuscript title, copyright, and dedication front pages
-  - [ ] Advanced publishing templates and preview
+  - [x] Guided starter project
+  - [x] Timestamped project backups
+  - [x] Validated backup restore with safety snapshot
+  - [x] Offline spelling check with project and personal dictionaries
+  - [x] Advanced publishing templates and preview
 
 ## Success Criteria
 - Open markdown directly in VS Code

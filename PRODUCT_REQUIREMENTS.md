@@ -86,3 +86,33 @@ completion and remaining words without modifying scene files.
 Users may import Markdown or plain text and export selected items or assembled
 scenes as Markdown, plain text, or DOCX. Manuscript exports support title,
 copyright, and dedication front pages and never alter source scene Markdown.
+
+## Phase 5 Guided Start and Recovery
+
+The application provides a starter project that demonstrates entity types,
+metadata, relationships, scene navigation, timeline behavior, and review
+workflows. Users may create timestamped project ZIP backups and restore an
+archive after validation. Restore creates a safety backup before replacing
+project files and excludes disposable SQLite cache data.
+
+## Phase 5 Offline Spelling
+
+The application provides an on-demand local English spelling check for the
+selected item body. It supports project dictionaries and a personal dictionary
+and does not upload text or rely on an external spelling service.
+
+## Phase 5 StoryQL and Publishing Preview
+
+The application supports deterministic local StoryQL queries over indexed
+entities, including entity selection, metadata WHERE clauses, story-day or
+text ordering, and result limits. Manuscript preview renders the ordered scene
+assembly with configured title, copyright, and dedication front pages without
+modifying scene files.
+
+## Phase 5 Provider-Folder Coauthoring
+
+Collaboration uses existing synced folders rather than a proprietary hosted
+service. Users may set an author name, saved Markdown metadata identifies the
+last editor and edit time, and external file changes trigger reload, overwrite,
+or keep-editing conflict choices. The Android companion remains intentionally
+read-only for existing story documents.

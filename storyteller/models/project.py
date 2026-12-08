@@ -30,6 +30,7 @@ class Project:
     manuscript_title: str = ""
     copyright_text: str = ""
     dedication: str = ""
+    author_name: str = ""
     directories: dict[str, str] = field(
         default_factory=lambda: {
             "Scenes": "scene",

@@ -110,6 +110,14 @@ chosen in Android's folder picker; sync, offline availability, and write
 support depend on that provider. Avoid editing the same file on desktop and
 phone simultaneously.
 
+### Folder coauthoring
+
+Choose **Project > Set Author Name** to identify saved edits. Storyteller writes
+`last_edited_by` and `last_edited_at` fields into Markdown frontmatter. Use a
+folder provider such as OneDrive or Dropbox for provider-managed synchronization.
+If another editor changes a Markdown file while it is open, Storyteller offers
+reload, overwrite, or keep-editing choices before the app applies a save.
+
 ## Create or open a project
 
 1. Choose **Project > Create Project** and select a folder name.
@@ -124,6 +132,10 @@ phone simultaneously.
    project folders. The app remembers project paths in your local settings,
    skips folders that are no longer available, and does not store story content
    in this list.
+
+To learn the workflow faster, choose **Project > Create Starter Project**.
+The starter includes a character, location, plotline, and two sample scenes.
+Open the Character Dashboard, Timeline, and editor tabs to explore the example.
 
 Your writing is stored in Markdown under folders such as `Scenes`,
 `Characters`, `Locations`, `Plotlines`, `Research`, `Assets`, and `Inbox`.
@@ -141,6 +153,9 @@ are retained across reindexing and travel with the project folder.
 - Use **View > Editor Font** to choose Georgia serif, Segoe UI sans serif,
   or Verdana readability styling. Use **View > Editor Font Size** to select
   a writing font size from 12 to 20 points.
+- Use **View > Check Spelling** to scan the selected item offline. Custom words
+  can be added to a project dictionary or the personal dictionary stored under
+  your user profile. Spelling data never leaves the computer.
 - Open the **Statistics** tab for live scene and manuscript counts. Scene
   statistics cover the selected scene; manuscript statistics include all
   Scene documents and update after writing or project changes.
@@ -210,6 +225,17 @@ are retained across reindexing and travel with the project folder.
   folders. The project configuration and internal cache are kept out of the
   navigator.
 
+## Backups and recovery
+
+- Choose **Project > Create Backup** and select a destination. The app creates
+  a timestamped ZIP containing project Markdown, assets, project configuration,
+  and review notes. The disposable SQLite cache is excluded.
+- Choose **Project > Restore from Backup** and select a ZIP. The app validates
+  the archive, creates a safety backup of the current project, and restores
+  the archived project files. The restore never imports cache database files.
+- Backups are not a replacement for normal copies or provider-based
+  synchronization. Keep important projects in a separately backed-up folder.
+
 ## Import and manuscript export
 
 - Choose **Project > Import File** to copy a Markdown or plain-text file into
@@ -222,6 +248,10 @@ are retained across reindexing and travel with the project folder.
   one Markdown, plain-text, or DOCX manuscript. Scene titles, title page,
   copyright, and dedication are arranged as front matter; scene bodies remain
   unchanged in the project.
+- Choose **Project > Preview Manuscript** to review the assembled scene order
+  and front pages before exporting.
+- Choose **Project > Run StoryQL** to query indexed entities locally. Example:
+  `SELECT scenes WHERE character = Mara AND status = draft ORDER BY story_day ASC LIMIT 20`.
 
 Manuscript scene order follows each scene's valid story day, then manual
 `sort_order`, then title and path. Only entity type `scene` or `scenes`

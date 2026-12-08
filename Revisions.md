@@ -360,3 +360,67 @@ order.
   confirmed the Project UI and restored-folder state, and verified the
   New Inbox note dialog.
 - Smoke-started and stopped the packaged Windows desktop executable.
+
+## 2026-12-07
+
+- Added a guided starter-project workflow with Mara, Dawn Harbor, The Missing
+  Lantern, and two linked sample scenes.
+- Added timestamped project ZIP backups that include Markdown, assets,
+  configuration, and review notes while excluding the disposable SQLite cache.
+- Added validated backup restore with safety-snapshot creation and project
+  reindexing.
+- Added Project menu actions for starter creation, backup creation, and restore.
+- Added starter-project and backup/restore engine tests, including invalid
+  archive rejection and review-note preservation.
+- Updated the README, architecture, product requirements, and roadmap for
+  onboarding and recovery workflows.
+
+## 2026-12-07
+
+- Added an on-demand offline spelling check for selected Markdown item bodies.
+- Added project dictionaries under `.storyteller/dictionary.txt` and personal
+  dictionaries under the user's `.storyteller/dictionary.txt`.
+- Added spelling suggestions, occurrence counts, and project/personal word
+  addition controls.
+- Added the `pyspellchecker` dependency and focused spelling tests.
+- Updated the README, architecture, product requirements, and roadmap.
+
+## 2026-12-07
+
+- Rebuilt the Windows executable and Inno Setup installer with guided
+  starter-project, backup/restore, and offline spelling support.
+- Smoke-started the rebuilt desktop executable and confirmed that the main
+  window remained running.
+
+## 2026-12-07
+
+- Added a manuscript preview dialog showing ordered front pages and scene
+  assembly without modifying source Markdown.
+- Added deterministic local StoryQL parsing and execution for entity type,
+  metadata WHERE clauses, ordering, and limits.
+- Added Project menu actions for manuscript preview and StoryQL queries.
+- Added StoryQL tests for metadata filtering, ordering, limits, and invalid
+  query handling.
+- Updated roadmap, requirements, architecture, and README for completed
+  publishing preview and StoryQL work.
+
+## 2026-12-07
+
+- Added provider-folder coauthoring support through optional author identity
+  and `last_edited_by`/`last_edited_at` Markdown metadata.
+- Added Project menu controls for author-name setup and collaboration status.
+- Documented provider-managed synchronization and existing external-change
+  conflict resolution in the product requirements, roadmap, architecture,
+  and README.
+- Kept collaboration local and provider-folder based; no proprietary
+  collaboration server was introduced.
+
+## 2026-12-07
+
+- Completed the provider-folder collaboration implementation with author-name
+  setup, collaboration status, and `last_edited_by`/`last_edited_at` metadata.
+- Ran 75 passing desktop tests and rebuilt the Windows executable and Inno
+  Setup installer with the final collaboration, StoryQL, publishing preview,
+  starter-project, recovery, and spelling support.
+- Reviewed the project roadmap and implementation markers after completion.
+  No unchecked roadmap items or TODO/FIXME markers remain.

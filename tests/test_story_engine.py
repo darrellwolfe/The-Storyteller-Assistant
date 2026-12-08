@@ -188,3 +188,76 @@ def test_folder_creation_rejects_paths_outside_project(tmp_path: Path):
     else:
         raise AssertionError("Folder outside the project was accepted")
     engine.close()
+
+
+def test_create_starter_project_populates_guided_example(tmp_path: Path):
+    project = StoryEngine.create_starter_project(
+        tmp_path / "Starter Novel",
+        name="Starter Novel",
+    )
+    engine = StoryEngine(project)
+    engine.reindex()
+
+    titles = {entity.title for entity in engine.entities}
+    assert "Mara" in titles
+    assert "Dawn Harbor" in titles
+    assert "The Missing Lantern" in titles
+    assert "The Bell at Dusk" in titles
+    assert "Lanterns at Low Tide" in titles
+    engine.close()
+
+
+def test_project_backup_restore_preserves_markdown_and_review_notes(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "Arrival")
+    scene.body = "Before backup."
+    engine.save_entity(scene)
+    engine.save_review_notes(scene, "Remember the bell.")
+
+    backup = engine.create_backup(tmp_path / "Backups")
+    assert backup.is_file()
+
+    scene.body = "After accidental edit."
+    engine.save_entity(scene)
+    engine.save_review_notes(scene, "Changed notes.")
+
+    safety_backup = engine.restore_backup(backup)
+    assert safety_backup.is_file()
+    restored = engine.parser.parse(scene.path)
+    assert restored.body == "Before backup."
+    assert engine.review_notes_for(restored).text == "Remember the bell."
+    engine.close()
+
+
+def test_restore_rejects_archive_without_project_config(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    archive = tmp_path / "invalid.zip"
+    import zipfile
+
+    with zipfile.ZipFile(archive, "w") as package:
+        package.writestr("Scenes/Arrival.md", "No project config.")
+
+    try:
+        engine.restore_backup(archive)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid archive was accepted")
+    engine.close()
+
+
+def test_author_metadata_round_trips_and_marks_saved_entities(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    engine.set_author_name("Darrell")
+    scene = engine.create_entity("scene", "Arrival")
+
+    saved = engine.parser.parse(scene.path)
+    assert saved.metadata["last_edited_by"] == "Darrell"
+    assert str(saved.metadata["last_edited_at"]).endswith("Z")
+
+    reopened = StoryEngine.open_project(project.root)
+    assert reopened.author_name == "Darrell"
+    engine.close()

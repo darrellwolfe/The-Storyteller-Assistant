@@ -14,6 +14,13 @@ from .statistics import (
     calculate_text_statistics,
 )
 from .manuscript import assemble_markdown, ordered_scenes
+from .spelling import (
+    SpellingIssue,
+    add_personal_word,
+    add_project_word,
+    check_spelling,
+)
+from .storyql import StoryQuery, execute_storyql, parse_storyql
 
 __all__ = [
     "MetadataParser",
@@ -38,4 +45,11 @@ __all__ = [
     "calculate_text_statistics",
     "assemble_markdown",
     "ordered_scenes",
+    "SpellingIssue",
+    "add_personal_word",
+    "add_project_word",
+    "check_spelling",
+    "StoryQuery",
+    "execute_storyql",
+    "parse_storyql",
 ]

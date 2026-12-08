@@ -78,6 +78,37 @@ storyteller/
 - Add optional manuscript title, copyright, and dedication front pages.
 - Preserve source Markdown scenes; export and assembly are non-mutating.
 
+### ProjectStarterAndRecovery
+- Create a guided starter project with linked character, location, plotline,
+  and two scene entities.
+- Write timestamped ZIP backups outside the project root, excluding disposable
+  SQLite cache files while retaining Markdown, assets, review notes, and project
+  configuration.
+- Validate backup paths and project configuration before restoring, create a
+  safety backup first, and copy restored files without importing cache data.
+
+### OfflineSpelling
+- Scan scene and entity Markdown bodies with a local English dictionary.
+- Preserve project-specific custom words under `.storyteller/dictionary.txt`.
+- Preserve personal custom words under the user's `.storyteller/dictionary.txt`.
+- Return misspelled words, frequencies, and local suggestions without sending
+  text to an external service.
+
+### StoryQL
+- Parse a constrained local query language for entity type, metadata filters,
+  ordering, and limits.
+- Resolve relationships and metadata from deterministic in-memory entity data.
+- Return normal StoryEntity results without network requests or file mutation.
+
+### ProviderFolderCoauthoring
+- Store optional author name and last-edit metadata in normal project
+  configuration and Markdown frontmatter.
+- Rely on the user's existing folder synchronization provider.
+- Preserve external-change detection and explicit reload, overwrite, or
+  keep-editing conflict resolution.
+- Avoid proprietary collaboration servers and make Android existing-document
+  editing intentionally unavailable.
+
 ### VoiceCapture
 - Capture microphone audio through Qt Multimedia as mono 16-bit PCM WAV
 - Keep recordings temporary until the user saves or discards them
