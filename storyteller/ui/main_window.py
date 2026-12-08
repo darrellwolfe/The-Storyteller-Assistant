@@ -18,11 +18,13 @@ from PySide6.QtMultimedia import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QButtonGroup,
     QDialog,
     QFileDialog,
     QAbstractItemView,
     QCheckBox,
     QComboBox,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QInputDialog,
@@ -111,12 +113,13 @@ class MainWindow(QMainWindow):
         self.loading_editor = False
         self.refreshing_project = False
         self._external_conflict_prompted = False
-        self.context_builder_item_count = 0
         self.analysis_worker: AnalysisWorker | None = None
         self.analysis_thread: Thread | None = None
         self.prepared_analysis_context: str | None = None
         self.analysis_revision = 0
         self.active_analysis_revision: int | None = None
+        self.analysis_installed_models: tuple[str, ...] | None = None
+        self.analysis_approved = False
         self.review_scene: StoryEntity | None = None
         self.review_notes_signature: bytes | None = None
         self.review_notes_dirty = False
@@ -159,7 +162,7 @@ class MainWindow(QMainWindow):
         self.voice_capture_timer.timeout.connect(self._write_voice_input)
         self._connect_autosave_signals()
         saved_model = str(self.app_settings.get("ollama_model", "llama3.2")).strip()
-        self.analysis_model_input.setText(saved_model or "llama3.2")
+        self.analysis_model_input.setCurrentText(saved_model or "llama3.2")
         saved_voice_model = str(self.app_settings.get("vosk_model_path", "")).strip()
         self.voice_model_path_input.setText(saved_voice_model)
         self.update_voice_capture_controls()
@@ -300,10 +303,8 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.character_dashboard_tab, "Character Dashboard")
         self.relationship_explorer_tab = self._build_relationship_explorer()
         self.editor_tabs.addTab(self.relationship_explorer_tab, "Relationship Explorer")
-        self.context_builder_tab = self._build_context_builder()
-        self.editor_tabs.addTab(self.context_builder_tab, "Context Builder")
         self.ai_analysis_tab = self._build_ai_analysis()
-        self.editor_tabs.addTab(self.ai_analysis_tab, "AI Analysis")
+        self.editor_tabs.addTab(self.ai_analysis_tab, "Story Coach")
         self.review_mode_tab = self._build_review_mode()
         self.editor_tabs.addTab(self.review_mode_tab, "Review Mode")
         self.voice_capture_tab = self._build_voice_capture()
@@ -317,9 +318,8 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(3, False)
         self.editor_tabs.setTabEnabled(4, False)
         self.editor_tabs.setTabEnabled(5, False)
-        self.editor_tabs.setTabEnabled(6, False)
+        self.editor_tabs.setTabEnabled(6, True)
         self.editor_tabs.setTabEnabled(7, True)
-        self.editor_tabs.setTabEnabled(8, True)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -926,106 +926,146 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.relationship_explorer_table)
         return explorer
 
-    def _build_context_builder(self) -> QWidget:
-        builder = QWidget()
-        layout = QVBoxLayout(builder)
-        self.context_builder_summary = QLabel("Select an item to build context.")
-        self.include_related_checkbox = QCheckBox("Include directly related items")
-        self.include_related_checkbox.setChecked(True)
-        self.include_body_checkbox = QCheckBox("Include Markdown body text")
-        self.include_body_checkbox.setChecked(True)
-        self.include_related_checkbox.toggled.connect(self.refresh_context_builder)
-        self.include_body_checkbox.toggled.connect(self.refresh_context_builder)
-        self.context_builder_preview = QPlainTextEdit()
-        self.context_builder_preview.setReadOnly(True)
-        self.copy_context_button = QPushButton("Copy context")
-        self.copy_context_button.clicked.connect(self.copy_context)
-        layout.addWidget(self.context_builder_summary)
-        layout.addWidget(self.include_related_checkbox)
-        layout.addWidget(self.include_body_checkbox)
-        layout.addWidget(self.context_builder_preview)
-        layout.addWidget(self.copy_context_button)
-        return builder
-
     def _build_ai_analysis(self) -> QWidget:
         analysis = QWidget()
         layout = QVBoxLayout(analysis)
-        layout.addWidget(
-            QLabel(
-                "Local Ollama analysis only. Review and save your Markdown first; "
-                "results are advisory and are never saved to story files."
-            )
+        intro = QLabel(
+            "Choose the kind of help you want. Your Story Coach gives feedback "
+            "and questions without rewriting your story."
         )
+        intro.setWordWrap(True)
+        intro.setObjectName("analysisIntro")
+        layout.addWidget(intro)
 
-        controls = QHBoxLayout()
+        heading = QLabel("What would you like help with?")
+        heading.setObjectName("analysisStepHeading")
+        layout.addWidget(heading)
+
         self.analysis_kind_input = QComboBox()
         self.analysis_kind_input.addItem("Continuity", AnalysisKind.CONTINUITY)
         self.analysis_kind_input.addItem(
             "Character consistency", AnalysisKind.CHARACTER_CONSISTENCY
         )
         self.analysis_kind_input.addItem("Plot tracking", AnalysisKind.PLOT_TRACKING)
+        self.analysis_kind_input.hide()
         self.analysis_scope_input = QComboBox()
-        self.analysis_scope_input.addItem(
-            "Selected item and direct links", "selected"
-        )
-        self.analysis_scope_input.addItem("Entire project", "project")
-        self.analysis_model_input = QLineEdit("llama3.2")
-        self.analysis_model_input.setPlaceholderText("Installed Ollama model name")
+        self.analysis_scope_input.addItem("Current item + linked items", "selected")
+        self.analysis_scope_input.addItem("Whole project", "project")
+        self.analysis_scope_input.hide()
+        self.analysis_preset_group = QButtonGroup(analysis)
+        self.analysis_preset_group.setExclusive(True)
+        preset_grid = QGridLayout()
+        for index, (label, kind_index, scope_index, tip) in enumerate(
+            (
+                (
+                    "Quick Check\nContinuity and scene flow",
+                    0,
+                    0,
+                    "Review the current item and its linked items.",
+                ),
+                (
+                    "Character Review\nBehavior and consistency",
+                    1,
+                    0,
+                    "Review character behavior in the current item and linked items.",
+                ),
+                (
+                    "Plot Thread Review\nLoose or unresolved threads",
+                    2,
+                    0,
+                    "Review plot threads in the current item and linked items.",
+                ),
+                (
+                    "Full Story Review\nContinuity across the manuscript",
+                    0,
+                    1,
+                    "Review the whole project for continuity.",
+                ),
+            )
+        ):
+            button = QPushButton(label)
+            button.setCheckable(True)
+            button.setChecked(index == 0)
+            button.setObjectName("analysisPreset")
+            button.setToolTip(tip)
+            button.setMinimumHeight(42)
+            self.analysis_preset_group.addButton(button, index)
+            button.clicked.connect(
+                lambda _checked=False, selected=index, kind=kind_index, scope=scope_index: self.select_analysis_preset(
+                    selected, kind, scope
+                )
+            )
+            preset_grid.addWidget(button, index // 2, index % 2)
+        layout.addLayout(preset_grid)
+
+        local_setup = QWidget()
+        local_setup.setObjectName("analysisSetupCard")
+        local_setup_layout = QVBoxLayout(local_setup)
+        local_setup_layout.addWidget(QLabel("Local reviewer"))
+        model_row = QHBoxLayout()
+        self.analysis_model_input = QComboBox()
+        self.analysis_model_input.setEditable(True)
+        self.analysis_model_input.setPlaceholderText("Choose a local reviewer")
         self.analysis_model_input.setToolTip(
-            "Enter a model already installed in your local Ollama instance."
+            "Check Ollama Setup to show the models already installed on this computer."
         )
-        controls.addWidget(QLabel("Analysis"))
-        controls.addWidget(self.analysis_kind_input)
-        controls.addWidget(QLabel("Scope"))
-        controls.addWidget(self.analysis_scope_input)
-        controls.addWidget(QLabel("Local model"))
-        controls.addWidget(self.analysis_model_input)
-        layout.addLayout(controls)
+        model_row.addWidget(QLabel("Model"))
+        model_row.addWidget(self.analysis_model_input, 1)
+        self.analysis_setup_button = QPushButton("Check Ollama Setup")
+        self.analysis_setup_button.clicked.connect(self.check_ollama_setup)
+        model_row.addWidget(self.analysis_setup_button)
+        local_setup_layout.addLayout(model_row)
+        self.analysis_model_help = QLabel(
+            "Your writing stays on this computer. Check setup to choose an "
+            "available local reviewer."
+        )
+        self.analysis_model_help.setWordWrap(True)
+        local_setup_layout.addWidget(self.analysis_model_help)
+        layout.addWidget(local_setup)
 
         self.analysis_context_summary = QLabel(
-            "Prepare and review context before approving an analysis."
+            "Choose a review card, then start."
         )
-        self.analysis_context_summary.setToolTip(
-            "Whole-project context is limited to 100,000 characters."
-        )
-        self.analysis_context_tabs = QTabWidget()
-        self.analysis_context_preview = QPlainTextEdit()
-        self.analysis_context_preview.setReadOnly(True)
-        self.analysis_findings_preview = QPlainTextEdit()
-        self.analysis_findings_preview.setReadOnly(True)
-        self.analysis_context_tabs.addTab(self.analysis_context_preview, "Context preview")
-        self.analysis_context_tabs.addTab(self.analysis_findings_preview, "Findings")
+        self.analysis_context_summary.setWordWrap(True)
         layout.addWidget(self.analysis_context_summary)
-        layout.addWidget(self.analysis_context_tabs)
-
-        self.analysis_consent_checkbox = QCheckBox(
-            "I approve sending this reviewed context to my local Ollama instance."
-        )
-        self.analysis_consent_checkbox.setChecked(False)
-        self.analysis_status = QLabel("No analysis has been run.")
         buttons = QHBoxLayout()
-        self.prepare_analysis_button = QPushButton("Prepare context preview")
-        self.run_analysis_button = QPushButton("Analyze with local Ollama")
+        self.run_analysis_button = QPushButton("Start Review")
+        self.run_analysis_button.setProperty("accent", True)
+        self.run_analysis_button.setMinimumHeight(48)
         self.run_analysis_button.setEnabled(False)
         self.cancel_analysis_button = QPushButton("Cancel")
         self.cancel_analysis_button.setEnabled(False)
-        self.prepare_analysis_button.clicked.connect(self.prepare_analysis_context)
-        self.run_analysis_button.clicked.connect(self.run_ai_analysis)
+        self.run_analysis_button.clicked.connect(self.start_ai_review)
         self.cancel_analysis_button.clicked.connect(self.cancel_ai_analysis)
-        self.analysis_consent_checkbox.toggled.connect(self.update_analysis_controls)
-        self.analysis_model_input.textChanged.connect(self.analysis_options_changed)
+        buttons.addWidget(self.run_analysis_button)
+        buttons.addWidget(self.cancel_analysis_button)
+        layout.addLayout(buttons)
+
+        self.analysis_status = QLabel("Choose a review to begin.")
+        self.analysis_status.setObjectName("analysisStatus")
+        self.analysis_status.setWordWrap(True)
+        self.analysis_status.setProperty("status", "neutral")
+        layout.addWidget(self.analysis_status)
+
+        results_heading = QLabel("Story Coach Notes")
+        results_heading.setObjectName("analysisStepHeading")
+        layout.addWidget(results_heading)
+        self.analysis_findings_preview = QPlainTextEdit()
+        self.analysis_findings_preview.setReadOnly(True)
+        self.analysis_findings_preview.setPlaceholderText(
+            "Your review notes and questions will appear here."
+        )
+        layout.addWidget(self.analysis_findings_preview)
+
+        self.analysis_model_input.currentTextChanged.connect(
+            self.analysis_options_changed
+        )
         self.analysis_scope_input.currentIndexChanged.connect(
             self.invalidate_analysis_preview
         )
         self.analysis_kind_input.currentIndexChanged.connect(
             self.analysis_options_changed
         )
-        buttons.addWidget(self.prepare_analysis_button)
-        buttons.addWidget(self.run_analysis_button)
-        buttons.addWidget(self.cancel_analysis_button)
-        layout.addWidget(self.analysis_consent_checkbox)
-        layout.addLayout(buttons)
-        layout.addWidget(self.analysis_status)
         return analysis
 
     def _build_review_mode(self) -> QWidget:
@@ -1800,10 +1840,10 @@ class MainWindow(QMainWindow):
             self._remember_recent_project(project.root)
         self.project_label.setText(project.name)
         self.close_project_action.setEnabled(True)
+        self.editor_tabs.setTabEnabled(3, True)
         self.editor_tabs.setTabEnabled(4, True)
         self.editor_tabs.setTabEnabled(5, True)
-        self.editor_tabs.setTabEnabled(6, True)
-        self.editor_tabs.setTabEnabled(8, True)
+        self.editor_tabs.setTabEnabled(7, True)
         self.update_voice_capture_controls()
         self.watcher = ProjectFileWatcher(root, self.change_signal.changed.emit)
         self.watcher.start()
@@ -1933,9 +1973,9 @@ class MainWindow(QMainWindow):
         self.project_label.setText("No project open")
         self.save_status_label.clear()
         self.close_project_action.setEnabled(False)
-        for index in range(4, 7):
+        for index in range(3, 6):
             self.editor_tabs.setTabEnabled(index, False)
-        self.editor_tabs.setTabEnabled(8, False)
+        self.editor_tabs.setTabEnabled(7, False)
         self.refresh_statistics()
         self.update_voice_capture_controls()
         self.logger.info("Closed project %s", engine.project.root)
@@ -2351,10 +2391,7 @@ class MainWindow(QMainWindow):
             self.body_editor.clear()
             self.refresh_character_dashboard_selector()
             self.editor_tabs.setTabEnabled(2, False)
-            self.editor_tabs.setTabEnabled(3, False)
-            self.clear_character_dashboard()
             self.clear_relationship_explorer()
-            self.clear_context_builder()
             return
         entity = next((item for item in self.engine.entities if item.path == path), None)
         if entity is None:
@@ -2412,7 +2449,6 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(2, True)
         self.refresh_relationship_explorer(entity)
         self.editor_tabs.setTabEnabled(3, True)
-        self.refresh_context_builder()
         self.loaded_entity_signature = self._file_signature(entity.path)
         self.editor_dirty = False
         self.save_status_label.setText("")
@@ -2619,55 +2655,139 @@ class MainWindow(QMainWindow):
             self.load_entity(related_entity)
             self.editor_tabs.setCurrentIndex(0)
 
-    def clear_context_builder(self) -> None:
-        self.context_builder_item_count = 0
-        self.context_builder_summary.setText("Select an item to build context.")
-        self.context_builder_preview.clear()
-
     def invalidate_analysis_preview(self, _index: int = 0) -> None:
         self.analysis_revision += 1
         self.prepared_analysis_context = None
-        if hasattr(self, "analysis_context_preview"):
-            self.analysis_context_preview.clear()
+        self.analysis_approved = False
+        if hasattr(self, "analysis_findings_preview"):
             self.analysis_findings_preview.clear()
-            self.analysis_context_summary.setText(
-                "Prepare and review context before approving an analysis."
-            )
-            self.analysis_status.setText("No analysis has been run.")
-            self.analysis_context_tabs.setCurrentIndex(0)
-            self.analysis_consent_checkbox.setChecked(False)
+            self.analysis_context_summary.setText("Choose a review, then start.")
+            self._set_analysis_status("Choose a review to begin.")
             self.update_analysis_controls()
 
+    def select_analysis_preset(
+        self,
+        _preset_index: int,
+        kind_index: int,
+        scope_index: int,
+    ) -> None:
+        if (
+            0 <= kind_index < self.analysis_kind_input.count()
+            and 0 <= scope_index < self.analysis_scope_input.count()
+        ):
+            self.analysis_kind_input.setCurrentIndex(kind_index)
+            self.analysis_scope_input.setCurrentIndex(scope_index)
+
+    def check_ollama_setup(self) -> None:
+        self.analysis_setup_button.setEnabled(False)
+        self._set_analysis_status("Checking Ollama on this computer...", "neutral")
+        QApplication.processEvents()
+        current_model = self.analysis_model_input.currentText().strip()
+        try:
+            models = OllamaProvider.list_installed_models()
+        except (AIProviderError, ValueError) as error:
+            self.analysis_installed_models = None
+            self._set_analysis_status(str(error), "error")
+            self.analysis_model_help.setText(
+                "Open the Ollama app, then check setup again. No story text has "
+                "been sent."
+            )
+            self.analysis_setup_button.setEnabled(True)
+            self.update_analysis_controls()
+            return
+
+        self.analysis_installed_models = models
+        selected_model = current_model
+        if not selected_model or selected_model not in models:
+            selected_model = models[0] if models else ""
+        self.analysis_model_input.blockSignals(True)
+        self.analysis_model_input.clear()
+        self.analysis_model_input.addItems(list(models))
+        self.analysis_model_input.setCurrentText(selected_model)
+        self.analysis_model_input.blockSignals(False)
+
+        if models:
+            if current_model and current_model not in models:
+                self._set_analysis_status(
+                    f'Ollama found {len(models)} installed model(s). "{current_model}" '
+                    f'is not installed, so Storyteller selected "{selected_model}".',
+                    "warning",
+                )
+            else:
+                self._set_analysis_status(
+                    f"Ollama is ready. {len(models)} installed model(s) found; "
+                    "no story text was sent.",
+                    "success",
+                )
+            self.analysis_model_help.setText(
+                f"Available locally: {', '.join(models)}"
+            )
+            self._save_model_setting(selected_model)
+        else:
+            self._set_analysis_status(
+                "Ollama is running, but no models are installed. In a terminal, "
+                "run: ollama pull llama3.2. Then check setup again.",
+                "error",
+            )
+            self.analysis_model_help.setText(
+                "No installed models were found. Install one with ollama pull."
+            )
+        self.analysis_setup_button.setEnabled(True)
+        self.update_analysis_controls()
+
+    def _set_analysis_status(
+        self,
+        message: str,
+        state: str = "neutral",
+    ) -> None:
+        self.analysis_status.setText(message)
+        self.analysis_status.setProperty("status", state)
+        self.analysis_status.style().unpolish(self.analysis_status)
+        self.analysis_status.style().polish(self.analysis_status)
+
     def analysis_options_changed(self, _value: object = None) -> None:
-        if hasattr(self, "analysis_consent_checkbox"):
+        if hasattr(self, "analysis_findings_preview"):
             self.analysis_revision += 1
-            self.analysis_consent_checkbox.setChecked(False)
+            self.analysis_approved = False
             self.analysis_findings_preview.clear()
-            self.analysis_status.setText(
-                "Analysis settings changed; approve and run analysis again."
+            self._set_analysis_status(
+                "Review choice updated. Start when you are ready."
             )
             self.update_analysis_controls()
 
     def update_analysis_controls(self, _checked: bool = False) -> None:
         if not hasattr(self, "run_analysis_button"):
             return
-        has_context = self.prepared_analysis_context is not None
-        has_model = bool(self.analysis_model_input.text().strip())
-        approved = self.analysis_consent_checkbox.isChecked()
+        model = self.analysis_model_input.currentText().strip()
+        has_model = bool(model)
+        model_available = (
+            self.analysis_installed_models is None
+            or model in self.analysis_installed_models
+        )
         running = self.analysis_thread is not None and self.analysis_thread.is_alive()
+        scope_is_project = self.analysis_scope_input.currentData() == "project"
+        has_target = bool(self.current_entity) or scope_is_project
         self.run_analysis_button.setEnabled(
-            bool(self.engine and has_context and has_model and approved and not running)
+            bool(
+                self.engine
+                and has_target
+                and has_model
+                and model_available
+                and not running
+            )
         )
         if hasattr(self, "cancel_analysis_button"):
             self.cancel_analysis_button.setEnabled(running)
 
     def prepare_analysis_context(self) -> None:
-        self.analysis_consent_checkbox.setChecked(False)
+        self.analysis_approved = False
         self.prepared_analysis_context = None
-        self.analysis_context_preview.clear()
         self.analysis_findings_preview.clear()
         if not self.engine:
-            self.analysis_status.setText("Open a project before preparing analysis.")
+            self._set_analysis_status(
+                "Open a project first, then choose a review.",
+                "warning",
+            )
             self.update_analysis_controls()
             return
 
@@ -2681,61 +2801,123 @@ class MainWindow(QMainWindow):
                     include_body=True,
                 ).text
                 scope_description = (
-                    f"Selected item and direct links from {self.current_entity.title}"
+                    f"{self.current_entity.title} and linked items"
                 )
             else:
                 context = build_project_context(
                     self.engine.entities,
                     self.engine.project.root,
                 )
-                scope_description = f"Entire project ({len(self.engine.entities)} item(s))"
+                scope_description = (
+                    f"the full project ({len(self.engine.entities)} item(s))"
+                )
             try:
                 kind = AnalysisKind(self.analysis_kind_input.currentData())
             except ValueError:
                 raise ValueError("Select a valid analysis type.")
             AnalysisRequest(kind=kind, context=context)
         except ValueError as error:
-            self.analysis_status.setText(str(error))
+            self._set_analysis_status(str(error), "warning")
             self.update_analysis_controls()
             return
 
         self.prepared_analysis_context = context
-        self.analysis_context_preview.setPlainText(context)
         self.analysis_context_summary.setText(
-            f"{scope_description}; {len(context):,} characters. "
-            "Preview only; nothing has been sent."
+            f"Ready to review {scope_description}. Nothing has been sent yet."
         )
-        self.analysis_status.setText(
-            "Review the context, then approve a local analysis."
+        self._set_analysis_status(
+            "The review is ready. Confirm before anything is sent.",
+            "neutral",
         )
-        self.analysis_context_tabs.setCurrentIndex(0)
         self.update_analysis_controls()
+
+    def start_ai_review(self) -> None:
+        if self.analysis_installed_models is None:
+            self.check_ollama_setup()
+            if self.analysis_installed_models is None:
+                return
+        if not self.analysis_installed_models:
+            return
+        self.prepare_analysis_context()
+        if not self.prepared_analysis_context:
+            return
+        if not self.confirm_ai_review():
+            self._set_analysis_status(
+                "Review canceled. Nothing was sent.",
+                "neutral",
+            )
+            return
+        self.analysis_approved = True
+        self.run_ai_analysis()
+
+    def confirm_ai_review(self) -> bool:
+        if not self.prepared_analysis_context:
+            return False
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Start local story review?")
+        dialog.resize(760, 520)
+        layout = QVBoxLayout(dialog)
+        heading = QLabel("Ready to start?")
+        heading.setStyleSheet("font-size: 18px; font-weight: bold;")
+        layout.addWidget(heading)
+        explanation = QLabel(
+            "Review the text below. It will be sent only to the local Ollama "
+            "reviewer on this computer. Storyteller will not change your story."
+        )
+        explanation.setWordWrap(True)
+        layout.addWidget(explanation)
+        preview = QPlainTextEdit()
+        preview.setReadOnly(True)
+        preview.setPlainText(self.prepared_analysis_context)
+        layout.addWidget(preview)
+        buttons = QHBoxLayout()
+        back_button = QPushButton("Go back")
+        start_button = QPushButton("Start Local Review")
+        start_button.setProperty("accent", True)
+        back_button.clicked.connect(dialog.reject)
+        start_button.clicked.connect(dialog.accept)
+        buttons.addStretch()
+        buttons.addWidget(back_button)
+        buttons.addWidget(start_button)
+        layout.addLayout(buttons)
+        return dialog.exec() == QDialog.DialogCode.Accepted
 
     def run_ai_analysis(self) -> None:
         if not self.engine or not self.prepared_analysis_context:
-            self.analysis_status.setText("Prepare and review context before analysis.")
+            self._set_analysis_status(
+                "Preview the text first, then review and approve it.",
+                "warning",
+            )
             return
-        if not self.analysis_consent_checkbox.isChecked():
-            self.analysis_status.setText("Approve local analysis before continuing.")
+        if not self.analysis_approved:
+            self._set_analysis_status(
+                "Review the text in the confirmation window before starting.",
+                "warning",
+            )
             return
         if self.analysis_thread is not None and self.analysis_thread.is_alive():
             return
         try:
             kind = AnalysisKind(self.analysis_kind_input.currentData())
         except ValueError:
-            self.analysis_status.setText("Select a valid analysis type.")
+            self._set_analysis_status(
+                "Choose what kind of review you want.",
+                "warning",
+            )
             return
         try:
             request = AnalysisRequest(kind, self.prepared_analysis_context)
-            provider = OllamaProvider(self.analysis_model_input.text())
+            provider = OllamaProvider(self.analysis_model_input.currentText())
         except ValueError as error:
-            self.analysis_status.setText(str(error))
+            self._set_analysis_status(str(error), "warning")
             return
 
-        self.analysis_consent_checkbox.setChecked(False)
+        self.analysis_approved = False
         self.analysis_findings_preview.clear()
-        self.analysis_status.setText(
-            f"Running {provider.display_name} analysis. This may take a while."
+        self._set_analysis_status(
+            f"Running your local review with {provider.display_name}. "
+            "This may take a little while.",
+            "neutral",
         )
         self.update_analysis_controls()
         worker = AnalysisWorker(provider, request)
@@ -2751,15 +2933,18 @@ class MainWindow(QMainWindow):
         if self.analysis_thread is None or not self.analysis_thread.is_alive():
             return
         self.analysis_revision += 1
-        self.analysis_status.setText(
-            "Cancellation requested. Results already running locally will be discarded."
+        self._set_analysis_status(
+            "Cancellation requested. Any result already running locally "
+            "will be discarded.",
+            "warning",
         )
         self.cancel_analysis_button.setEnabled(False)
 
     def analysis_completed(self, result: object) -> None:
         if self.active_analysis_revision != self.analysis_revision:
-            self.analysis_status.setText(
-                "Analysis finished for earlier settings; results were discarded."
+            self._set_analysis_status(
+                "The review finished for earlier settings; its result was discarded.",
+                "warning",
             )
             self._release_analysis_worker()
             return
@@ -2783,21 +2968,23 @@ class MainWindow(QMainWindow):
                     ]
                 )
             self.analysis_findings_preview.setPlainText("\n".join(sections).rstrip())
-        self.analysis_context_tabs.setCurrentIndex(1)
-        self.analysis_status.setText(
-            "Analysis complete. Review findings critically; they are not saved to files."
+        self._set_analysis_status(
+            "Review complete. Read the findings critically; nothing was saved "
+            "to your story files.",
+            "success",
         )
         self._release_analysis_worker()
 
     def analysis_failed(self, error: str) -> None:
         if self.active_analysis_revision != self.analysis_revision:
-            self.analysis_status.setText(
-                "Analysis ended for earlier settings; its result was discarded."
+            self._set_analysis_status(
+                "The review ended for earlier settings; its result was discarded.",
+                "warning",
             )
             self._release_analysis_worker()
             return
         self.analysis_findings_preview.clear()
-        self.analysis_status.setText(f"Analysis failed: {error}")
+        self._set_analysis_status(f"Local review needs attention: {error}", "error")
         self._release_analysis_worker()
 
     def _release_analysis_worker(self) -> None:
@@ -2805,31 +2992,6 @@ class MainWindow(QMainWindow):
         self.analysis_thread = None
         self.active_analysis_revision = None
         self.update_analysis_controls()
-
-    def refresh_context_builder(self, _checked: bool = False) -> None:
-        if not self.engine or not self.current_entity:
-            self.clear_context_builder()
-            return
-        bundle = self.engine.build_context(
-            self.current_entity,
-            include_related=self.include_related_checkbox.isChecked(),
-            include_body=self.include_body_checkbox.isChecked(),
-        )
-        self.context_builder_preview.setPlainText(bundle.text)
-        self.context_builder_item_count = len(bundle.entities)
-        self.context_builder_summary.setText(
-            f"{self.context_builder_item_count} item(s) included. "
-            "Preview only; no AI service is contacted."
-        )
-
-    def copy_context(self) -> None:
-        text = self.context_builder_preview.toPlainText()
-        if not text:
-            return
-        QApplication.clipboard().setText(text)
-        self.context_builder_summary.setText(
-            f"Copied context for {self.context_builder_item_count} item(s) to the clipboard."
-        )
 
     @staticmethod
     def _metadata_list(entity: StoryEntity, key: str) -> list[str]:
@@ -2874,7 +3036,9 @@ class MainWindow(QMainWindow):
         self.characters_input.model().itemChanged.connect(self._mark_editor_dirty)
         self.locations_input.model().itemChanged.connect(self._mark_editor_dirty)
         self.plotlines_input.model().itemChanged.connect(self._mark_editor_dirty)
-        self.analysis_model_input.textChanged.connect(self._save_model_setting)
+        self.analysis_model_input.currentTextChanged.connect(
+            self._save_model_setting
+        )
 
     def _save_model_setting(self, model: str) -> None:
         model = model.strip()

@@ -12,6 +12,10 @@ datas += [
         str(root / "storyteller" / "assets" / "TheStorytellerAssistant_Logo.png"),
         "storyteller/assets",
     ),
+    (
+        str(root / "storyteller" / "assets" / "TheStorytellerAssistant_Logo.ico"),
+        "storyteller/assets",
+    ),
 ]
 
 a = Analysis(
@@ -43,6 +47,9 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
+    icon=str(
+        root / "storyteller" / "assets" / "TheStorytellerAssistant_Logo.ico"
+    ),
     codesign_identity=None,
     entitlements_file=None,
 )

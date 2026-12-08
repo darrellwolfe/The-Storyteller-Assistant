@@ -32,7 +32,7 @@ storyteller = "storyteller.app.main:main"
 include = ["storyteller*"]
 
 [tool.setuptools.package-data]
-"storyteller" = ["assets/*.png"]
+"storyteller" = ["assets/*.png", "assets/*.ico"]
 "storyteller.wiki" = ["*.json"]
 
 [tool.pytest.ini_options]

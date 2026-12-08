@@ -15,7 +15,7 @@ from storyteller.ai.models import (
     AnalysisResult,
 )
 from storyteller.engine.story_engine import StoryEngine
-from storyteller.branding import APP_LOGO_PATH
+from storyteller.branding import APP_ICON_PATH, APP_LOGO_PATH
 from storyteller.ui.main_window import MainWindow
 from storyteller.ui.themes import THEMES
 
@@ -151,38 +151,6 @@ def test_scene_dropdown_checks_survive_metadata_refresh(tmp_path: Path):
         window.close()
 
 
-def test_context_builder_previews_options_and_copies_explicitly(tmp_path: Path):
-    application = QApplication.instance() or QApplication([])
-    project = StoryEngine.create_project(tmp_path / "Novel")
-    engine = StoryEngine(project)
-    engine.create_entity("character", "Sarah")
-    scene = engine.create_entity("scene", "Arrival")
-    scene.body = "Sarah stepped from the train."
-    scene.metadata["characters"] = ["Sarah"]
-    engine.save_entity(scene)
-    engine.close()
-
-    window = MainWindow()
-    try:
-        window.open_project_instance(project.root)
-        assert window.project_navigator.select_path(scene.path)
-        assert window.editor_tabs.isTabEnabled(3)
-        assert "Sarah stepped from the train." in window.context_builder_preview.toPlainText()
-        assert "### Sarah (character)" in window.context_builder_preview.toPlainText()
-
-        window.include_related_checkbox.setChecked(False)
-        window.include_body_checkbox.setChecked(False)
-        preview = window.context_builder_preview.toPlainText()
-        assert "### Sarah (character)" not in preview
-        assert "Sarah stepped from the train." not in preview
-
-        window.copy_context_button.click()
-        assert application.clipboard().text() == preview
-        assert "Copied context for 1 item(s)" in window.context_builder_summary.text()
-    finally:
-        window.close()
-
-
 def test_ai_analysis_requires_context_review_and_explicit_consent(
     tmp_path: Path,
     monkeypatch,
@@ -198,9 +166,16 @@ def test_ai_analysis_requires_context_review_and_explicit_consent(
 
     class FakeProvider:
         display_name = "Fake local provider"
+        instances = []
 
-        def __init__(self):
+        @staticmethod
+        def list_installed_models():
+            return ("llama3.2", "qwen2.5:7b")
+
+        def __init__(self, model):
+            self.model = model
             self.request = None
+            self.__class__.instances.append(self)
 
         def analyze(self, request):
             self.request = request
@@ -216,27 +191,22 @@ def test_ai_analysis_requires_context_review_and_explicit_consent(
                 ),
             )
 
-    provider = FakeProvider()
     monkeypatch.setattr(
         "storyteller.ui.main_window.OllamaProvider",
-        lambda _model: provider,
+        FakeProvider,
     )
     window = MainWindow()
     try:
         window.open_project_instance(project.root)
-        assert window.editor_tabs.isTabEnabled(4)
-        assert not window.run_analysis_button.isEnabled()
-        assert not window.analysis_consent_checkbox.isChecked()
+        assert window.project_navigator.select_path(scene.path)
+        assert window.editor_tabs.isTabEnabled(3)
+        confirmed_text = []
+        monkeypatch.setattr(
+            window,
+            "confirm_ai_review",
+            lambda: confirmed_text.append(window.prepared_analysis_context) or True,
+        )
 
-        window.analysis_scope_input.setCurrentIndex(1)
-        window.prepare_analysis_button.click()
-        application.processEvents()
-
-        assert "The train arrived at dawn." in window.analysis_context_preview.toPlainText()
-        assert "nothing has been sent" in window.analysis_context_summary.text()
-        assert not window.run_analysis_button.isEnabled()
-
-        window.analysis_consent_checkbox.setChecked(True)
         assert window.run_analysis_button.isEnabled()
         window.run_analysis_button.click()
 
@@ -246,13 +216,70 @@ def test_ai_analysis_requires_context_review_and_explicit_consent(
             time.sleep(0.01)
         application.processEvents()
 
+        assert confirmed_text
+        assert "The train arrived at dawn." in confirmed_text[0]
+        provider = FakeProvider.instances[-1]
         assert provider.request is not None
         assert provider.request.kind == AnalysisKind.CONTINUITY
         assert "The train arrived at dawn." in provider.request.context
         assert "Finding 1: Timeline" in window.analysis_findings_preview.toPlainText()
-        assert not window.analysis_consent_checkbox.isChecked()
+        assert not window.analysis_approved
         window.analysis_kind_input.setCurrentIndex(1)
         assert not window.analysis_findings_preview.toPlainText()
+    finally:
+        window.close()
+
+
+def test_ai_analysis_uses_simple_review_cards_and_setup(monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.load_settings",
+        lambda: {"ollama_model": "missing-model"},
+    )
+    monkeypatch.setattr(
+        "storyteller.ui.main_window.save_settings",
+        lambda value: True,
+    )
+    monkeypatch.setattr(
+        "storyteller.ai.ollama_provider.OllamaProvider.list_installed_models",
+        lambda: ("llama3.2", "qwen2.5:7b"),
+    )
+    window = MainWindow()
+    try:
+        assert "Context Builder" not in [
+            window.editor_tabs.tabText(index)
+            for index in range(window.editor_tabs.count())
+        ]
+        assert window.analysis_preset_group.button(0).text().startswith(
+            "Quick Check"
+        )
+        assert (
+            window.analysis_preset_group.button(1).text()
+            .startswith("Character Review")
+        )
+        assert window.run_analysis_button.text() == "Start Review"
+        assert not hasattr(window, "analysis_context_preview")
+        assert not hasattr(window, "analysis_consent_checkbox")
+        window.editor_tabs.setTabEnabled(3, True)
+        window.editor_tabs.setCurrentIndex(3)
+        window.show()
+        application.processEvents()
+
+        window.analysis_model_input.setCurrentText("missing-model")
+        window.check_ollama_setup()
+        application.processEvents()
+
+        assert window.analysis_model_input.currentText() == "llama3.2"
+        assert window.analysis_model_input.count() == 2
+        assert "Ollama found 2 installed model(s)" in window.analysis_status.text()
+        assert window.analysis_status.property("status") == "warning"
+
+        window.analysis_preset_group.button(1).click()
+        assert window.analysis_kind_input.currentIndex() == 1
+        assert window.analysis_scope_input.currentIndex() == 0
+        window.analysis_preset_group.button(3).click()
+        assert window.analysis_kind_input.currentIndex() == 0
+        assert window.analysis_scope_input.currentIndex() == 1
     finally:
         window.close()
 
@@ -394,7 +421,7 @@ def test_keyboard_shortcuts_and_alt_mnemonics_are_available(monkeypatch):
         window.project_search_action.trigger()
         assert window.search_input.hasFocus()
         window.next_tab_action.trigger()
-        assert window.editor_tabs.currentIndex() == 7
+        assert window.editor_tabs.currentIndex() == 6
         window.previous_tab_action.trigger()
         assert window.editor_tabs.currentIndex() == 0
 
@@ -607,7 +634,7 @@ def test_review_mode_navigates_scenes_and_autosaves_separate_notes(tmp_path: Pat
     window = MainWindow()
     try:
         window.open_project_instance(project.root)
-        assert window.editor_tabs.isTabEnabled(5)
+        assert window.editor_tabs.isTabEnabled(4)
         assert window.review_scene_selector.count() == 2
         assert window.review_scene_selector.currentData() == str(earlier_scene.path)
         assert window.review_scene_text.toPlainText() == "First scene text."
@@ -679,8 +706,8 @@ def test_close_project_saves_pending_edits_and_keeps_application_open(
         assert window.project_navigator.project_root is None
         assert window.project_navigator.topLevelItemCount() == 0
         assert window.timeline_table.rowCount() == 0
+        assert not window.editor_tabs.isTabEnabled(3)
         assert not window.editor_tabs.isTabEnabled(4)
-        assert not window.editor_tabs.isTabEnabled(5)
 
         saved = StoryEngine.open_project(project.root)
         reopened_engine = StoryEngine(saved)
@@ -803,6 +830,7 @@ def test_placeholder_logo_is_used_in_window_and_about_dialog(monkeypatch):
     monkeypatch.setattr(QMessageBox, "exec", capture_about)
     try:
         assert APP_LOGO_PATH.is_file()
+        assert APP_ICON_PATH.is_file()
         assert not window.windowIcon().isNull()
 
         window.show_about()

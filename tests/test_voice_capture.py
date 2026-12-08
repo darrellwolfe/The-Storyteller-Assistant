@@ -188,12 +188,12 @@ def test_voice_capture_controls_follow_project_state(tmp_path: Path):
     window = MainWindow()
 
     try:
-        assert not window.editor_tabs.isTabEnabled(6)
+        assert not window.editor_tabs.isTabEnabled(5)
         assert not window.voice_record_button.isEnabled()
 
         window.open_project_instance(project.root)
         application.processEvents()
-        assert window.editor_tabs.isTabEnabled(6)
+        assert window.editor_tabs.isTabEnabled(5)
         assert window.voice_record_button.isEnabled()
 
         assert window.project_navigator.select_path(scene.path)
@@ -223,7 +223,7 @@ def test_voice_capture_controls_follow_project_state(tmp_path: Path):
             window.current_entity.path if window.current_entity else None,
         )
         assert "Unsaved user prose" in scene.path.read_text(encoding="utf-8")
-        assert not window.editor_tabs.isTabEnabled(6)
+        assert not window.editor_tabs.isTabEnabled(5)
         assert not window.voice_record_button.isEnabled()
     finally:
         window.close()

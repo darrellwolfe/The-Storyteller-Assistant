@@ -516,3 +516,38 @@ order.
   words or hyphenated names.
 - Added dashboard tests and verified the current project now lists Ana in the
   scene where her name appears in the manuscript text.
+
+## 2026-12-07
+
+- Replaced the technical standalone Context Builder tab with an integrated,
+  guided AI Analysis workflow.
+- Added plain-language review and scope preset buttons, a visible three-step
+  structure, larger consent control, clearer status cards, and a simplified
+  Run local review action.
+- Added Check Ollama Setup to list models already installed on the computer,
+  select an available model, and prevent known-missing models from running.
+- Replaced raw Ollama HTTP/JSON failures with actionable model-install,
+  service-start, and retry guidance.
+- Added provider and UI tests for model discovery, missing-model messages,
+  preset selection, setup recovery, and approval behavior.
+
+## 2026-12-07
+
+- Strengthened AI Analysis approval as an explicit action: the card now starts
+  with "ACTION REQUIRED" and the checkbox begins with "CHECK THIS BOX".
+- Added a high-contrast approval card and larger bordered checkbox indicator
+  using warning, surface, text, and focus colors from every built-in theme.
+- Changed the approval text and instruction to "APPROVED" and "APPROVAL
+  COMPLETE" after selection so the state remains clear even before the local
+  review runs.
+
+## 2026-12-07
+
+- Rebuilt AI Analysis from the ground up as a non-technical Story Coach tab.
+- Replaced setup terminology, preview tabs, and a separate consent checkbox with
+  four review cards and one Start Review action.
+- Moved the exact-text privacy review into one Start Local Review confirmation
+  dialog so the main screen remains simple for non-technical users.
+- Added a branded Windows ICO generated from the packaged logo and embedded it
+  in the PyInstaller executable, installer, package data, and shortcut icon
+  metadata; Windows app identity is also registered at launch.

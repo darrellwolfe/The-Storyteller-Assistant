@@ -36,8 +36,15 @@ class _FakeConnection:
         self.closed = False
         self.__class__.instances.append(self)
 
-    def request(self, method: str, path: str, body: bytes, headers: dict[str, str]):
-        self.request_data = (method, path, json.loads(body.decode("utf-8")), headers)
+    def request(
+        self,
+        method: str,
+        path: str,
+        body: bytes | None = None,
+        headers: dict[str, str] | None = None,
+    ):
+        payload = json.loads(body.decode("utf-8")) if body else None
+        self.request_data = (method, path, payload, headers)
 
     def getresponse(self):
         return _FakeResponse(self.response_body, self.response_status)
@@ -108,6 +115,49 @@ def test_ollama_provider_rejects_malformed_model_output(monkeypatch):
         OllamaProvider("llama3.2").analyze(
             AnalysisRequest(AnalysisKind.PLOT_TRACKING, "Story context")
         )
+
+
+def test_ollama_provider_explains_missing_model(monkeypatch):
+    _FakeConnection.response_status = 404
+    _FakeConnection.response_body = json.dumps(
+        {"error": "model 'llama3.2' not found, try pulling it first"}
+    )
+    monkeypatch.setattr(
+        "storyteller.ai.ollama_provider.http.client.HTTPConnection",
+        _FakeConnection,
+    )
+
+    with pytest.raises(AIProviderError) as error:
+        OllamaProvider("llama3.2").analyze(
+            AnalysisRequest(AnalysisKind.CONTINUITY, "Story context")
+        )
+
+    assert "does not have the model" in str(error.value)
+    assert "ollama pull llama3.2" in str(error.value)
+    assert "HTTP 404" not in str(error.value)
+
+
+def test_ollama_provider_lists_installed_model_names(monkeypatch):
+    _FakeConnection.response_status = 200
+    _FakeConnection.response_body = json.dumps(
+        {
+            "models": [
+                {"name": "qwen2.5:7b"},
+                {"name": "llama3.2"},
+                {"name": ""},
+                {"name": "llama3.2"},
+            ]
+        }
+    )
+    monkeypatch.setattr(
+        "storyteller.ai.ollama_provider.http.client.HTTPConnection",
+        _FakeConnection,
+    )
+
+    assert OllamaProvider.list_installed_models() == ("llama3.2", "qwen2.5:7b")
+    connection = _FakeConnection.instances[-1]
+    assert connection.request_data[0] == "GET"
+    assert connection.request_data[1] == "/api/tags"
 
 
 def test_analysis_request_requires_nonempty_bounded_context():

@@ -170,6 +170,37 @@ def _stylesheet(colors: dict[str, str]) -> str:
         QWidget#focusWritingArea {{
             background-color: transparent;
         }}
+        QLabel#analysisIntro {{
+            font-size: 13px;
+            padding: 4px 2px 10px 2px;
+        }}
+        QLabel#analysisStepHeading {{
+            font-size: 14px;
+            font-weight: 700;
+            color: {colors["focus"]};
+            margin-top: 5px;
+        }}
+        QWidget#analysisSetupCard {{
+            background-color: {colors["elevated"]};
+            border: 1px solid {colors["border"]};
+            border-radius: 10px;
+            padding: 8px;
+        }}
+        QPushButton#analysisPreset:checked {{
+            background-color: {colors["accent"]};
+            color: {colors["accent_text"]};
+            border: 2px solid {colors["focus"]};
+            font-weight: 700;
+        }}
+        QLabel#analysisStatus {{
+            border-radius: 7px;
+            padding: 8px;
+            font-size: 12px;
+        }}
+        QLabel#analysisStatus[status="neutral"] {{
+            color: {colors["secondary"]};
+            background-color: {colors["elevated"]};
+        }}
         QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus,
         QComboBox:focus, QTreeWidget:focus, QTableWidget:focus {{
             border: 2px solid {colors["focus"]};

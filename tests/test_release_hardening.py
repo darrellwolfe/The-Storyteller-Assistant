@@ -41,3 +41,16 @@ def test_application_settings_round_trip(tmp_path: Path, monkeypatch):
 
     assert save_settings({"ollama_model": "qwen3"})
     assert load_settings() == {"ollama_model": "qwen3"}
+
+
+def test_windows_executable_and_installer_use_branded_icon():
+    root = Path(__file__).resolve().parents[1]
+    spec = (root / "StorytellerAssistant.spec").read_text(encoding="utf-8")
+    installer = (root / "scripts" / "inno_setup.iss").read_text(
+        encoding="utf-8"
+    )
+
+    assert "TheStorytellerAssistant_Logo.ico" in spec
+    assert "icon=str(" in spec
+    assert "SetupIconFile=" in installer
+    assert (root / "storyteller" / "assets" / "TheStorytellerAssistant_Logo.ico").is_file()

@@ -133,7 +133,7 @@ def test_wiki_tab_is_available_without_a_project_and_filters_articles():
 
     try:
         assert window.engine is None
-        assert window.editor_tabs.isTabEnabled(7)
+        assert window.editor_tabs.isTabEnabled(6)
         assert window.wiki_result_count.text().endswith("articles")
         assert window.wiki_article_title.text() == "Select a reference article"
 

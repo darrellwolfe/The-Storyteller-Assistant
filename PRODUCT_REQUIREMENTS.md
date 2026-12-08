@@ -19,6 +19,13 @@ is optional, user-triggered, and never writes to Markdown files. The initial
 provider is local Ollama; project text is shown for review and requires
 explicit approval before it is sent to the local service.
 
+The Story Coach interface uses a non-technical review-card flow: choose the
+kind and depth of help, select Start Review, and confirm in one dialog that
+shows the exact text. Ollama setup lists installed models
+without sending project content, prevents known-missing models from running,
+and explains recovery steps in plain language. The internal context-building
+mechanism is not exposed as a separate user-facing tab.
+
 ## Phase 4 Review Mode
 
 Review Mode presents scenes in story-day order, shows their current timeline

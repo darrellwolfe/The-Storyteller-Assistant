@@ -212,11 +212,6 @@ are retained across reindexing and travel with the project folder.
 - Select any item and open the **Relationship Explorer** tab to see its direct
   links to characters, scenes, locations, and plotlines. Double-click a linked
   item to navigate to it.
-- Open **Context Builder** for a deterministic preview of the selected
-  Markdown item and its direct relationships. Choose whether to include related
-  items and Markdown body text, then use **Copy context** when you explicitly
-  want the preview on your clipboard. This feature runs locally and does not
-  contact an AI service or change project files.
 - Use **Review Mode** to move through scenes in story-day order, read each
   scene without editing it, and see its current timeline warnings. Write
   separate review notes; they autosave to Markdown sidecars under
@@ -335,11 +330,12 @@ and your story and project files remain yours and are not relicensed by the app.
 
 ## AI policy
 
-AI is optional. The **AI Analysis** tab provides continuity, character
-consistency, and plot-tracking analysis through a local Ollama instance. AI may
-offer evidence-based observations and questions, but it does not write,
-rewrite, or suggest replacement story prose. Analysis results are advisory
-and are never saved to Markdown files.
+AI is optional. The **Story Coach** tab provides a guided local review through
+Ollama. Choose a plain-language review such as **Quick Check**,
+**Character Review**, **Plot Thread Review**, or **Full Story Review**. AI may offer
+evidence-based observations and questions, but it does not write, rewrite, or
+suggest replacement story prose. Results are advisory and never saved to
+Markdown files.
 
 To enable analysis:
 
@@ -348,15 +344,18 @@ To enable analysis:
 2. Start Ollama locally and use a locally downloaded, non-cloud model. The
    application itself connects only to `127.0.0.1:11434`; it does not contact
    cloud AI providers. Ollama's own configuration is managed separately.
-3. In **AI Analysis**, choose an analysis type and context scope, then prepare
-   and review the exact context.
-4. Enter an installed model name, approve the local analysis, and select
-   **Analyze with local Ollama**.
+3. Open **Story Coach** and choose a review card: Quick Check, Character
+   Review, Plot Thread Review, or Full Story Review.
+4. Select **Check Ollama Setup**. Storyteller lists models already installed on
+   this computer and selects an available model. Nothing from the project is
+   sent during this setup check.
+5. Select **Start Review**. A single confirmation window shows the exact text
+   and explains that it stays on this computer. Select **Start Local Review**
+   there to begin.
 
 No analysis request occurs automatically. The application does not send
 project content until you have previewed it, checked the approval box, and
-started the analysis. Save Markdown changes before preparing context. The
-Context Builder remains local and does not send content to any provider.
+started the review. Save Markdown changes before preparing the preview.
 Whole-project context is limited to 100,000 characters; use the selected-item
 scope for larger projects.
 Live Ollama support was validated with a local `qwen2.5:7b` model. Analysis

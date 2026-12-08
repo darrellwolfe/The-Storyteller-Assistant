@@ -19,8 +19,8 @@
 - Timeline view
 - Character dashboard
 - Relationship explorer
-- [x] Deterministic Context Builder preview for a selected item and direct links
-- [x] Include-related and include-body controls with explicit clipboard copy
+- [x] Deterministic selected-item preview integrated into the guided AI review
+- [x] Plain-language Story Coach review cards and one Start Review action
 
 ### Phase 2A - Timeline foundation
 - [x] Read-only timeline ordered by story day
@@ -43,7 +43,7 @@
 
 ## Phase 3
 - [x] Provider-neutral analysis interface and local Ollama adapter
-- [x] User-reviewed context preview and explicit approval before analysis
+- [x] User-reviewed exact-text preview and explicit approval before analysis
 - [x] Continuity analysis
 - [x] Character consistency analysis
 - [x] Plot tracking

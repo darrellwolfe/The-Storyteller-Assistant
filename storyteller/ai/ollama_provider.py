@@ -6,7 +6,6 @@ import json
 from storyteller.ai.models import (
     AIProviderError,
     AnalysisFinding,
-    AnalysisKind,
     AnalysisRequest,
     AnalysisResult,
 )
@@ -49,6 +48,54 @@ class OllamaProvider:
     def display_name(self) -> str:
         return f"Ollama (local) - {self.model}"
 
+    @staticmethod
+    def list_installed_models(timeout: float = 5.0) -> tuple[str, ...]:
+        if timeout <= 0:
+            raise ValueError("Ollama timeout must be greater than zero.")
+        connection = http.client.HTTPConnection(
+            "127.0.0.1",
+            11434,
+            timeout=timeout,
+        )
+        try:
+            connection.request("GET", "/api/tags")
+            response = connection.getresponse()
+            response_body = response.read()
+            if response.status != 200:
+                raise AIProviderError(
+                    "Ollama is running, but Storyteller could not read its installed models."
+                )
+        except (OSError, http.client.HTTPException) as error:
+            raise AIProviderError(
+                "Ollama is not responding on this computer. Start the Ollama app, "
+                "then choose Check Ollama Setup again."
+            ) from error
+        finally:
+            connection.close()
+
+        try:
+            response_data = json.loads(response_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise AIProviderError(
+                "Ollama returned an unreadable list of installed models."
+            ) from error
+        if not isinstance(response_data, dict) or not isinstance(
+            response_data.get("models"), list
+        ):
+            raise AIProviderError("Ollama did not return a valid model list.")
+        return tuple(
+            sorted(
+                {
+                    name
+                    for item in response_data["models"]
+                    if isinstance(item, dict)
+                    and isinstance((name := item.get("name")), str)
+                    and name.strip()
+                },
+                key=str.casefold,
+            )
+        )
+
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
         payload = json.dumps(
             {
@@ -74,8 +121,18 @@ class OllamaProvider:
             response_body = response.read()
             if response.status != 200:
                 details = response_body.decode("utf-8", errors="replace")[:500]
+                if response.status == 404 and (
+                    "not found" in details.casefold()
+                    or "model" in details.casefold()
+                ):
+                    raise AIProviderError(
+                        f'Ollama does not have the model "{self.model}" installed. '
+                        f'In a terminal, run: ollama pull {self.model}. Then return '
+                        "here and choose Check Ollama Setup."
+                    )
                 raise AIProviderError(
-                    f"Local Ollama returned HTTP {response.status}: {details}"
+                    f"Local Ollama could not finish the analysis (HTTP {response.status}). "
+                    "Check Ollama, then try again."
                 )
         except (OSError, http.client.HTTPException) as error:
             raise AIProviderError(

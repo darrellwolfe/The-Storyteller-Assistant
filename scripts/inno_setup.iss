@@ -20,6 +20,7 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExeName}
+SetupIconFile=..\storyteller\assets\TheStorytellerAssistant_Logo.ico
 OutputDir={#OutputDir}
 OutputBaseFilename=The-Storyteller-Assistant-Setup-{#AppVersion}
 Compression=lzma

@@ -186,6 +186,8 @@ storyteller/
   web design tokens and Tailwind configuration live in `design/` and the
   repository root
 - Full-window Focus Mode with F11/Escape access and bottom-only presentation controls
+- Story Coach presents review cards and a single Start Review action; exact
+  text appears in the confirmation dialog before local-only Ollama use
 - Window-level `QAction` shortcuts for project creation, items, folders, save,
   open, search, spelling, Focus Mode, backup, restore, and tab navigation
 - Alt-key menu mnemonics and a Help menu shortcut reference
@@ -196,7 +198,6 @@ storyteller/
 - Type-aware editor with entity-specific fields and relationship selectors
 - Timeline
 - Relationship Explorer
-- Context Builder
 - Review Mode
 - Voice Capture
 - Reference Wiki
@@ -220,10 +221,10 @@ Entity types are created in the corresponding configured project folder.
 Relationship fields are selected from indexed entities; reclassifying an item
 updates its frontmatter type and moves it to the matching folder.
 
-The Context Builder derives its preview from the selected Markdown entity and
-its direct graph relationships. It never writes generated context to project
-files and only places the preview on the clipboard after an explicit user
-action.
+The Story Coach workflow uses the internal context builder to derive a selected
+Markdown entity and its direct graph relationships. That implementation detail
+is not exposed as a separate tab; its exact text is shown in one confirmation
+dialog before the user starts the local review.
 
 Review Mode reads scenes and warnings from the derived timeline. Review notes
 are separate project Markdown sidecars stored under `.storyteller/review-notes`;
