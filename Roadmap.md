@@ -24,6 +24,7 @@
 
 ### Phase 2A - Timeline foundation
 - [x] Read-only timeline ordered by story day
+- [x] Graphical story-day timeline with a switch back to the table view
 - [x] Show missing/invalid story days and missing POV, characters, or locations
 - [x] Detect gaps between assigned story days
 - [x] Open a timeline scene in the editor

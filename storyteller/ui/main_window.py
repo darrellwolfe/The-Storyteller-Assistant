@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QSplitter,
     QSpinBox,
+    QStackedWidget,
     QTabWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -71,6 +72,7 @@ from storyteller.ui.analysis_worker import AnalysisWorker
 from storyteller.ui.focus_mode import FocusModeOverlay
 from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
+from storyteller.ui.timeline_graphic import TimelineGraphicView
 from storyteller.ui.voice_transcription_worker import VoiceTranscriptionWorker
 from storyteller.wiki import (
     WikiArticle,
@@ -211,6 +213,23 @@ class MainWindow(QMainWindow):
         timeline_layout.setContentsMargins(0, 0, 0, 0)
         self.timeline_warnings = QLabel("Open a project to view its timeline.")
         self.timeline_warnings.setWordWrap(True)
+        timeline_mode_row = QHBoxLayout()
+        self.timeline_graphic_button = QPushButton("Visual Timeline")
+        self.timeline_table_button = QPushButton("Table")
+        self.timeline_graphic_button.setCheckable(True)
+        self.timeline_table_button.setCheckable(True)
+        self.timeline_graphic_button.setChecked(True)
+        self.timeline_graphic_button.setObjectName("timelineMode")
+        self.timeline_table_button.setObjectName("timelineMode")
+        self.timeline_mode_group = QButtonGroup(timeline_widget)
+        self.timeline_mode_group.setExclusive(True)
+        self.timeline_mode_group.addButton(self.timeline_graphic_button, 0)
+        self.timeline_mode_group.addButton(self.timeline_table_button, 1)
+        timeline_mode_row.addWidget(QLabel("View"))
+        timeline_mode_row.addWidget(self.timeline_graphic_button)
+        timeline_mode_row.addWidget(self.timeline_table_button)
+        timeline_mode_row.addStretch()
+
         self.timeline_table = QTableWidget(0, 6)
         self.timeline_table.setHorizontalHeaderLabels(
             ["Day", "Scene", "POV", "Characters", "Locations", "Warnings"]
@@ -225,8 +244,19 @@ class MainWindow(QMainWindow):
             5, QHeaderView.ResizeMode.Stretch
         )
         self.timeline_table.cellClicked.connect(self.open_timeline_row)
+        self.timeline_graphic = TimelineGraphicView()
+        self.timeline_graphic.scene_selected.connect(
+            self.open_timeline_scene_path
+        )
+        self.timeline_views = QStackedWidget()
+        self.timeline_views.addWidget(self.timeline_graphic)
+        self.timeline_views.addWidget(self.timeline_table)
+        self.timeline_mode_group.idClicked.connect(
+            self.timeline_views.setCurrentIndex
+        )
         timeline_layout.addWidget(self.timeline_warnings)
-        timeline_layout.addWidget(self.timeline_table)
+        timeline_layout.addLayout(timeline_mode_row)
+        timeline_layout.addWidget(self.timeline_views)
         self.navigation_tabs.addTab(timeline_widget, "Timeline")
         left_layout.addWidget(self.search_input)
         left_layout.addWidget(self.navigation_tabs)
@@ -1978,6 +2008,7 @@ class MainWindow(QMainWindow):
         self.project_navigator.setDragEnabled(False)
         self.search_input.clear()
         self.timeline_table.setRowCount(0)
+        self.timeline_graphic.clear_timeline()
         self.timeline_warnings.setText("Open a project to view its timeline.")
         self.select_entity(None)
         self.invalidate_analysis_preview()
@@ -2165,6 +2196,7 @@ class MainWindow(QMainWindow):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, str(entity.path))
                 self.timeline_table.setItem(row, column, item)
+        self.timeline_graphic.set_report(report)
 
         warning_parts = []
         if report.gaps:
@@ -2417,19 +2449,16 @@ class MainWindow(QMainWindow):
         item = self.timeline_table.item(row, 0)
         if item is None:
             return
-        path = Path(item.data(Qt.ItemDataRole.UserRole))
+        self.open_timeline_scene_path(str(item.data(Qt.ItemDataRole.UserRole)))
+
+    def open_timeline_scene_path(self, path_value: str) -> None:
+        if not self.engine:
+            return
+        path = Path(path_value)
         entity = next((item for item in self.engine.entities if item.path == path), None)
         if entity is not None:
             self.load_entity(entity)
             self.editor_tabs.setCurrentIndex(0)
-            if _column == 0 or _column == 5:
-                self.story_day_input.setFocus()
-            elif _column == 2:
-                self.pov_input.setFocus()
-            elif _column == 3:
-                self.characters_input.setFocus()
-            elif _column == 4:
-                self.locations_input.setFocus()
 
     def load_entity(self, entity: StoryEntity) -> None:
         self.loading_editor = True
@@ -3145,6 +3174,8 @@ class MainWindow(QMainWindow):
             return
         apply_theme(theme_name)
         self._apply_theme_selector_font()
+        if self.engine:
+            self.refresh_timeline()
         self.app_settings = load_settings()
         self.app_settings["theme"] = theme_name
         if save_settings(self.app_settings):

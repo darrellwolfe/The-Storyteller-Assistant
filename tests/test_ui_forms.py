@@ -355,6 +355,71 @@ def test_relationship_explorer_tab_opens_without_editor_selection(
         window.close()
 
 
+def test_timeline_offers_visual_and_table_views_with_clickable_cards(
+    tmp_path: Path,
+):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    character = engine.create_entity("character", "Sarah")
+    location = engine.create_entity("location", "Spokane")
+    later = engine.create_entity("scene", "Later")
+    later.metadata.update(
+        {
+            "story_day": 8,
+            "pov": "Sarah",
+            "characters": ["Sarah"],
+            "locations": ["Spokane"],
+        }
+    )
+    engine.save_entity(later)
+    earlier = engine.create_entity("scene", "Earlier")
+    earlier.metadata.update(
+        {
+            "story_day": 2,
+            "pov": "Sarah",
+            "characters": ["Sarah"],
+            "locations": ["Spokane"],
+        }
+    )
+    engine.save_entity(earlier)
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.show()
+        window.navigation_tabs.setCurrentIndex(1)
+        application.processEvents()
+
+        assert window.timeline_views.currentIndex() == 0
+        assert window.timeline_graphic.card_count == 2
+        assert window.timeline_graphic.card_paths == (
+            str(earlier.path),
+            str(later.path),
+        )
+        assert window.timeline_table.rowCount() == 2
+
+        point = window.timeline_graphic.mapFromScene(
+            window.timeline_graphic.card_center(0)
+        )
+        QTest.mouseClick(
+            window.timeline_graphic.viewport(),
+            Qt.MouseButton.LeftButton,
+            pos=point,
+        )
+        application.processEvents()
+        assert window.current_entity is not None
+        assert window.current_entity.path == earlier.path
+
+        window.timeline_table_button.click()
+        assert window.timeline_views.currentIndex() == 1
+        window.timeline_graphic_button.click()
+        assert window.timeline_views.currentIndex() == 0
+    finally:
+        window.close()
+
+
 def test_editor_autosaves_after_typing_stops(tmp_path: Path):
     application = QApplication.instance() or QApplication([])
     project = StoryEngine.create_project(tmp_path / "Novel")

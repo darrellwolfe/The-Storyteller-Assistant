@@ -94,6 +94,11 @@ time. Manuscript totals exclude frontmatter and non-scene entity bodies.
 Projects may define a target word count in `storyteller.json`. The UI displays
 completion and remaining words without modifying scene files.
 
+The Timeline offers both a graphical story-day canvas and the original table.
+The graphical canvas displays scene day, title, POV, character/location counts,
+warnings, and story-day gaps from the same deterministic metadata report. Both
+views open the selected scene in the editor and remain synchronized.
+
 Users may import Markdown or plain text and export selected items or assembled
 scenes as Markdown, plain text, or DOCX. Manuscript exports support title,
 copyright, and dedication front pages and never alter source scene Markdown.

@@ -43,6 +43,10 @@ storyteller/
 
 ### TimelineBuilder
 - Generate an ordered, read-only timeline from scene metadata
+- Supply one report to both the visual QGraphics scene and the detail table
+- Render scene cards with story day, POV, character/location counts, warnings,
+  and gap callouts
+- Emit scene selection from either view without persisting timeline layout
 - Report missing or invalid metadata, unresolved entity references, and gaps between story days
 - Keep timeline warnings derived from Markdown instead of persisting them
 

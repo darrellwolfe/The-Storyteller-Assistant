@@ -201,6 +201,17 @@ def _stylesheet(colors: dict[str, str]) -> str:
             color: {colors["secondary"]};
             background-color: {colors["elevated"]};
         }}
+        QGraphicsView#timelineGraphic {{
+            background-color: {colors["background"]};
+            border: 1px solid {colors["control_border"]};
+            border-radius: 8px;
+        }}
+        QPushButton#timelineMode:checked {{
+            background-color: {colors["accent"]};
+            color: {colors["accent_text"]};
+            border: 2px solid {colors["focus"]};
+            font-weight: 700;
+        }}
         QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus,
         QComboBox:focus, QTreeWidget:focus, QTableWidget:focus {{
             border: 2px solid {colors["focus"]};

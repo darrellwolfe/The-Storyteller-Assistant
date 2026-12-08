@@ -562,3 +562,13 @@ order.
   Relationship Explorer without an active editor item.
 - Documented that VS Code launches use `python.exe` and may retain Python's
   taskbar icon; the packaged Windows executable embeds the branded icon.
+
+## 2026-12-07
+
+- Added a graphical, metadata-driven Timeline canvas while retaining the
+  original detailed table.
+- Rendered scene cards with story day, title, POV, character/location counts,
+  warning states, connector markers, and gap callouts.
+- Added Visual Timeline/Table controls and click-to-open behavior in both views.
+- Kept both views synchronized from the same deterministic timeline report and
+  refreshed graphic colors when the application theme changes.

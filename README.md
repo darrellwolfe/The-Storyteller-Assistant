@@ -275,7 +275,10 @@ contributes to manuscript statistics and assembly.
 ## Timeline
 
 Choose the **Timeline** tab in the project navigator to view scenes in
-story-day order. Click a scene to load it in the editor. Scenes without a
+story-day order. Use **Visual Timeline** for a horizontal graphical canvas with
+scene cards, story-day markers, warnings, and gap callouts, or choose **Table**
+for the full metadata columns. Click a card or table row to load that scene in
+the editor. Scenes without a
 valid positive whole-number `story_day` appear after numbered scenes. The
 timeline flags missing or invalid days and missing POV, character, and
 location metadata, unresolved POV/character/location/plotline references, and
