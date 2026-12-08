@@ -318,14 +318,7 @@ class MediaBrowser(QWidget):
                 col = 0
                 row += 1
 
-        # Add stretch at the end
-        self.media_grid.addItem(
-            self.media_grid.columnStretch(0),
-            row + 1,
-            0,
-            1,
-            cols,
-        )
+        # Add spacing at the end (no stretch for grid layout, just ensure layout is complete)
 
         # Update status
         count = len(media_files)

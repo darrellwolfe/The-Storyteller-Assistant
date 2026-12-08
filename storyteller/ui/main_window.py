@@ -99,6 +99,9 @@ FEEDBACK_URL = (
     "https://github.com/darrellwolfe/The-Storyteller-Assistant/"
     "issues/new?template=feedback.yml"
 )
+LANDING_PAGE_URL = "https://darrellwolfe.github.io/The-Storyteller-Assistant/"
+REPOSITORY_URL = "https://github.com/darrellwolfe/The-Storyteller-Assistant"
+AI_SETUP_DOC_PATH = Path(__file__).parent.parent.parent / "AI_SETUP_GUIDE.md"
 
 
 class ExternalChangeSignal(QObject):
@@ -566,6 +569,17 @@ class MainWindow(QMainWindow):
         help_menu.addAction(
             "Keyboard &Shortcuts...", self.show_keyboard_shortcuts
         )
+        help_menu.addSeparator()
+        help_menu.addAction(
+            "Visit &Project Website...", self.open_landing_page
+        )
+        help_menu.addAction(
+            "Visit &Repository...", self.open_repository
+        )
+        help_menu.addAction(
+            "&AI Setup & Usage...", self.show_ai_setup_guide
+        )
+        help_menu.addSeparator()
         self.check_updates_action = help_menu.addAction(
             "Check for &Updates...", self.check_for_updates
         )
@@ -1080,6 +1094,71 @@ class MainWindow(QMainWindow):
                 )
             )
         dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
+        dialog.exec()
+
+    def open_landing_page(self) -> None:
+        if not QDesktopServices.openUrl(QUrl(LANDING_PAGE_URL)):
+            QMessageBox.information(
+                self,
+                "Visit Project Website",
+                "Open this address in your browser:\n\n"
+                f"{LANDING_PAGE_URL}",
+            )
+
+    def open_repository(self) -> None:
+        if not QDesktopServices.openUrl(QUrl(REPOSITORY_URL)):
+            QMessageBox.information(
+                self,
+                "Visit Repository",
+                "Open this address in your browser:\n\n"
+                f"{REPOSITORY_URL}",
+            )
+
+    def show_ai_setup_guide(self) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle("AI Setup & Usage Guide")
+        dialog.setWindowIcon(self.windowIcon())
+        dialog.resize(800, 600)
+
+        layout = QVBoxLayout(dialog)
+
+        browser = QTextBrowser()
+        browser.setMarkdown("")
+
+        if AI_SETUP_DOC_PATH.exists():
+            try:
+                with open(AI_SETUP_DOC_PATH, "r", encoding="utf-8") as f:
+                    markdown_content = f.read()
+                browser.setMarkdown(markdown_content)
+            except Exception as e:
+                self.logger.error(
+                    "Could not load AI setup guide from %s: %s",
+                    AI_SETUP_DOC_PATH,
+                    e,
+                )
+                browser.setMarkdown(
+                    "# AI Setup Guide\n\n"
+                    "Could not load the AI setup guide.\n\n"
+                    "For more information, visit the repository:\n\n"
+                    f"[GitHub Repository]({REPOSITORY_URL})"
+                )
+        else:
+            browser.setMarkdown(
+                "# AI Setup Guide\n\n"
+                "The AI setup guide is not available in this installation.\n\n"
+                "For more information, visit the repository:\n\n"
+                f"[GitHub Repository]({REPOSITORY_URL})"
+            )
+
+        layout.addWidget(browser)
+
+        button_layout = QHBoxLayout()
+        close_button = QPushButton("Close")
+        close_button.clicked.connect(dialog.accept)
+        button_layout.addStretch()
+        button_layout.addWidget(close_button)
+        layout.addLayout(button_layout)
+
         dialog.exec()
 
     def _build_character_dashboard(self) -> QWidget:
