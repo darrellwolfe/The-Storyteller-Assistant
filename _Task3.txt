@@ -19,7 +19,7 @@ Ingore any '_Task... txt' files, those are where I will be placing notes for thi
 Task Begins:
 -----------------------------------------------------------------------------------------------
 
-Review the project details and propose a starting point. 
+Review the project details and give me a full status update. 
 
 
 
