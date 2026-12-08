@@ -3,6 +3,26 @@
 This document is append-only. Entries record project changes in chronological
 order.
 
+## 2026-12-08
+
+- Added complete media management system with support for 28 file types
+  (images, audio, video, documents).
+- Implemented drag-and-drop media import with automatic organization into
+  category subdirectories.
+- Added MediaBrowser widget with visual grid display, thumbnails, and
+  category filtering.
+- Added media linking to story entities via frontmatter metadata storage.
+- Implemented Windows-style multi-select for scenes using Ctrl and Shift
+  modifiers.
+- Added range selection (Shift+Click) for selecting all items between two
+  selections.
+- Added toggle selection (Ctrl+Click) for adding/removing individual items.
+- Added new `entities_selected` signal for reactive multi-select updates.
+- Added comprehensive test suite with 24 tests for media and multi-select
+  functionality.
+- Updated project version to 0.3.0 to reflect feature enhancements.
+- Added complete documentation for media handling and multi-select workflows.
+
 ## 2026-12-06
 
 - Reviewed the product requirements, project vision, roadmap, architecture,

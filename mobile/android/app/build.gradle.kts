@@ -17,8 +17,8 @@ android {
         applicationId = "com.storytellerassistant.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = requestedVersionCode ?: 2
-        versionName = requestedVersionName ?: "0.2.0"
+        versionCode = requestedVersionCode ?: 3
+        versionName = requestedVersionName ?: "0.3.0"
     }
 
     if (
