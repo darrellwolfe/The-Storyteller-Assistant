@@ -664,3 +664,9 @@ order.
   red spell-check underlines.
 - Live spelling respects project and personal dictionaries and clears when
   the editor is cleared or the project closes.
+
+## 2026-12-09
+
+- Prepared release 0.3.2 with project text loading fixes, Windows-style
+  Ctrl+Shift range selection, the top-toolbar update notification, and live
+  spelling highlights.
