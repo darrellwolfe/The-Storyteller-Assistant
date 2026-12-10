@@ -667,6 +667,57 @@ order.
 
 ## 2026-12-09
 
+- Changed new-folder creation to always place folders at the project root.
+- Added folder and file context menus for rename and move operations.
+- Added folder/file hierarchy movement through drag-and-drop, Ctrl+Left,
+  Ctrl+Right, and documented these controls in Keyboard Shortcuts help.
+
+## 2026-12-09
+
+- Expanded project right-click menus with Copy and confirmed Delete actions.
+- Added collision-safe copying and project-safe deletion for folders and files.
+
+## 2026-12-09
+
+- Added external drag-and-drop media import to the project navigator and Media
+  tab.
+- Added individual media entries to the project navigator and an in-app image
+  preview pane.
+- Made the Media tab Import action visually distinct from filter and secondary
+  controls.
+
+## 2026-12-09
+
+- Expanded automatic media recognition for existing project PNG, JPG, JPEG,
+  GIF, WEBP, BMP, SVG, TIFF, audio, video, and document files.
+- Added a one-at-a-time in-app image viewer with Previous/Next controls,
+  project image position, and Left/Right keyboard navigation.
+
+## 2026-12-09
+
+- Added decimal story-day support alongside whole-number story days.
+- Added optional scene order and time-of-day metadata for scenes.
+- Updated timeline, table, and manuscript ordering to use story day, time,
+  scene order, and existing manual order fallbacks.
+
+## 2026-12-09
+
+- Moved live spelling analysis off the Qt UI thread and added a bounded,
+  cached spelling scan to prevent scene selection from freezing.
+- Added stale-result protection and ignored live highlighting for files over
+  100,000 characters.
+
+## 2026-12-09
+
 - Prepared release 0.3.2 with project text loading fixes, Windows-style
   Ctrl+Shift range selection, the top-toolbar update notification, and live
   spelling highlights.
+
+## 2026-12-09
+
+- Removed the Run StoryQL action from the Project menu.
+
+## 2026-12-09
+
+- Updated the public download page to use direct latest-release APK and
+  Windows installer URLs and added download-start status feedback.

@@ -1,5 +1,9 @@
 const repository = "darrellwolfe/The-Storyteller-Assistant";
 const releasesUrl = `https://github.com/${repository}/releases`;
+const latestAndroidUrl =
+  `https://github.com/${repository}/releases/latest/download/Storyteller-Android.apk`;
+const latestWindowsUrl =
+  `https://github.com/${repository}/releases/latest/download/The-Storyteller-Assistant-Setup.exe`;
 const releaseState = document.querySelector("#release-state");
 const stableWindows = document.querySelector("#stable-windows");
 const stableAndroid = document.querySelector("#stable-android");
@@ -15,6 +19,24 @@ function setStableDownload(link, url, availableLabel, fallbackLabel) {
   link.textContent = url ? availableLabel : fallbackLabel;
 }
 
+function prepareDirectDownload(link, filename) {
+  link.setAttribute("download", filename);
+  link.setAttribute("rel", "noopener");
+  link.addEventListener("click", () => {
+    releaseState.textContent =
+      `Download started: ${filename}. Check browser downloads if it does not open automatically.`;
+  });
+}
+
+prepareDirectDownload(
+  stableAndroid,
+  "Storyteller-Android.apk"
+);
+prepareDirectDownload(
+  stableWindows,
+  "The-Storyteller-Assistant-Setup.exe"
+);
+
 async function loadReleases() {
   try {
     const response = await fetch(
@@ -25,12 +47,14 @@ async function loadReleases() {
     const releases = (await response.json()).filter((release) => !release.draft);
     const stable = releases.find((release) => !release.prerelease);
     const beta = releases.find((release) => release.prerelease);
-    const stableWindowsUrl = stable
-      ? assetUrl(stable, "The-Storyteller-Assistant-Setup.exe")
-      : null;
-    const stableAndroidUrl = stable
-      ? assetUrl(stable, "Storyteller-Android.apk")
-      : null;
+    const stableWindowsUrl =
+      stable && assetUrl(stable, "The-Storyteller-Assistant-Setup.exe")
+        ? latestWindowsUrl
+        : null;
+    const stableAndroidUrl =
+      stable && assetUrl(stable, "Storyteller-Android.apk")
+        ? latestAndroidUrl
+        : null;
 
     setStableDownload(
       stableWindows,
@@ -64,8 +88,12 @@ async function loadReleases() {
     if (!windows || !android) return;
 
     document.querySelector("#beta-name").textContent = beta.name || beta.tag_name;
-    document.querySelector("#beta-windows").href = windows;
-    document.querySelector("#beta-android").href = android;
+    const betaWindows = document.querySelector("#beta-windows");
+    const betaAndroid = document.querySelector("#beta-android");
+    betaWindows.href = windows;
+    betaAndroid.href = android;
+    prepareDirectDownload(betaWindows, "The-Storyteller-Assistant-Beta-Setup.exe");
+    prepareDirectDownload(betaAndroid, "Storyteller-Beta-Android.apk");
     betaSection.hidden = false;
   } catch (error) {
     setStableDownload(
