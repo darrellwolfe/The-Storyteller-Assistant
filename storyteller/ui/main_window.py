@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -9,7 +10,16 @@ import wave
 from datetime import datetime, timezone
 
 from PySide6.QtCore import QObject, QIODevice, QProcess, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFont, QIcon, QKeySequence, QPixmap
+from PySide6.QtGui import (
+    QDesktopServices,
+    QFont,
+    QIcon,
+    QKeySequence,
+    QPixmap,
+    QColor,
+    QTextCharFormat,
+    QTextCursor,
+)
 from PySide6.QtMultimedia import (
     QAudio,
     QAudioDevice,
@@ -46,6 +56,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
     QTextBrowser,
+    QTextEdit,
 )
 
 from storyteller.engine.story_engine import StoryEngine
@@ -186,6 +197,10 @@ class MainWindow(QMainWindow):
         self.review_autosave_timer.setSingleShot(True)
         self.review_autosave_timer.setInterval(900)
         self.review_autosave_timer.timeout.connect(self.autosave_review_notes)
+        self.live_spelling_timer = QTimer(self)
+        self.live_spelling_timer.setSingleShot(True)
+        self.live_spelling_timer.setInterval(650)
+        self.live_spelling_timer.timeout.connect(self.refresh_live_spelling)
         self.voice_capture_timer = QTimer(self)
         self.voice_capture_timer.setInterval(100)
         self.voice_capture_timer.timeout.connect(self._write_voice_input)
@@ -1076,7 +1091,7 @@ class MainWindow(QMainWindow):
             "  Ctrl+Shift+click  Extend selection by range\n"
             "  Ctrl+PgUp        Previous enabled tab\n"
             "  Ctrl+PgDown      Next enabled tab\n"
-            "  F7              Check spelling\n"
+            "  F7              Check spelling (live highlights enabled)\n"
             "  F11             Toggle Focus Mode\n"
             "  Escape          Exit Focus Mode\n"
             "  F1              How to Use\n\n"
@@ -2293,6 +2308,7 @@ class MainWindow(QMainWindow):
         engine = self.engine
         self.engine = None
         engine.close()
+        self.clear_live_spelling()
 
         self.current_entity = None
         self.loaded_entity_signature = None
@@ -2804,6 +2820,7 @@ class MainWindow(QMainWindow):
         self.save_status_label.setText("")
         self.loading_editor = False
         self.refresh_statistics()
+        self.refresh_live_spelling()
 
     def update_editor_for_type(self, entity_type: str) -> None:
         normalized_type = entity_type.strip().casefold()
@@ -3463,6 +3480,7 @@ class MainWindow(QMainWindow):
                 widget.textChanged.connect(self._mark_editor_dirty)
             if hasattr(widget, "currentTextChanged"):
                 widget.currentTextChanged.connect(self._mark_editor_dirty)
+        self.body_editor.textChanged.connect(self.schedule_live_spelling)
         self.characters_input.model().itemChanged.connect(self._mark_editor_dirty)
         self.locations_input.model().itemChanged.connect(self._mark_editor_dirty)
         self.plotlines_input.model().itemChanged.connect(self._mark_editor_dirty)
@@ -3491,6 +3509,54 @@ class MainWindow(QMainWindow):
             self.logger.info("Theme changed to %s", theme_name)
         else:
             self.logger.error("Could not persist theme setting")
+
+    def schedule_live_spelling(self) -> None:
+        if getattr(self, "loading_editor", False):
+            return
+        self.live_spelling_timer.start()
+
+    def clear_live_spelling(self) -> None:
+        if hasattr(self, "live_spelling_timer"):
+            self.live_spelling_timer.stop()
+        self.body_editor.setExtraSelections([])
+
+    def refresh_live_spelling(self) -> None:
+        if (
+            not self.current_entity
+            or not self.engine
+            or getattr(self, "loading_editor", False)
+        ):
+            self.clear_live_spelling()
+            return
+
+        issues = check_spelling(
+            self.body_editor.toPlainText(),
+            self.engine.project.root,
+        )
+        misspelled = {issue.word for issue in issues}
+        if not misspelled:
+            self.body_editor.setExtraSelections([])
+            return
+
+        text = self.body_editor.toPlainText()
+        extra_selections = []
+        word_pattern = re.compile(r"[A-Za-z]+(?:['\u2019-][A-Za-z]+)*")
+        for match in word_pattern.finditer(text):
+            if match.group(0).strip("\u2019").casefold() not in misspelled:
+                continue
+            cursor = QTextCursor(self.body_editor.document())
+            cursor.setPosition(match.start())
+            cursor.setPosition(match.end(), QTextCursor.MoveMode.KeepAnchor)
+            selection = QTextEdit.ExtraSelection()
+            selection.cursor = cursor
+            selection.format.setUnderlineStyle(
+                QTextCharFormat.UnderlineStyle.SpellCheckUnderline
+            )
+            selection.format.setUnderlineColor(QColor("#e56b6f"))
+            extra_selections.append(selection)
+            if len(extra_selections) >= 500:
+                break
+        self.body_editor.setExtraSelections(extra_selections)
 
     def check_current_spelling(self) -> None:
         if not self.current_entity:
@@ -3550,6 +3616,7 @@ class MainWindow(QMainWindow):
             add_project_word(self.engine.project.root, word)
         else:
             add_personal_word(word)
+        self.refresh_live_spelling()
 
     def set_editor_font_family(self, family: str) -> None:
         self.app_settings = load_settings()
@@ -3749,6 +3816,7 @@ class MainWindow(QMainWindow):
         self.locations_input.clear_checked()
         self.plotlines_input.clear_checked()
         self.body_editor.clear()
+        self.clear_live_spelling()
         self.current_entity = None
         self.loaded_entity_signature = None
         self.editor_dirty = False

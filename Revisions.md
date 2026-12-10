@@ -657,3 +657,10 @@ order.
   instructions to the Keyboard Shortcuts help dialog.
 - Added a top-toolbar "Update Available" action that appears after automatic
   update discovery and opens the existing update confirmation flow.
+
+## 2026-12-09
+
+- Added debounced live spelling highlights to the main writing editor using
+  red spell-check underlines.
+- Live spelling respects project and personal dictionaries and clears when
+  the editor is cleared or the project closes.

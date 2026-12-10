@@ -1,4 +1,11 @@
 from pathlib import Path
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
+from storyteller.ui.main_window import MainWindow
+from storyteller.engine.story_engine import StoryEngine
 
 from storyteller.engine.spelling import (
     add_personal_word,
@@ -25,3 +32,25 @@ def test_project_dictionary_suppresses_custom_word(tmp_path: Path):
 
     path = project_dictionary_path(tmp_path)
     assert "velarion" in load_dictionary(path)
+
+
+def test_live_spelling_underlines_misspelled_text(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "Arrival")
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.project_navigator.select_path(scene.path)
+        window.body_editor.setPlainText("The train arrved at dawn.")
+        window.refresh_live_spelling()
+        application.processEvents()
+
+        selections = window.body_editor.extraSelections()
+        assert len(selections) >= 1
+        assert selections[0].cursor.selectedText() == "arrved"
+    finally:
+        window.close()
