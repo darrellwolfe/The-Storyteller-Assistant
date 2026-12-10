@@ -79,6 +79,43 @@ def test_timeline_ignores_non_scenes_and_allows_multiple_scenes_per_day(tmp_path
     assert report.gaps == ()
 
 
+def test_timeline_accepts_decimals_time_and_scene_order(tmp_path: Path):
+    scenes = [
+        _scene(
+            str(tmp_path / "late.md"),
+            "Late",
+            story_day="1.5",
+            time_of_day="18:00",
+            scene_order=2,
+        ),
+        _scene(
+            str(tmp_path / "morning.md"),
+            "Morning",
+            story_day=1,
+            time_of_day="08:30",
+            scene_order=1,
+        ),
+        _scene(
+            str(tmp_path / "afternoon.md"),
+            "Afternoon",
+            story_day=1.5,
+            time_of_day="14:00",
+            scene_order=1,
+        ),
+    ]
+
+    report = build_timeline(scenes)
+
+    assert [scene.entity.title for scene in report.scenes] == [
+        "Morning",
+        "Afternoon",
+        "Late",
+    ]
+    assert report.scenes[1].display_day == "1.5"
+    assert report.scenes[1].time_of_day == "14:00"
+    assert report.scenes[1].scene_order == 1
+
+
 def test_timeline_reports_unresolved_entity_references_case_insensitively(tmp_path: Path):
     scene = _scene(
         str(tmp_path / "scene.md"),

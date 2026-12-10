@@ -157,6 +157,7 @@ class MediaBrowser(QWidget):
     media_imported = Signal(str)  # Emits relative path
     media_deleted = Signal(str)   # Emits relative path
     media_linked = Signal(str)    # Emits relative path (for linking to scenes)
+    media_preview_requested = Signal(str)
 
     def __init__(self, engine: StoryEngine, parent=None):
         """Initialize media browser.
@@ -175,6 +176,7 @@ class MediaBrowser(QWidget):
 
     def _setup_ui(self) -> None:
         """Set up the user interface."""
+        self.setAcceptDrops(True)
         layout = QVBoxLayout()
         self.setLayout(layout)
 
@@ -199,6 +201,14 @@ class MediaBrowser(QWidget):
 
         # Import button
         import_btn = QPushButton("Import Media")
+        import_btn.setObjectName("accentImport")
+        import_btn.setProperty("accent", "true")
+        import_btn.setMinimumHeight(44)
+        import_btn.setMinimumWidth(150)
+        import_btn.setStyleSheet(
+            "QPushButton#accentImport { font-size: 14px; font-weight: 700; "
+            "padding: 10px 18px; }"
+        )
         import_btn.clicked.connect(self._import_media)
         header.addWidget(import_btn)
 
@@ -327,15 +337,14 @@ class MediaBrowser(QWidget):
         )
 
     def _open_media(self, media_relative_path: str) -> None:
-        """Open a media file with the system's default application.
+        """Request an in-application preview for a media file.
 
         Args:
             media_relative_path: Relative path to the media file.
         """
         full_path = self.engine.project.root / media_relative_path
         if full_path.exists():
-            import webbrowser
-            webbrowser.open(full_path.as_uri())
+            self.media_preview_requested.emit(media_relative_path)
         else:
             QMessageBox.warning(self, "File Not Found", f"Media file not found: {media_relative_path}")
 

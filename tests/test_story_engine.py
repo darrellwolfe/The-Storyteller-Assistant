@@ -208,6 +208,43 @@ def test_reorder_persists_manual_order_in_markdown(tmp_path: Path):
     engine.close()
 
 
+def test_move_and_rename_folder(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    top = engine.create_folder(project.root, "Worldbuilding")
+    child = engine.create_folder(top, "Old Name")
+
+    renamed = engine.rename_folder(child, "Regions")
+    moved = engine.move_folder(renamed, project.root)
+
+    assert renamed.name == "Regions"
+    assert moved == project.root / "Regions"
+    assert moved.is_dir()
+    engine.close()
+
+
+def test_copy_and_delete_project_items(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    folder = engine.create_folder(project.root, "Worldbuilding")
+    scene = engine.create_entity("scene", "Arrival")
+
+    copied_folder = engine.copy_project_item(folder)
+    copied_scene = engine.copy_project_item(scene.path)
+
+    assert copied_folder == project.root / "Worldbuilding Copy"
+    assert copied_folder.is_dir()
+    assert copied_scene == project.root / "Scenes" / "Arrival Copy.md"
+    assert copied_scene.is_file()
+
+    engine.delete_project_item(copied_folder)
+    engine.delete_project_item(copied_scene)
+
+    assert not copied_folder.exists()
+    assert not copied_scene.exists()
+    engine.close()
+
+
 def test_folder_creation_rejects_paths_outside_project(tmp_path: Path):
     project = StoryEngine.create_project(tmp_path / "Novel")
     engine = StoryEngine(project)

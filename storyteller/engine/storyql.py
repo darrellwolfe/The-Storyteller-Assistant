@@ -80,8 +80,18 @@ def _entity_field(entity: StoryEntity, field: str) -> list[str]:
         return [entity.title]
     if normalized == "status":
         return [str(entity.metadata.get("status", ""))]
-    if normalized in {"pov", "storyday", "description"}:
-        metadata_field = "story_day" if normalized == "storyday" else normalized
+    if normalized in {
+        "pov",
+        "storyday",
+        "description",
+        "sceneorder",
+        "timeofday",
+    }:
+        metadata_field = {
+            "storyday": "story_day",
+            "sceneorder": "scene_order",
+            "timeofday": "time_of_day",
+        }.get(normalized, normalized)
         value = entity.metadata.get(metadata_field)
         if isinstance(value, list):
             return [str(item) for item in value]

@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -47,7 +48,14 @@ def test_live_spelling_underlines_misspelled_text(tmp_path: Path):
         window.project_navigator.select_path(scene.path)
         window.body_editor.setPlainText("The train arrved at dawn.")
         window.refresh_live_spelling()
-        application.processEvents()
+        if window.live_spelling_thread is not None:
+            window.live_spelling_thread.join(timeout=5)
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            application.processEvents()
+            if window.body_editor.extraSelections():
+                break
+            time.sleep(0.01)
 
         selections = window.body_editor.extraSelections()
         assert len(selections) >= 1

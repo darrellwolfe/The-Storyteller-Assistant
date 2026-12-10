@@ -5,9 +5,9 @@ import time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QKeyEvent, QPalette
+from PySide6.QtGui import QImage, QKeyEvent, QPalette
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
+from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QMessageBox
 
 from storyteller.ai.models import (
     AnalysisFinding,
@@ -21,13 +21,99 @@ from storyteller.ui.main_window import MainWindow
 from storyteller.ui.themes import THEMES
 
 
+def test_dropped_media_imports_into_project(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    source = tmp_path / "dropped.png"
+    image = QImage(20, 20, QImage.Format.Format_RGB32)
+    image.fill(0x224488)
+    assert image.save(str(source))
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.show()
+        window.import_dropped_media(str(source))
+        application.processEvents()
+
+        imported = project.root / "Assets" / "Image" / "dropped.png"
+        assert imported.is_file()
+        assert window.media_preview_scroll.isVisible()
+    finally:
+        window.close()
+
+
+def test_media_file_selects_in_app_preview(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    image_path = project.root / "Assets" / "Image" / "test.png"
+    image_path.parent.mkdir(parents=True)
+    image = QImage(32, 24, QImage.Format.Format_RGB32)
+    image.fill(0x336699)
+    assert image.save(str(image_path))
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.show()
+        assert window.project_navigator.select_path(image_path)
+        assert not window.media_preview_label.pixmap().isNull()
+        application.processEvents()
+
+        assert window.media_preview_scroll.isVisible()
+        assert window.body_editor.isHidden()
+        assert window.metadata_row_widget.isHidden()
+        assert window.save_editor_button.isHidden()
+        assert window.body_label.isHidden()
+        assert not window.media_preview_label.pixmap().isNull()
+        assert window.current_entity is None
+    finally:
+        window.close()
+
+
+def test_create_folder_always_creates_at_project_root(tmp_path: Path, monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    engine.create_entity("scene", "Arrival")
+    engine.close()
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.project_navigator.select_path(project.root / "Scenes" / "Arrival.md")
+        monkeypatch.setattr(
+            QInputDialog,
+            "getText",
+            lambda *_args, **_kwargs: ("Worldbuilding", True),
+        )
+
+        window.create_folder()
+        application.processEvents()
+
+        assert (project.root / "Worldbuilding").is_dir()
+        assert not (project.root / "Scenes" / "Worldbuilding").exists()
+    finally:
+        window.close()
+
+
 def test_editor_fields_adapt_to_selected_entity_type(tmp_path: Path):
     application = QApplication.instance() or QApplication([])
     project = StoryEngine.create_project(tmp_path / "Novel")
     engine = StoryEngine(project)
     scene = engine.create_entity("scene", "Arrival")
     scene.body = "Scene prose"
-    scene.metadata.update({"pov": "Sarah", "story_day": 4, "characters": ["Sarah"]})
+    scene.metadata.update(
+        {
+            "pov": "Sarah",
+            "story_day": 4.5,
+            "scene_order": 2,
+            "time_of_day": "14:30",
+            "characters": ["Sarah"],
+        }
+    )
     engine.save_entity(scene)
     character = engine.create_entity("character", "Sarah")
     location = engine.create_entity("location", "Spokane")
@@ -44,6 +130,9 @@ def test_editor_fields_adapt_to_selected_entity_type(tmp_path: Path):
         assert window.current_entity is not None
         assert window.current_entity.title == "Arrival"
         assert window.body_editor.toPlainText() == "Scene prose"
+        assert window.story_day_input.text() == "4.5"
+        assert window.scene_order_input.text() == "2"
+        assert window.time_of_day_input.text() == "14:30"
         assert window.scene_fields.isVisible()
         assert not window.description_fields.isVisible()
         assert window.body_label.text() == "Scene text"
@@ -70,6 +159,8 @@ def test_editor_fields_adapt_to_selected_entity_type(tmp_path: Path):
         saved = window.engine.parser.parse(project.root / "Characters" / "Arrival.md")
         assert saved.type == "character"
         assert "story_day" not in saved.metadata
+        assert "scene_order" not in saved.metadata
+        assert "time_of_day" not in saved.metadata
         assert saved.body == "Scene prose"
     finally:
         window.close()
@@ -984,6 +1075,7 @@ def test_project_and_help_menus_keep_theme_in_toolbar():
             "New Folder...",
             "New Item...",
         } <= project_actions
+        assert not any("StoryQL" in action for action in project_actions)
         help_actions = {
             action.text().replace("&", "") for action in help_menu.actions()
         }

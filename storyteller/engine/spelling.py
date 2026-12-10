@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from functools import lru_cache
 
 from spellchecker import SpellChecker
 
@@ -79,20 +80,32 @@ def check_spelling(
     text: str,
     project_root: Path | None = None,
 ) -> tuple[SpellingIssue, ...]:
+    personal_words = load_dictionary(personal_dictionary_path())
+    project_words = (
+        load_dictionary(project_dictionary_path(project_root))
+        if project_root is not None
+        else set()
+    )
+    return _check_spelling_cached(
+        text,
+        tuple(sorted(personal_words)),
+        tuple(sorted(project_words)),
+    )
+
+
+@lru_cache(maxsize=32)
+def _check_spelling_cached(
+    text: str,
+    personal_words: tuple[str, ...],
+    project_words: tuple[str, ...],
+) -> tuple[SpellingIssue, ...]:
     words = [
         match.group(0).strip("’").casefold()
         for match in WORD_PATTERN.finditer(strip_markdown(text))
         if len(match.group(0)) > 2
     ]
     spell = SpellChecker(language="en")
-    spell.word_frequency.load_words(
-        load_dictionary(personal_dictionary_path())
-        | (
-            load_dictionary(project_dictionary_path(project_root))
-            if project_root is not None
-            else set()
-        )
-    )
+    spell.word_frequency.load_words(set(personal_words) | set(project_words))
     unknown = spell.unknown(words)
     counts = Counter(word for word in words if word in unknown)
     return tuple(

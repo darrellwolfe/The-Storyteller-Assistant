@@ -519,6 +519,154 @@ class StoryEngine:
         destination.mkdir()
         return destination
 
+    def move_folder(self, source: Path, destination_directory: Path) -> Path:
+        root = self.project.root.resolve()
+        source = source.resolve()
+        destination_directory = destination_directory.resolve()
+        try:
+            source.relative_to(root)
+            destination_directory.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Folders must stay inside the project.") from error
+        if source == root:
+            raise ValueError("The project root cannot be moved.")
+        if not source.is_dir():
+            raise ValueError(f"Folder does not exist: {source}")
+        if not destination_directory.is_dir():
+            raise ValueError(f"Destination folder does not exist: {destination_directory}")
+        if source.parent.resolve() == destination_directory:
+            return source
+        if destination_directory == source or source in destination_directory.parents:
+            raise ValueError("A folder cannot be moved inside itself.")
+
+        destination = destination_directory / source.name
+        counter = 2
+        while destination.exists():
+            destination = destination_directory / f"{source.name}-{counter}"
+            counter += 1
+        shutil.move(str(source), str(destination))
+        self.reindex()
+        return destination
+
+    def rename_folder(self, source: Path, name: str) -> Path:
+        root = self.project.root.resolve()
+        source = source.resolve()
+        folder_name = name.strip()
+        if (
+            not folder_name
+            or folder_name in {".", ".."}
+            or Path(folder_name).name != folder_name
+            or folder_name.casefold() == ".storyteller"
+        ):
+            raise ValueError("Enter a folder name without a path.")
+        try:
+            source.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Folders must stay inside the project.") from error
+        if source == root or not source.is_dir():
+            raise ValueError("Folder does not exist.")
+        destination = source.parent / folder_name
+        if destination.exists():
+            raise ValueError("A file or folder already has that name.")
+        source.rename(destination)
+        self.reindex()
+        return destination
+
+    def rename_entity(self, entity: "StoryEntity", name: str) -> Path:
+        title = name.strip()
+        if not title:
+            raise ValueError("Enter a name.")
+        filename = "".join(
+            character
+            if character.isalnum() or character in "._- "
+            else "-"
+            for character in title
+        ).strip()
+        filename = filename or "Untitled"
+        destination = entity.path.with_name(f"{filename}{entity.path.suffix}")
+        if destination.resolve() != entity.path.resolve():
+            if destination.exists():
+                raise ValueError("A file or folder already has that name.")
+            entity.path.rename(destination)
+            entity.path = destination
+        entity.title = title
+        entity.metadata["title"] = title
+        self.save_entity(entity)
+        return entity.path
+
+    def rename_file(self, source: Path, name: str) -> Path:
+        root = self.project.root.resolve()
+        source = source.resolve()
+        try:
+            source.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Project files must stay inside the project.") from error
+        if not source.is_file():
+            raise ValueError("File does not exist.")
+        clean_name = name.strip()
+        if not clean_name:
+            raise ValueError("Enter a name.")
+        destination = source.with_name(clean_name + source.suffix)
+        if destination.exists():
+            raise ValueError("A file or folder already has that name.")
+        source.rename(destination)
+        if source.suffix.casefold() in self.MARKDOWN_SUFFIXES:
+            self.reindex()
+        return destination
+
+    def copy_project_item(self, source: Path) -> Path:
+        root = self.project.root.resolve()
+        source = source.resolve()
+        try:
+            source.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Project items must stay inside the project.") from error
+        if source == root or source == root / "storyteller.json":
+            raise ValueError("The project root and project configuration cannot be copied.")
+        if ".storyteller" in source.parts:
+            raise ValueError("Internal project files cannot be copied.")
+        if source.is_dir():
+            destination = source.parent / f"{source.name} Copy"
+            counter = 2
+            while destination.exists():
+                destination = source.parent / f"{source.name} Copy {counter}"
+                counter += 1
+            shutil.copytree(source, destination)
+        elif source.is_file():
+            destination = source.with_name(f"{source.stem} Copy{source.suffix}")
+            counter = 2
+            while destination.exists():
+                destination = source.with_name(
+                    f"{source.stem} Copy {counter}{source.suffix}"
+                )
+                counter += 1
+            shutil.copy2(source, destination)
+        else:
+            raise ValueError("Project item does not exist.")
+        self.reindex()
+        return destination
+
+    def delete_project_item(self, source: Path) -> None:
+        root = self.project.root.resolve()
+        source = source.resolve()
+        try:
+            source.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Project items must stay inside the project.") from error
+        if source == root:
+            raise ValueError("The project root cannot be deleted.")
+        if source == root / "storyteller.json":
+            raise ValueError("The project configuration cannot be deleted.")
+        if ".storyteller" in source.parts:
+            raise ValueError("Internal project files cannot be deleted.")
+        if source.is_dir():
+            shutil.rmtree(source)
+        elif source.is_file():
+            source.unlink()
+        else:
+            raise ValueError("Project item does not exist.")
+        self.reindex()
+
     def move_entity(self, entity: StoryEntity, destination_directory: Path) -> StoryEntity:
         root = self.project.root.resolve()
         destination_directory = destination_directory.resolve()

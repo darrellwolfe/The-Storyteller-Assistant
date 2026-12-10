@@ -122,3 +122,24 @@ def test_manuscript_markdown_uses_front_pages_and_story_order():
     assert manuscript.index("# Test Novel") < manuscript.index("Copyright Test")
     assert manuscript.index("Copyright Test") < manuscript.index("# Dedication")
     assert manuscript.index("# Second") < manuscript.index("# First")
+
+
+def test_manuscript_uses_decimal_day_time_and_scene_order():
+    late = StoryEntity(
+        path=Path("Scenes/Late.md"),
+        type="scene",
+        title="Late",
+        body="Late.",
+        metadata={"story_day": 1.5, "time_of_day": "18:00", "scene_order": 2},
+    )
+    morning = StoryEntity(
+        path=Path("Scenes/Morning.md"),
+        type="scene",
+        title="Morning",
+        body="Morning.",
+        metadata={"story_day": 1.5, "time_of_day": "08:00", "scene_order": 1},
+    )
+
+    manuscript = assemble_markdown([late, morning])
+
+    assert manuscript.index("# Morning") < manuscript.index("# Late")

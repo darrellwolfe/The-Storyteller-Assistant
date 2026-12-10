@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QPlainTextEdit,
     QSplitter,
+    QScrollArea,
     QSpinBox,
     QStackedWidget,
     QTabWidget,
@@ -62,7 +63,7 @@ from PySide6.QtWidgets import (
 from storyteller.engine.story_engine import StoryEngine
 from storyteller import __version__
 from storyteller.engine.manuscript import assemble_markdown
-from storyteller.engine.media_manager import MediaManager
+from storyteller.engine.media_manager import MEDIA_TYPES, MediaManager
 from storyteller.engine.spelling import (
     add_personal_word,
     add_project_word,
@@ -102,6 +103,21 @@ from storyteller.wiki import (
     load_articles,
     search_articles,
 )
+
+
+class LiveSpellingWorker(QObject):
+    completed = Signal(int, object)
+
+    def __init__(self, revision: int, text: str, project_root: Path):
+        super().__init__()
+        self.revision = revision
+        self.text = text
+        self.project_root = project_root
+
+    def run(self) -> None:
+        issues = check_spelling(self.text, self.project_root)
+        misspelled = tuple(sorted({issue.word for issue in issues}))
+        self.completed.emit(self.revision, misspelled)
 from storyteller.watcher.file_watcher import ProjectFileWatcher
 
 
@@ -172,6 +188,11 @@ class MainWindow(QMainWindow):
         self.update_download_thread: Thread | None = None
         self.update_check_automatic = False
         self.pending_update: ReleaseInfo | None = None
+        self.current_media_path: Path | None = None
+        self.current_media_pixmap: QPixmap | None = None
+        self.live_spelling_revision = 0
+        self.live_spelling_worker: LiveSpellingWorker | None = None
+        self.live_spelling_thread: Thread | None = None
         self.wiki_articles = load_articles()
         self.wiki_articles_by_id = {
             article.id: article for article in self.wiki_articles
@@ -260,9 +281,18 @@ class MainWindow(QMainWindow):
         self.navigation_tabs = QTabWidget()
         self.project_navigator = ProjectNavigator()
         self.project_navigator.entity_selected.connect(self.select_entity)
+        self.project_navigator.media_selected.connect(self.select_media)
+        self.project_navigator.media_import_requested.connect(self.import_dropped_media)
+        self.project_navigator.media_navigation_requested.connect(
+            self.navigate_media_preview
+        )
         self.project_navigator.entities_selected.connect(self._handle_multi_select)
         self.project_navigator.move_requested.connect(self.move_entity)
         self.project_navigator.reorder_requested.connect(self.reorder_entities)
+        self.project_navigator.rename_requested.connect(self.rename_project_item)
+        self.project_navigator.copy_requested.connect(self.copy_project_item)
+        self.project_navigator.delete_requested.connect(self.delete_project_item)
+        self.project_navigator.new_folder_requested.connect(self.create_folder)
         self.navigation_tabs.addTab(self.project_navigator, "Project")
 
         timeline_widget = QWidget()
@@ -287,18 +317,27 @@ class MainWindow(QMainWindow):
         timeline_mode_row.addWidget(self.timeline_table_button)
         timeline_mode_row.addStretch()
 
-        self.timeline_table = QTableWidget(0, 6)
+        self.timeline_table = QTableWidget(0, 8)
         self.timeline_table.setHorizontalHeaderLabels(
-            ["Day", "Scene", "POV", "Characters", "Locations", "Warnings"]
+            [
+                "Day",
+                "Time",
+                "Order",
+                "Scene",
+                "POV",
+                "Characters",
+                "Locations",
+                "Warnings",
+            ]
         )
         self.timeline_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.timeline_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.timeline_table.setSortingEnabled(False)
         self.timeline_table.horizontalHeader().setSectionResizeMode(
-            1, QHeaderView.ResizeMode.Stretch
+            3, QHeaderView.ResizeMode.Stretch
         )
         self.timeline_table.horizontalHeader().setSectionResizeMode(
-            5, QHeaderView.ResizeMode.Stretch
+            7, QHeaderView.ResizeMode.Stretch
         )
         self.timeline_table.cellClicked.connect(self.open_timeline_row)
         self.timeline_graphic = TimelineGraphicView()
@@ -336,6 +375,10 @@ class MainWindow(QMainWindow):
         self.pov_input.setPlaceholderText("Select point of view")
         self.story_day_input = QLineEdit()
         self.story_day_input.setPlaceholderText("Story day")
+        self.scene_order_input = QLineEdit()
+        self.scene_order_input.setPlaceholderText("1")
+        self.time_of_day_input = QLineEdit()
+        self.time_of_day_input.setPlaceholderText("08:30")
 
         metadata_layout.addWidget(QLabel("Title"))
         metadata_layout.addWidget(self.title_input)
@@ -351,7 +394,9 @@ class MainWindow(QMainWindow):
         self.description_label = QLabel("Description")
         self.description_input.setPlaceholderText("Description")
 
-        self.editor_panel_layout.addLayout(metadata_layout)
+        self.metadata_row_widget = QWidget()
+        self.metadata_row_widget.setLayout(metadata_layout)
+        self.editor_panel_layout.addWidget(self.metadata_row_widget)
         description_layout = QHBoxLayout()
         description_layout.addWidget(self.description_label)
         description_layout.addWidget(self.description_input)
@@ -363,6 +408,10 @@ class MainWindow(QMainWindow):
         second_row.addWidget(self.pov_input)
         second_row.addWidget(QLabel("Story day"))
         second_row.addWidget(self.story_day_input)
+        second_row.addWidget(QLabel("Scene order"))
+        second_row.addWidget(self.scene_order_input)
+        second_row.addWidget(QLabel("Time"))
+        second_row.addWidget(self.time_of_day_input)
         scene_fields_layout = QVBoxLayout()
         scene_fields_layout.addLayout(second_row)
         scene_fields_layout.addWidget(QLabel("Characters"))
@@ -380,9 +429,34 @@ class MainWindow(QMainWindow):
         self.body_editor = QPlainTextEdit()
         self.body_editor.setObjectName("storyEditor")
         self.editor_panel_layout.addWidget(self.body_editor)
-        save_button = QPushButton("Save")
-        save_button.clicked.connect(self.save_current)
-        self.editor_panel_layout.addWidget(save_button)
+        self.media_preview_scroll = QScrollArea()
+        self.media_preview_scroll.setWidgetResizable(True)
+        self.media_preview_scroll.setHidden(True)
+        self.media_preview_label = QLabel()
+        self.media_preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.media_preview_scroll.setWidget(self.media_preview_label)
+        self.editor_panel_layout.addWidget(self.media_preview_scroll)
+        media_preview_controls = QHBoxLayout()
+        self.media_preview_previous_button = QPushButton("Previous Image")
+        self.media_preview_next_button = QPushButton("Next Image")
+        self.media_preview_position_label = QLabel("")
+        self.media_preview_position_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.media_preview_previous_button.clicked.connect(
+            lambda: self.navigate_media_preview(-1)
+        )
+        self.media_preview_next_button.clicked.connect(
+            lambda: self.navigate_media_preview(1)
+        )
+        media_preview_controls.addWidget(self.media_preview_previous_button)
+        media_preview_controls.addWidget(self.media_preview_position_label, 1)
+        media_preview_controls.addWidget(self.media_preview_next_button)
+        self.media_preview_controls_widget = QWidget()
+        self.media_preview_controls_widget.setLayout(media_preview_controls)
+        self.media_preview_controls_widget.setHidden(True)
+        self.editor_panel_layout.addWidget(self.media_preview_controls_widget)
+        self.save_editor_button = QPushButton("Save")
+        self.save_editor_button.clicked.connect(self.save_current)
+        self.editor_panel_layout.addWidget(self.save_editor_button)
 
         self.editor_tabs = QTabWidget()
         self.editor_tabs.addTab(editor, "Editor")
@@ -516,9 +590,6 @@ class MainWindow(QMainWindow):
         )
         project_menu.addAction(
             "&Preview Manuscript...", self.preview_manuscript
-        )
-        project_menu.addAction(
-            "Run Story&QL...", self.run_storyql
         )
         project_menu.addAction(
             "Set &Author Name...", self.set_author_name
@@ -1063,6 +1134,9 @@ class MainWindow(QMainWindow):
             "Light, Dark, and Sepia.\n"
             "5. Browse the Project tree and the Timeline, Review Mode, Voice "
             "Capture, and Wiki tabs to organize and explore your work.\n"
+            "For scenes, Story day accepts decimals, Scene order controls "
+            "sequence within a day, and Time accepts 24-hour values such as "
+            "08:30 or 18:00.\n"
             "6. Choose Project > Create Starter Project for a guided sample "
             "project.\n"
             "7. Choose Project > Create Backup or Restore from Backup to protect "
@@ -1089,6 +1163,10 @@ class MainWindow(QMainWindow):
             "  Ctrl+click      Toggle item selection\n"
             "  Shift+click     Select a range of items\n"
             "  Ctrl+Shift+click  Extend selection by range\n"
+            "  Ctrl+Left       Move a folder/item up one hierarchy level\n"
+            "  Ctrl+Right      Move a folder/item into the previous folder\n"
+            "  Right-click     Rename or move a folder/item\n"
+            "  Right-click     Copy or delete a folder/item (confirmation required)\n"
             "  Ctrl+PgUp        Previous enabled tab\n"
             "  Ctrl+PgDown      Next enabled tab\n"
             "  F7              Check spelling (live highlights enabled)\n"
@@ -2511,6 +2589,8 @@ class MainWindow(QMainWindow):
             entity = scene.entity
             values = (
                 scene.display_day,
+                scene.time_of_day,
+                str(scene.scene_order) if scene.scene_order is not None else "",
                 entity.title,
                 str(entity.metadata.get("pov", "")),
                 self._join_metadata(entity, "characters"),
@@ -2526,7 +2606,15 @@ class MainWindow(QMainWindow):
         warning_parts = []
         if report.gaps:
             ranges = [
-                str(start) if start == end else f"{start}-{end}"
+                (
+                    str(int(start))
+                    if start.is_integer() and end.is_integer() and start == end
+                    else (
+                        f"{int(start)}-{int(end)}"
+                        if start.is_integer() and end.is_integer()
+                        else f"{start:g}-{end:g}"
+                    )
+                )
                 for start, end in report.gaps
             ]
             warning_parts.append("Gaps in story days: " + ", ".join(ranges))
@@ -2744,24 +2832,175 @@ class MainWindow(QMainWindow):
             return
         self.display_project(text)
 
+    def import_dropped_media(self, source_path: str) -> None:
+        if not self.engine:
+            return
+        source = Path(source_path)
+        try:
+            if self.media_manager is None:
+                self.media_manager = MediaManager(self.engine)
+            imported = self.media_manager.import_media(source)
+        except (OSError, ValueError, RuntimeError) as error:
+            self.logger.exception("Unable to import dropped media")
+            QMessageBox.warning(self, "Unable to import media", str(error))
+            return
+        self.refresh_project()
+        if self.media_browser is not None:
+            self.media_browser._refresh_media_list()
+        self.project_navigator.select_path(imported.path)
+
+    def select_media(self, media_path: str) -> None:
+        if not self.engine:
+            return
+        path = Path(media_path)
+        if not path.is_absolute():
+            path = self.engine.project.root / path
+        if not path.is_file():
+            return
+        self.current_media_path = path.resolve()
+
+        self.current_entity = None
+        self.loaded_entity_signature = None
+        self.editor_dirty = False
+        self.metadata_row_widget.setHidden(True)
+        self.save_editor_button.setHidden(True)
+        self.scene_fields.setHidden(True)
+        self.description_fields.setHidden(True)
+        self.description_input.clear()
+        self.body_editor.clear()
+        self.body_editor.setHidden(True)
+        self.body_label.setHidden(True)
+        self.media_preview_scroll.setHidden(False)
+
+        if path.suffix.casefold() in MEDIA_TYPES["image"]:
+            pixmap = QPixmap(str(path))
+            if pixmap.isNull():
+                self.current_media_pixmap = None
+                self.media_preview_label.setPixmap(QPixmap())
+                self.media_preview_label.setText("Unable to preview this image.")
+            else:
+                self.current_media_pixmap = pixmap
+                self.media_preview_label.setPixmap(pixmap)
+                self.media_preview_label.setText("")
+                QTimer.singleShot(0, self._refresh_media_preview_pixmap)
+        else:
+            self.media_preview_label.setPixmap(QPixmap())
+            self.media_preview_label.setText(
+                f"{path.suffix.upper().lstrip('.') or 'Media'} file\n\n{path.name}"
+            )
+
+        if path.suffix.casefold() in MEDIA_TYPES["image"]:
+            self.media_preview_controls_widget.setHidden(False)
+            images = self._project_media_paths("image")
+            if path.resolve() in images:
+                index = images.index(path.resolve())
+                self.media_preview_position_label.setText(
+                    f"{index + 1} of {len(images)}"
+                )
+            else:
+                self.media_preview_position_label.setText("")
+            self.media_preview_previous_button.setEnabled(index > 0 if path.resolve() in images else False)
+            self.media_preview_next_button.setEnabled(
+                index + 1 < len(images) if path.resolve() in images else False
+            )
+        else:
+            self.media_preview_controls_widget.setHidden(True)
+
+    def _project_media_paths(self, category: str) -> list[Path]:
+        if not self.engine:
+            return []
+        extensions = MEDIA_TYPES.get(category, set())
+        return sorted(
+            (
+                path.resolve()
+                for path in self.engine.project.root.rglob("*")
+                if path.is_file()
+                and path.suffix.casefold() in extensions
+                and ".storyteller" not in path.parts
+            ),
+            key=lambda path: path.as_posix().casefold(),
+        )
+
+    def _refresh_media_preview_pixmap(self) -> None:
+        if (
+            self.current_media_pixmap is None
+            or self.media_preview_scroll.isHidden()
+        ):
+            return
+        viewport = self.media_preview_scroll.viewport().size()
+        if viewport.width() < 20 or viewport.height() < 20:
+            QTimer.singleShot(50, self._refresh_media_preview_pixmap)
+            return
+        scaled = self.current_media_pixmap.scaled(
+            max(viewport.width() - 20, 20),
+            max(viewport.height() - 20, 20),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        self.media_preview_label.setPixmap(scaled)
+        self.media_preview_label.setText("")
+
+    def navigate_media_preview(self, offset: int) -> None:
+        if self.current_media_path is None:
+            return
+        images = self._project_media_paths("image")
+        if self.current_media_path not in images:
+            return
+        index = images.index(self.current_media_path)
+        destination = index + offset
+        if 0 <= destination < len(images):
+            self.project_navigator.select_path(images[destination])
+
+    def keyPressEvent(self, event) -> None:
+        if self.current_media_path is not None and not event.modifiers():
+            if event.key() == Qt.Key.Key_Left:
+                self.navigate_media_preview(-1)
+                event.accept()
+                return
+            if event.key() == Qt.Key.Key_Right:
+                self.navigate_media_preview(1)
+                event.accept()
+                return
+        super().keyPressEvent(event)
+
     def select_entity(self, path: Path | None) -> None:
         if path is None or not self.engine:
             self.current_entity = None
+            self.current_media_path = None
+            self.current_media_pixmap = None
+            self.metadata_row_widget.setHidden(False)
+            self.save_editor_button.setHidden(False)
+            self.body_label.setHidden(False)
+            self.media_preview_scroll.setHidden(True)
+            self.media_preview_controls_widget.setHidden(True)
             self.invalidate_analysis_preview()
             self.title_input.clear()
             self.type_input.setCurrentIndex(0)
             self.status_input.setCurrentIndex(0)
             self.pov_input.setCurrentText("")
             self.story_day_input.clear()
+            self.scene_order_input.clear()
+            self.time_of_day_input.clear()
             self.characters_input.set_options([], [])
             self.locations_input.set_options([], [])
             self.plotlines_input.set_options([], [])
             self.description_input.clear()
             self.description_input.setEnabled(False)
+            self.scene_fields.setHidden(False)
+            self.description_fields.setHidden(True)
             self.body_label.setText("Content")
             self.body_editor.clear()
+            self.body_editor.setHidden(False)
+            self.media_preview_scroll.setHidden(True)
             self.refresh_character_dashboard_selector()
             self.refresh_relationship_explorer_selector()
+            return
+        if path.suffix.casefold() in {
+            extension
+            for extensions in MEDIA_TYPES.values()
+            for extension in extensions
+        }:
+            self.select_media(str(path))
             return
         entity = next((item for item in self.engine.entities if item.path == path), None)
         if entity is None:
@@ -2788,12 +3027,21 @@ class MainWindow(QMainWindow):
     def load_entity(self, entity: StoryEntity) -> None:
         self.loading_editor = True
         self.current_entity = entity
+        self.current_media_path = None
+        self.current_media_pixmap = None
+        self.metadata_row_widget.setHidden(False)
+        self.save_editor_button.setHidden(False)
+        self.body_label.setHidden(False)
+        self.media_preview_scroll.setHidden(True)
+        self.media_preview_controls_widget.setHidden(True)
         self.invalidate_analysis_preview()
         self.title_input.setText(entity.title)
         self.type_input.setCurrentText(entity.type)
         self.status_input.setCurrentText(str(entity.metadata.get("status", "draft")))
         self.pov_input.setCurrentText(str(entity.metadata.get("pov", "")))
         self.story_day_input.setText(str(entity.metadata.get("story_day", "")))
+        self.scene_order_input.setText(str(entity.metadata.get("scene_order", "")))
+        self.time_of_day_input.setText(str(entity.metadata.get("time_of_day", "")))
         self.characters_input.set_options(
             self._entity_titles("character"),
             self._metadata_list(entity, "characters"),
@@ -2808,6 +3056,8 @@ class MainWindow(QMainWindow):
         )
         is_character = entity.type.strip().casefold().rstrip("s") == "character"
         self.description_input.setText(str(entity.metadata.get("description", "")))
+        self.body_editor.setHidden(False)
+        self.media_preview_scroll.setHidden(True)
         self.body_editor.setPlainText(entity.body)
         self.update_editor_for_type(entity.type)
         self.refresh_character_dashboard_selector(
@@ -3470,6 +3720,8 @@ class MainWindow(QMainWindow):
             self.type_input,
             self.pov_input,
             self.story_day_input,
+            self.scene_order_input,
+            self.time_of_day_input,
             self.description_input,
             self.body_editor,
             self.characters_input,
@@ -3518,6 +3770,8 @@ class MainWindow(QMainWindow):
     def clear_live_spelling(self) -> None:
         if hasattr(self, "live_spelling_timer"):
             self.live_spelling_timer.stop()
+        if hasattr(self, "live_spelling_revision"):
+            self.live_spelling_revision += 1
         self.body_editor.setExtraSelections([])
 
     def refresh_live_spelling(self) -> None:
@@ -3529,11 +3783,40 @@ class MainWindow(QMainWindow):
             self.clear_live_spelling()
             return
 
-        issues = check_spelling(
-            self.body_editor.toPlainText(),
+        text = self.body_editor.toPlainText()
+        if len(text) > 100_000:
+            self.body_editor.setExtraSelections([])
+            return
+
+        self.live_spelling_revision += 1
+        revision = self.live_spelling_revision
+        if self.live_spelling_thread and self.live_spelling_thread.is_alive():
+            self.live_spelling_timer.start()
+            return
+
+        self.live_spelling_worker = LiveSpellingWorker(
+            revision,
+            text,
             self.engine.project.root,
         )
-        misspelled = {issue.word for issue in issues}
+        self.live_spelling_worker.completed.connect(
+            self._live_spelling_completed
+        )
+        self.live_spelling_thread = Thread(
+            target=self.live_spelling_worker.run,
+            name="storyteller-live-spelling",
+            daemon=True,
+        )
+        self.live_spelling_thread.start()
+
+    def _live_spelling_completed(
+        self,
+        revision: int,
+        misspelled_words: tuple[str, ...],
+    ) -> None:
+        if revision != self.live_spelling_revision:
+            return
+        misspelled = set(misspelled_words)
         if not misspelled:
             self.body_editor.setExtraSelections([])
             return
@@ -3812,10 +4095,14 @@ class MainWindow(QMainWindow):
         self.description_input.clear()
         self.pov_input.setCurrentIndex(-1)
         self.story_day_input.clear()
+        self.scene_order_input.clear()
+        self.time_of_day_input.clear()
         self.characters_input.clear_checked()
         self.locations_input.clear_checked()
         self.plotlines_input.clear_checked()
         self.body_editor.clear()
+        self.body_editor.setHidden(False)
+        self.media_preview_scroll.setHidden(True)
         self.clear_live_spelling()
         self.current_entity = None
         self.loaded_entity_signature = None
@@ -3840,6 +4127,7 @@ class MainWindow(QMainWindow):
         new_layout = QVBoxLayout()
         new_layout.setContentsMargins(0, 0, 0, 0)
         new_layout.addWidget(self.media_browser)
+        self.media_browser.media_preview_requested.connect(self.select_media)
         self.media_browser_tab.setLayout(new_layout)
 
     def _handle_multi_select(self, paths: list[Path]) -> None:
@@ -3859,6 +4147,8 @@ class MainWindow(QMainWindow):
             self.editor_dirty = False
             self.title_input.clear()
             self.body_editor.clear()
+            self.body_editor.setHidden(False)
+            self.media_preview_scroll.setHidden(True)
             self.save_status_label.clear()
             self.loading_editor = False
             self.refresh_statistics()
@@ -3869,6 +4159,8 @@ class MainWindow(QMainWindow):
         self.editor_dirty = False
         self.title_input.clear()
         self.body_editor.clear()
+        self.body_editor.setHidden(False)
+        self.media_preview_scroll.setHidden(True)
         self.save_status_label.clear()
         self.loading_editor = False
         self.refresh_statistics()
@@ -3944,11 +4236,32 @@ class MainWindow(QMainWindow):
             if is_scene:
                 entity.metadata["pov"] = self.pov_input.currentText().strip()
                 entity.metadata["story_day"] = self.story_day_input.text().strip()
+                scene_order_text = self.scene_order_input.text().strip()
+                if scene_order_text:
+                    try:
+                        entity.metadata["scene_order"] = int(scene_order_text)
+                    except ValueError:
+                        entity.metadata["scene_order"] = scene_order_text
+                else:
+                    entity.metadata.pop("scene_order", None)
+                time_of_day_text = self.time_of_day_input.text().strip()
+                if time_of_day_text:
+                    entity.metadata["time_of_day"] = time_of_day_text
+                else:
+                    entity.metadata.pop("time_of_day", None)
                 entity.metadata["characters"] = self.characters_input.selected_values()
                 entity.metadata["locations"] = self.locations_input.selected_values()
                 entity.metadata["plotlines"] = self.plotlines_input.selected_values()
             elif original_type.strip().casefold() in {"scene", "scenes"}:
-                for field in ("pov", "story_day", "characters", "locations", "plotlines"):
+                for field in (
+                    "pov",
+                    "story_day",
+                    "scene_order",
+                    "time_of_day",
+                    "characters",
+                    "locations",
+                    "plotlines",
+                ):
                     entity.metadata.pop(field, None)
             if entity.type != original_type:
                 self.engine.reclassify_entity(entity, entity.type)
@@ -4008,9 +4321,8 @@ class MainWindow(QMainWindow):
         name, accepted = QInputDialog.getText(self, "Create Folder", "Folder name:")
         if not accepted:
             return
-        parent = self.project_navigator.selected_folder() or self.engine.project.root
         try:
-            folder = self.engine.create_folder(parent, name)
+            folder = self.engine.create_folder(self.engine.project.root, name)
         except (OSError, ValueError) as error:
             self.logger.exception("Unable to create folder")
             QMessageBox.warning(self, "Unable to create folder", str(error))
@@ -4019,18 +4331,91 @@ class MainWindow(QMainWindow):
         self.refresh_project()
         self.project_navigator.select_path(folder)
 
+    def copy_project_item(self, source_path: str) -> None:
+        if not self.engine:
+            return
+        try:
+            copied = self.engine.copy_project_item(Path(source_path))
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to copy project item")
+            QMessageBox.warning(self, "Unable to copy", str(error))
+            return
+        self.search_input.clear()
+        self.refresh_project()
+        self.project_navigator.select_path(copied)
+
+    def delete_project_item(self, source_path: str) -> None:
+        if not self.engine:
+            return
+        source = Path(source_path)
+        kind = "folder" if source.is_dir() else "file"
+        choice = QMessageBox.question(
+            self,
+            f"Delete {kind}",
+            f"Delete {source.name}? This cannot be undone.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.engine.delete_project_item(source)
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to delete project item")
+            QMessageBox.warning(self, "Unable to delete", str(error))
+            return
+        self.search_input.clear()
+        self.refresh_project()
+        self.select_entity(None)
+
+    def rename_project_item(self, source_path: str) -> None:
+        if not self.engine:
+            return
+        source = Path(source_path)
+        name, accepted = QInputDialog.getText(
+            self,
+            "Rename",
+            "New name:",
+            text=source.stem if source.is_file() else source.name,
+        )
+        if not accepted:
+            return
+        try:
+            if source.is_dir():
+                renamed = self.engine.rename_folder(source, name)
+            else:
+                entity = next(
+                    (item for item in self.engine.entities if item.path == source),
+                    None,
+                )
+                if entity is not None:
+                    renamed = self.engine.rename_entity(entity, name)
+                else:
+                    renamed = self.engine.rename_file(source, name)
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to rename project item")
+            QMessageBox.warning(self, "Unable to rename", str(error))
+            return
+        self.refresh_project()
+        self.project_navigator.select_path(renamed)
+
     def move_entity(self, source_path: str, destination_path: str) -> None:
         if not self.engine:
             return
         try:
-            entity = next(
-                (item for item in self.engine.entities if item.path == Path(source_path)),
-                None,
-            )
-            if entity is not None:
-                moved_path = self.engine.move_entity(entity, Path(destination_path)).path
+            source = Path(source_path)
+            destination = Path(destination_path)
+            if source.is_dir():
+                moved_path = self.engine.move_folder(source, destination)
             else:
-                moved_path = self.engine.move_file(Path(source_path), Path(destination_path))
+                entity = next(
+                    (item for item in self.engine.entities if item.path == source),
+                    None,
+                )
+                if entity is not None:
+                    moved_path = self.engine.move_entity(entity, destination).path
+                else:
+                    moved_path = self.engine.move_file(source, destination)
         except (OSError, ValueError) as error:
             self.logger.exception("Unable to move file")
             QMessageBox.warning(self, "Unable to move file", str(error))
@@ -4055,6 +4440,8 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        if hasattr(self, "current_media_pixmap") and self.current_media_pixmap is not None:
+            QTimer.singleShot(0, self._refresh_media_preview_pixmap)
         if hasattr(self, "focus_overlay") and self.focus_overlay.isVisible():
             self.focus_overlay.update_geometry(self.rect())
 

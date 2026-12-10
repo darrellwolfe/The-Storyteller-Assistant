@@ -4,9 +4,10 @@ from pathlib import Path
 
 from PySide6.QtCore import QItemSelectionModel, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
+from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem
 
 from storyteller.models.project import StoryEntity
+from storyteller.engine.media_manager import MEDIA_TYPES
 
 
 class ProjectNavigator(QTreeWidget):
@@ -14,6 +15,13 @@ class ProjectNavigator(QTreeWidget):
     entities_selected = Signal(list)  # New signal for multi-selection
     move_requested = Signal(str, str)
     reorder_requested = Signal(str, list)
+    rename_requested = Signal(str)
+    copy_requested = Signal(str)
+    delete_requested = Signal(str)
+    new_folder_requested = Signal()
+    media_import_requested = Signal(str)
+    media_selected = Signal(str)
+    media_navigation_requested = Signal(int)
 
     def __init__(self):
         super().__init__()
@@ -23,7 +31,10 @@ class ProjectNavigator(QTreeWidget):
         self.setDropIndicatorShown(True)
         self.setDragEnabled(True)
         self.setAcceptDrops(True)
+        self.setDragDropOverwriteMode(False)
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(self._show_context_menu)
         self.currentItemChanged.connect(self._selection_changed)
         self._last_selected_item: QTreeWidgetItem | None = None
 
@@ -91,14 +102,97 @@ class ProjectNavigator(QTreeWidget):
         del blocker
         selected_path = self._path_for_item(item)
         if selected_path is not None:
+            if item.data(0, Qt.ItemDataRole.UserRole + 1) == "media":
+                self.media_selected.emit(str(selected_path))
+                return True
             self.entity_selected.emit(selected_path)
             self.entities_selected.emit(self.get_selected_entity_paths())
         return True
 
+    def _show_context_menu(self, position) -> None:
+        item = self.itemAt(position)
+        if item is None:
+            menu = QMenu(self)
+            menu.addAction("New Folder...", self.new_folder_requested.emit)
+            menu.exec(self.viewport().mapToGlobal(position))
+            return
+
+        path = self._path_for_item(item)
+        item_type = item.data(0, Qt.ItemDataRole.UserRole + 1)
+        if path is None:
+            return
+
+        menu = QMenu(self)
+        menu.addAction("Rename...", lambda: self.rename_requested.emit(str(path)))
+        menu.addAction("Copy", lambda: self.copy_requested.emit(str(path)))
+        menu.addSeparator()
+        menu.addAction("Delete", lambda: self.delete_requested.emit(str(path)))
+
+        move_menu = menu.addMenu("Move to")
+        move_menu.addAction("Project Root", lambda: self.move_requested.emit(str(path), str(self.project_root)))
+        if item_type == "folder":
+            candidates = [
+                folder
+                for folder in sorted(
+                    self.project_root.rglob("*"),
+                    key=lambda candidate: candidate.as_posix().casefold(),
+                )
+                if folder.is_dir()
+                and folder.name != ".storyteller"
+                and folder.resolve() != path.resolve()
+                and not path.resolve() in folder.resolve().parents
+            ]
+        else:
+            candidates = [
+                folder
+                for folder in sorted(
+                    self.project_root.rglob("*"),
+                    key=lambda candidate: candidate.as_posix().casefold(),
+                )
+                if folder.is_dir() and folder.name != ".storyteller"
+            ]
+        for folder in candidates:
+            relative = folder.relative_to(self.project_root).as_posix()
+            move_menu.addAction(
+                relative,
+                lambda checked=False, destination=str(folder): self.move_requested.emit(
+                    str(path), destination
+                ),
+            )
+        menu.exec(self.viewport().mapToGlobal(position))
+
     def dragMoveEvent(self, event) -> None:
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+            return
         super().dragMoveEvent(event)
         if event.isAccepted():
             event.acceptProposedAction()
+
+    def dragEnterEvent(self, event) -> None:
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+            return
+        super().dragEnterEvent(event)
+
+    def _handle_internal_drop(self, event) -> None:
+        if event.mimeData().hasUrls():
+            imported = 0
+            for url in event.mimeData().urls():
+                source = Path(url.toLocalFile())
+                if source.is_file() and source.suffix.casefold() in {
+                    extension
+                    for extensions in MEDIA_TYPES.values()
+                    for extension in extensions
+                }:
+                    self.media_import_requested.emit(str(source))
+                    imported += 1
+            if imported:
+                event.acceptProposedAction()
+                return
+            event.ignore()
+            return
+        self._handle_internal_drop(event)
 
     def dropEvent(self, event) -> None:
         # Get all selected items (supports multi-select batch operations)
@@ -107,7 +201,8 @@ class ProjectNavigator(QTreeWidget):
             self.project_root is None
             or not selected_items
             or all(
-                item.data(0, Qt.ItemDataRole.UserRole + 1) not in {"entity", "file"}
+                item.data(0, Qt.ItemDataRole.UserRole + 1)
+                not in {"entity", "file", "media", "folder"}
                 for item in selected_items
             )
         ):
@@ -260,7 +355,17 @@ class ProjectNavigator(QTreeWidget):
         label = entity.title if entity else path.name
         item = QTreeWidgetItem([label])
         item.setData(0, Qt.ItemDataRole.UserRole, str(path))
-        item.setData(0, Qt.ItemDataRole.UserRole + 1, "entity" if entity else "file")
+        if entity:
+            item_type = "entity"
+        elif path.suffix.casefold() in {
+            extension
+            for extensions in MEDIA_TYPES.values()
+            for extension in extensions
+        }:
+            item_type = "media"
+        else:
+            item_type = "file"
+        item.setData(0, Qt.ItemDataRole.UserRole + 1, item_type)
         if parent_item is None:
             self.addTopLevelItem(item)
         else:
@@ -334,11 +439,21 @@ class ProjectNavigator(QTreeWidget):
         current: QTreeWidgetItem | None,
         _previous: QTreeWidgetItem | None,
     ) -> None:
-        if current is None or current.data(0, Qt.ItemDataRole.UserRole + 1) != "entity":
+        if current is None:
             self.entity_selected.emit(None)
             self.entities_selected.emit([])
             return
-        
+        item_type = current.data(0, Qt.ItemDataRole.UserRole + 1)
+        if item_type == "media":
+            path = self._path_for_item(current)
+            if path is not None:
+                self.media_selected.emit(str(path))
+            return
+        if item_type != "entity":
+            self.entity_selected.emit(None)
+            self.entities_selected.emit([])
+            return
+
         self.entity_selected.emit(self._path_for_item(current))
         
         # Emit list of all selected entities
@@ -442,10 +557,10 @@ class ProjectNavigator(QTreeWidget):
         if item is None:
             super().mousePressEvent(event)
             return
-        
+
         # Only apply multi-select to entity items, not folders
         item_type = item.data(0, Qt.ItemDataRole.UserRole + 1)
-        
+
         modifiers = event.modifiers()
         if (
             modifiers & Qt.KeyboardModifier.ControlModifier
@@ -486,6 +601,65 @@ class ProjectNavigator(QTreeWidget):
         else:
             # Regular click: single selection
             self._last_selected_item = item
-        
+
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event) -> None:
+        current = self.currentItem()
+        if (
+            current is not None
+            and current.data(0, Qt.ItemDataRole.UserRole + 1) == "media"
+            and not event.modifiers()
+        ):
+            if event.key() == Qt.Key.Key_Left:
+                self.media_navigation_requested.emit(-1)
+                event.accept()
+                return
+            if event.key() == Qt.Key.Key_Right:
+                self.media_navigation_requested.emit(1)
+                event.accept()
+                return
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            item = self.currentItem()
+            path = self._path_for_item(item)
+            if item is not None and path is not None:
+                if event.key() == Qt.Key.Key_Left:
+                    parent = path.parent
+                    destination = (
+                        parent.parent
+                        if parent != self.project_root
+                        else self.project_root
+                    )
+                    if destination != parent:
+                        self.move_requested.emit(str(path), str(destination))
+                        event.accept()
+                        return
+                if event.key() == Qt.Key.Key_Right:
+                    parent = path.parent
+                    candidates = [
+                        candidate
+                        for candidate in sorted(
+                            parent.iterdir(),
+                            key=lambda value: value.name.casefold(),
+                        )
+                        if candidate.is_dir() and candidate.name != ".storyteller"
+                    ]
+                    if candidates:
+                        source_index = next(
+                            (
+                                index
+                                for index, candidate in enumerate(candidates)
+                                if candidate.resolve() == path.resolve()
+                            ),
+                            -1,
+                        )
+                        folder_index = source_index - 1
+                        if source_index == -1:
+                            folder_index = len(candidates) - 1
+                        if folder_index >= 0:
+                            destination = candidates[folder_index]
+                            self.move_requested.emit(str(path), str(destination))
+                            event.accept()
+                            return
+        super().keyPressEvent(event)
 

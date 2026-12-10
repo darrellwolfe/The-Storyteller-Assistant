@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Iterable
+import re
 
 from docx import Document
 
@@ -36,10 +37,29 @@ def ordered_scenes(entities: Iterable[StoryEntity]) -> list[StoryEntity]:
         except (TypeError, ValueError):
             return float("inf")
 
+    def scene_time(entity: StoryEntity) -> float:
+        value = str(entity.metadata.get("time_of_day", "")).strip()
+        match = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", value)
+        if not match:
+            return float("inf")
+        return int(match.group(1)) * 60 + int(match.group(2))
+
+    def scene_order(entity: StoryEntity) -> float:
+        value = entity.metadata.get("scene_order")
+        if isinstance(value, bool):
+            return float("inf")
+        try:
+            number = float(value)
+            return number if number >= 1 else float("inf")
+        except (TypeError, ValueError):
+            return float("inf")
+
     return sorted(
         scenes,
         key=lambda entity: (
             story_day(entity),
+            scene_time(entity),
+            scene_order(entity),
             sort_order(entity),
             entity.title.casefold(),
             str(entity.path).casefold(),
