@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from PySide6.QtCore import QItemSelectionModel, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
@@ -86,7 +86,13 @@ class ProjectNavigator(QTreeWidget):
         item = self._find_item(path.resolve())
         if item is None:
             return False
+        blocker = QSignalBlocker(self)
         self.setCurrentItem(item)
+        del blocker
+        selected_path = self._path_for_item(item)
+        if selected_path is not None:
+            self.entity_selected.emit(selected_path)
+            self.entities_selected.emit(self.get_selected_entity_paths())
         return True
 
     def dragMoveEvent(self, event) -> None:
@@ -361,7 +367,12 @@ class ProjectNavigator(QTreeWidget):
         self.clearSelection()
         self._last_selected_item = None
 
-    def select_range(self, start_item: QTreeWidgetItem, end_item: QTreeWidgetItem) -> None:
+    def select_range(
+        self,
+        start_item: QTreeWidgetItem,
+        end_item: QTreeWidgetItem,
+        preserve_existing: bool = False,
+    ) -> None:
         """Select all items between start and end (inclusive).
         
         Uses visual tree order to determine range.
@@ -382,14 +393,22 @@ class ProjectNavigator(QTreeWidget):
             start_idx, end_idx = end_idx, start_idx
 
         signal_blocker = QSignalBlocker(self)
-        self.clearSelection()
+        if not preserve_existing:
+            self.clearSelection()
         for item in all_items[start_idx : end_idx + 1]:
-            item.setSelected(True)
+            if item.data(0, Qt.ItemDataRole.UserRole + 1) == "entity":
+                self.selectionModel().select(
+                    self.indexFromItem(item),
+                    QItemSelectionModel.SelectionFlag.Select,
+                )
+        self.selectionModel().setCurrentIndex(
+            self.indexFromItem(end_item),
+            QItemSelectionModel.SelectionFlag.NoUpdate,
+        )
         del signal_blocker
         
         # Trigger selection change signal
-        if self.currentItem() is not None:
-            self._selection_changed(self.currentItem(), None)
+        self._selection_changed(end_item, None)
 
     def _get_all_tree_items(self) -> list[QTreeWidgetItem]:
         """Get all tree items in visual order (depth-first traversal).
@@ -427,14 +446,39 @@ class ProjectNavigator(QTreeWidget):
         # Only apply multi-select to entity items, not folders
         item_type = item.data(0, Qt.ItemDataRole.UserRole + 1)
         
-        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+        modifiers = event.modifiers()
+        if (
+            modifiers & Qt.KeyboardModifier.ControlModifier
+            and modifiers & Qt.KeyboardModifier.ShiftModifier
+        ):
+            # Ctrl+Shift+click: extend the existing selection from the anchor.
+            if item_type == "entity":
+                if self._last_selected_item is None:
+                    self._last_selected_item = item
+                    self.selectionModel().select(
+                        self.indexFromItem(item),
+                        QItemSelectionModel.SelectionFlag.Select,
+                    )
+                    self.selectionModel().setCurrentIndex(
+                        self.indexFromItem(item),
+                        QItemSelectionModel.SelectionFlag.NoUpdate,
+                    )
+                    self._selection_changed(item, None)
+                else:
+                    self.select_range(
+                        self._last_selected_item,
+                        item,
+                        preserve_existing=True,
+                    )
+                return
+        elif modifiers & Qt.KeyboardModifier.ControlModifier:
             # Ctrl+click: toggle selection
             if item_type == "entity":
                 item.setSelected(not item.isSelected())
                 self._last_selected_item = item
                 self._selection_changed(item, None)
                 return
-        elif event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+        elif modifiers & Qt.KeyboardModifier.ShiftModifier:
             # Shift+click: select range
             if item_type == "entity" and self._last_selected_item is not None:
                 self.select_range(self._last_selected_item, item)

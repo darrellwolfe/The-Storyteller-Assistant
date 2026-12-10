@@ -16,6 +16,7 @@ from storyteller.ai.models import (
 )
 from storyteller.engine.story_engine import StoryEngine
 from storyteller.branding import APP_ICON_PATH, APP_LOGO_PATH
+from storyteller.updater import ReleaseInfo
 from storyteller.ui.main_window import MainWindow
 from storyteller.ui.themes import THEMES
 
@@ -40,6 +41,9 @@ def test_editor_fields_adapt_to_selected_entity_type(tmp_path: Path):
         application.processEvents()
 
         assert window.project_navigator.select_path(scene.path)
+        assert window.current_entity is not None
+        assert window.current_entity.title == "Arrival"
+        assert window.body_editor.toPlainText() == "Scene prose"
         assert window.scene_fields.isVisible()
         assert not window.description_fields.isVisible()
         assert window.body_label.text() == "Scene text"
@@ -557,14 +561,50 @@ def test_keyboard_shortcuts_and_alt_mnemonics_are_available(monkeypatch):
         window.project_search_action.trigger()
         assert window.search_input.hasFocus()
         window.next_tab_action.trigger()
-        assert window.editor_tabs.currentIndex() == 6
+        assert window.editor_tabs.currentIndex() == 7
         window.previous_tab_action.trigger()
         assert window.editor_tabs.currentIndex() == 0
 
         window.show_keyboard_shortcuts()
         assert help_messages
         assert "Ctrl+N          New item" in help_messages[-1][1]
+        assert "Ctrl+click      Toggle item selection" in help_messages[-1][1]
+        assert "Shift+click     Select a range of items" in help_messages[-1][1]
+        assert "Ctrl+Shift+click  Extend selection by range" in help_messages[-1][1]
         assert "Alt+P" in help_messages[-1][1]
+    finally:
+        window.close()
+
+
+def test_automatic_update_completion_shows_top_toolbar_button(monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    try:
+        window.show()
+        window.update_check_automatic = True
+        release = ReleaseInfo(
+            version="99.0.0",
+            name="Storyteller 99",
+            notes="Release notes",
+            page_url="https://example.invalid/release",
+            installer_url="https://example.invalid/setup.exe",
+            checksums_url="https://example.invalid/SHA256SUMS.txt",
+            is_prerelease=False,
+        )
+
+        monkeypatch.setattr(
+            QMessageBox,
+            "question",
+            lambda *_args, **_kwargs: QMessageBox.StandardButton.No,
+        )
+        window._update_check_completed(release)
+        application.processEvents()
+
+        assert window.pending_update is release
+        assert window.update_available_button.isVisible()
+        assert window.update_available_button.text() == "Update Available"
+
+        window._show_pending_update()
     finally:
         window.close()
 

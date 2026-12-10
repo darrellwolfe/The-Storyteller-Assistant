@@ -637,3 +637,23 @@ order.
 
 - Marked the checked-in Android Gradle wrapper executable so the Linux Release
   workflow can build and sign the APK after the `v0.2.0` tag is published.
+
+## 2026-12-09
+
+- Fixed single-item project navigator selections so loading an entity no longer
+  clears the title and body editor through the multi-select handler.
+- Added a UI regression assertion confirming that selected scene text remains
+  visible after navigator selection.
+
+## 2026-12-09
+
+- Added Windows-style Ctrl+Shift+click range selection for project navigator
+  entities, preserving earlier Ctrl-selected items while adding the range.
+- Added a multiselect regression test for Ctrl+Shift range selection.
+
+## 2026-12-09
+
+- Added Ctrl+click, Shift+click, and Ctrl+Shift+click project selection
+  instructions to the Keyboard Shortcuts help dialog.
+- Added a top-toolbar "Update Available" action that appears after automatic
+  update discovery and opens the existing update confirmation flow.

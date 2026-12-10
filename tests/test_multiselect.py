@@ -7,7 +7,7 @@ from unittest.mock import Mock, MagicMock, patch
 import tempfile
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPointF, QEvent, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QTreeWidgetItem
 
@@ -175,6 +175,49 @@ def test_select_range(navigator):
             selected = navigator.get_selected_entity_paths()
             # Should have at least 3 items selected (depends on folder structure)
             assert len(selected) >= 1
+
+
+def test_ctrl_shift_mouse_click_selects_range(navigator, monkeypatch):
+    """Ctrl+Shift+click should select every entity between anchor and endpoint."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        test_root = Path(tmpdir)
+        (test_root / "Scenes").mkdir()
+
+        entities = [
+            StoryEntity(
+                path=test_root / "Scenes" / f"scene{i}.md",
+                title=f"Scene {i}",
+                type="scene",
+                body="Test",
+            )
+            for i in range(1, 6)
+        ]
+        for entity in entities:
+            entity.path.write_text("Test", encoding="utf-8")
+        navigator.rebuild(test_root, entities)
+
+        entity_items = [
+            item
+            for item in navigator._get_all_tree_items()
+            if item.data(0, Qt.ItemDataRole.UserRole + 1) == "entity"
+        ]
+        assert len(entity_items) == 5
+
+        navigator._last_selected_item = entity_items[0]
+        entity_items[0].setSelected(True)
+        monkeypatch.setattr(navigator, "itemAt", lambda _point: entity_items[4])
+
+        event = QMouseEvent(
+            QEvent.Type.MouseButtonPress,
+            QPointF(1, 1),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.ControlModifier
+            | Qt.KeyboardModifier.ShiftModifier,
+        )
+        navigator.mousePressEvent(event)
+
+        assert len(navigator.get_selected_entity_paths()) == 5
 
 
 def test_get_all_tree_items(navigator):

@@ -21,7 +21,6 @@ Task Begins:
 -----------------------------------------------------------------------------------------------
 
 
-Review the root docs for project context, then determine if the project looks like it is ready for me to try to download the installer from the webiste to test it. 
 
 
 

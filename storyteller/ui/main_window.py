@@ -213,6 +213,11 @@ class MainWindow(QMainWindow):
         self.project_label = QLabel("No project open")
         self.save_status_label = QLabel("")
         self.save_status_label.setMinimumWidth(130)
+        self.update_available_button = QPushButton("Update Available")
+        self.update_available_button.setProperty("accent", "true")
+        self.update_available_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.update_available_button.clicked.connect(self._show_pending_update)
+        self.update_available_button.hide()
         self.theme_input = QComboBox()
         self.theme_input.setObjectName("themeSelector")
         self.theme_input.addItems(THEMES)
@@ -222,6 +227,7 @@ class MainWindow(QMainWindow):
         self.theme_input.setMinimumHeight(42)
         self.theme_input.currentTextChanged.connect(self.change_theme)
         toolbar.addWidget(self.project_label)
+        toolbar.addWidget(self.update_available_button)
         toolbar.addStretch()
         toolbar.addWidget(self.save_status_label)
         toolbar.addWidget(QLabel("Theme"))
@@ -653,12 +659,26 @@ class MainWindow(QMainWindow):
         self.check_updates_action.setEnabled(True)
         self.save_status_label.clear()
         if release is None:
+            self.pending_update = None
+            self.update_available_button.hide()
             if not self.update_check_automatic:
                 QMessageBox.information(
                     self,
                     "No updates available",
                     f"You are running the latest version ({__version__}).",
                 )
+            return
+        self.pending_update = release
+        self.update_available_button.setText("Update Available")
+        self.update_available_button.setEnabled(True)
+        self.update_available_button.show()
+        if self.update_check_automatic:
+            return
+        self._show_pending_update()
+
+    def _show_pending_update(self) -> None:
+        release = self.pending_update
+        if release is None:
             return
         preview = release.notes.strip()
         if len(preview) > 1200:
@@ -691,6 +711,7 @@ class MainWindow(QMainWindow):
         )
         destination = update_directory / f"{release.version}-{WINDOWS_INSTALLER_NAME}"
         self.pending_update = release
+        self.update_available_button.hide()
         self.check_updates_action.setEnabled(False)
         self.save_status_label.setText("Downloading update...")
         self.update_download_worker = UpdateDownloadWorker(release, destination)
@@ -706,6 +727,7 @@ class MainWindow(QMainWindow):
     def _update_download_completed(self, path: str) -> None:
         self.check_updates_action.setEnabled(True)
         self.save_status_label.clear()
+        self.update_available_button.hide()
         installer = Path(path)
         choice = QMessageBox.question(
             self,
@@ -734,6 +756,9 @@ class MainWindow(QMainWindow):
     def _update_download_failed(self, message: str) -> None:
         self.check_updates_action.setEnabled(True)
         self.save_status_label.clear()
+        if self.pending_update is not None:
+            self.update_available_button.setEnabled(True)
+            self.update_available_button.show()
         QMessageBox.warning(self, "Update download failed", message)
 
     def focus_project_search(self) -> None:
@@ -1046,6 +1071,9 @@ class MainWindow(QMainWindow):
             "  Ctrl+Shift+R    Restore backup\n\n"
             "Workspace\n"
             "  Ctrl+F          Focus project search\n"
+            "  Ctrl+click      Toggle item selection\n"
+            "  Shift+click     Select a range of items\n"
+            "  Ctrl+Shift+click  Extend selection by range\n"
             "  Ctrl+PgUp        Previous enabled tab\n"
             "  Ctrl+PgDown      Next enabled tab\n"
             "  F7              Check spelling\n"
@@ -3755,6 +3783,18 @@ class MainWindow(QMainWindow):
         self.selected_entities = paths
         if paths:
             self.logger.info("Selected %d entities", len(paths))
+        if len(paths) == 1:
+            return
+        if len(paths) == 0:
+            self.current_entity = None
+            self.loaded_entity_signature = None
+            self.editor_dirty = False
+            self.title_input.clear()
+            self.body_editor.clear()
+            self.save_status_label.clear()
+            self.loading_editor = False
+            self.refresh_statistics()
+            return
 
         self.current_entity = None
         self.loaded_entity_signature = None
