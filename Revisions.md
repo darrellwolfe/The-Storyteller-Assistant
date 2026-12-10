@@ -724,3 +724,10 @@ order.
 
 - Cache-busted the public download script so browsers load the corrected
   download behavior immediately.
+
+## 2026-12-09
+
+- Prepared release 0.3.3 with project hierarchy controls, confirmed
+  right-click Copy/Rename/Delete actions, live spelling performance fixes,
+  decimal story days, scene order and time metadata, in-app media preview,
+  direct public download links, and removal of the unused StoryQL menu action.
