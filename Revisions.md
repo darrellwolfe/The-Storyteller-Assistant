@@ -721,3 +721,6 @@ order.
 
 - Updated the public download page to use direct latest-release APK and
   Windows installer URLs and added download-start status feedback.
+
+- Cache-busted the public download script so browsers load the corrected
+  download behavior immediately.
