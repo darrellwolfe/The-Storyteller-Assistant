@@ -34,6 +34,10 @@ python -m venv .venv
 python -m pip install -e ".[test]"
 ```
 
+Alternatively, run `python install_dependencies.py` to install the app and its
+runtime dependencies from `pyproject.toml`. Add `--test` to include test tools,
+or `--voice` to include offline transcription support.
+
 Voice Capture can record and save audio without additional packages. To enable
 offline transcription, install the optional dependency:
 
@@ -55,6 +59,9 @@ You can also run:
 ```powershell
 python -m storyteller.app.main
 ```
+
+From the repository root, `python run.py` starts the same application. In VS
+Code, open `run.py` and select **Run Python File**.
 
 ### Launch from VS Code
 
