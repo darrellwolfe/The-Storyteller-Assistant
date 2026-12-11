@@ -22,7 +22,7 @@ from storyteller.engine.statistics import (
     calculate_scene_statistics,
 )
 from storyteller.engine.storyql import execute_storyql
-from storyteller.models.project import Project, StoryEntity
+from storyteller.models.project import PRESET_ENTITY_TYPES, Project, StoryEntity
 from storyteller.storage.cache import SQLiteCache
 
 
@@ -144,6 +144,8 @@ class StoryEngine:
         target_word_count = None
         if isinstance(raw_target, int) and not isinstance(raw_target, bool):
             target_word_count = max(0, raw_target)
+        configured_directories = dict(Project(root=root, name=root.name).directories)
+        configured_directories.update(dict(config.get("directories", {})))
         return Project(
             root=root,
             name=str(config.get("name", root.name)),
@@ -152,7 +154,7 @@ class StoryEngine:
             copyright_text=str(config.get("copyright_text", "")),
             dedication=str(config.get("dedication", "")),
             author_name=str(config.get("author_name", "")),
-            directories=dict(config.get("directories", {})),
+            directories=configured_directories,
         )
 
     def save_project_settings(self) -> None:
@@ -301,10 +303,16 @@ class StoryEngine:
         )
 
     def reindex(self) -> list[StoryEntity]:
-        entities = [
-            self.parser.parse(path, self._inferred_entity_type(path))
-            for path in self.discover_markdown()
-        ]
+        entities = []
+        for path in self.discover_markdown():
+            entity = self.parser.parse(path, self._inferred_entity_type(path))
+            normalized_type = entity.type.strip().casefold()
+            if normalized_type not in PRESET_ENTITY_TYPES:
+                entity.type = "note"
+                entity.metadata["type"] = "note"
+            else:
+                entity.type = normalized_type
+            entities.append(entity)
         relationships = self.graph.rebuild(entities)
         self.cache.replace_entities(entities, relationships)
         self.entities = entities
@@ -326,8 +334,10 @@ class StoryEngine:
         for directory_parts, entity_type in configured_directories:
             normalized_parts = tuple(part.casefold() for part in directory_parts)
             if relative_parts[: len(normalized_parts)] == normalized_parts:
-                return str(entity_type).strip()
-        return None
+                normalized_type = str(entity_type).strip().casefold()
+                if normalized_type in PRESET_ENTITY_TYPES:
+                    return normalized_type
+        return "note"
 
     def search(self, query: str) -> list[dict]:
         if not query.strip():
@@ -390,6 +400,9 @@ class StoryEngine:
         return entity
 
     def reclassify_entity(self, entity: StoryEntity, entity_type: str) -> StoryEntity:
+        entity_type = str(entity_type).strip().casefold()
+        if entity_type not in PRESET_ENTITY_TYPES:
+            entity_type = "note"
         directory = next(
             (name for name, kind in self.project.directories.items() if kind == entity_type),
             "Inbox",
@@ -402,7 +415,15 @@ class StoryEngine:
             return self.move_entity(entity, destination)
         return self.save_entity(entity)
 
-    def create_entity(self, entity_type: str, title: str, directory: str | None = None) -> StoryEntity:
+    def create_entity(
+        self,
+        entity_type: str = "note",
+        title: str = "Untitled",
+        directory: str | None = None,
+    ) -> StoryEntity:
+        entity_type = str(entity_type).strip().casefold()
+        if entity_type not in PRESET_ENTITY_TYPES:
+            entity_type = "note"
         directory = directory or next(
             (name for name, kind in self.project.directories.items() if kind == entity_type),
             "Inbox",
@@ -429,7 +450,7 @@ class StoryEngine:
     def import_file(
         self,
         source: Path,
-        entity_type: str = "scene",
+        entity_type: str = "note",
         directory: str | None = None,
     ) -> StoryEntity:
         source = source.expanduser().resolve()
@@ -451,6 +472,9 @@ class StoryEngine:
             body = source.read_text(encoding="utf-8")
             metadata = {"type": entity_type, "title": title, "status": "draft"}
             imported_type = entity_type
+        imported_type = str(imported_type).strip().casefold()
+        if imported_type not in PRESET_ENTITY_TYPES:
+            imported_type = "note"
 
         entity = self.create_entity(
             imported_type,

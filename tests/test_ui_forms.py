@@ -4,7 +4,7 @@ import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QProcess, Qt
 from PySide6.QtGui import QImage, QKeyEvent, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QMessageBox
@@ -484,7 +484,7 @@ def test_timeline_offers_visual_and_table_views_with_clickable_cards(
     try:
         window.open_project_instance(project.root)
         window.show()
-        window.navigation_tabs.setCurrentIndex(1)
+        window.editor_tabs.setCurrentIndex(9)
         application.processEvents()
 
         assert window.timeline_views.currentIndex() == 0
@@ -696,6 +696,48 @@ def test_automatic_update_completion_shows_top_toolbar_button(monkeypatch):
         assert window.update_available_button.text() == "Update Available"
 
         window._show_pending_update()
+    finally:
+        window.close()
+
+
+def test_failed_verified_installer_launch_does_not_close_window(monkeypatch, tmp_path):
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    installer = tmp_path / "The-Storyteller-Assistant-Setup.exe"
+    installer.write_bytes(b"test")
+    window.pending_update = ReleaseInfo(
+        version="99.0.0",
+        name="Storyteller 99",
+        notes="Release notes",
+        page_url="https://example.invalid/release",
+        installer_url="https://example.invalid/setup.exe",
+        checksums_url="https://example.invalid/SHA256SUMS.txt",
+        is_prerelease=False,
+    )
+    try:
+        monkeypatch.setattr(
+            QProcess,
+            "startDetached",
+            lambda *_args, **_kwargs: (False, 0),
+        )
+        monkeypatch.setattr(
+            "storyteller.ui.main_window.QDesktopServices.openUrl",
+            lambda *_args, **_kwargs: False,
+        )
+        closed = []
+        monkeypatch.setattr(window, "close", lambda: closed.append(True) or True)
+        messages = []
+        monkeypatch.setattr(
+            QMessageBox,
+            "critical",
+            lambda *_args: messages.append(_args),
+        )
+
+        assert not window._start_verified_installer(installer)
+        assert closed == []
+        assert len(messages) == 1
+        assert "Windows blocked the installer" in messages[0][1]
+        assert "application has not been closed" in messages[0][2]
     finally:
         window.close()
 

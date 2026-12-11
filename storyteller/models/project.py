@@ -5,6 +5,17 @@ from pathlib import Path
 from typing import Any
 
 
+PRESET_ENTITY_TYPES = (
+    "note",
+    "scene",
+    "character",
+    "location",
+    "plotline",
+    "research",
+    "inbox",
+)
+
+
 @dataclass
 class StoryEntity:
     path: Path
@@ -38,6 +49,7 @@ class Project:
             "Locations": "location",
             "Plotlines": "plotline",
             "Research": "research",
+            "Notes": "note",
             "Assets": "asset",
             "Inbox": "inbox",
         }

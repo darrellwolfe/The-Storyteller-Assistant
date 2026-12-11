@@ -10,7 +10,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, Signal, QSize, QMimeData
+from PySide6.QtCore import Qt, Signal, QSize, QRect, QMimeData
 from PySide6.QtGui import QPixmap, QIcon, QDrag
 from PySide6.QtWidgets import (
     QWidget,
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QFileDialog,
     QMenu,
+    QLayout,
 )
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from PySide6.QtMultimediaWidgets import QVideoWidget
@@ -38,6 +39,83 @@ LOGGER = logging.getLogger("storyteller.ui.media_browser")
 # Thumbnail size for media preview
 THUMBNAIL_SIZE = QSize(120, 120)
 PREVIEW_SIZE = QSize(300, 300)
+
+
+class FlowLayout(QLayout):
+    def __init__(self, parent=None, margin=0, h_spacing=-1, v_spacing=-1):
+        super().__init__(parent)
+        self._items = []
+        self._h_spacing = h_spacing
+        self._v_spacing = v_spacing
+        self.setContentsMargins(margin, margin, margin, margin)
+
+    def addItem(self, item) -> None:
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index):
+        if 0 <= index < len(self._items):
+            return self._items[index]
+        return None
+
+    def takeAt(self, index):
+        if 0 <= index < len(self._items):
+            return self._items.pop(index)
+        return None
+
+    def expandingDirections(self):
+        return Qt.Orientations(Qt.Orientation(0))
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._layout(QRect(0, 0, width, 0), False)
+
+    def setGeometry(self, rect: QRect) -> None:
+        super().setGeometry(rect)
+        self._layout(rect, True)
+
+    def sizeHint(self) -> QSize:
+        return self.minimumSize()
+
+    def minimumSize(self) -> QSize:
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        margins = self.contentsMargins()
+        return QSize(
+            size.width() + margins.left() + margins.right(),
+            size.height() + margins.top() + margins.bottom(),
+        )
+
+    def _layout(self, rect: QRect, move: bool) -> int:
+        margins = self.contentsMargins()
+        effective = rect.adjusted(
+            margins.left(),
+            margins.top(),
+            -margins.right(),
+            -margins.bottom(),
+        )
+        x = effective.x()
+        y = effective.y()
+        line_height = 0
+
+        for item in self._items:
+            size = item.sizeHint()
+            next_x = x + size.width()
+            if next_x - effective.x() > effective.width() and line_height > 0:
+                x = effective.x()
+                y += line_height + self._v_spacing
+                line_height = 0
+            if move:
+                item.setGeometry(QRect(x, y, size.width(), size.height()))
+            x += size.width() + self._h_spacing
+            line_height = max(line_height, size.height())
+
+        return y + line_height - rect.y() + margins.bottom()
 
 
 class MediaThumbnail(QFrame):
@@ -58,6 +136,8 @@ class MediaThumbnail(QFrame):
         self.setFrameStyle(QFrame.Shape.StyledPanel | QFrame.Shadow.Raised)
         self.setStyleSheet("QFrame { border: 1px solid #444; border-radius: 4px; padding: 4px; }")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedWidth(THUMBNAIL_SIZE.width() + 16)
+        self.setMinimumHeight(172)
 
         layout = QVBoxLayout()
         self.setLayout(layout)
@@ -220,10 +300,12 @@ class MediaBrowser(QWidget):
         scroll.setStyleSheet("QScrollArea { background-color: #1a1a1a; }")
 
         self.media_grid_widget = QWidget()
-        self.media_grid = QGridLayout()
-        self.media_grid.setSpacing(8)
-        self.media_grid.setContentsMargins(8, 8, 8, 8)
-        self.media_grid_widget.setLayout(self.media_grid)
+        self.media_grid = FlowLayout(
+            self.media_grid_widget,
+            margin=8,
+            h_spacing=12,
+            v_spacing=12,
+        )
 
         scroll.setWidget(self.media_grid_widget)
         layout.addWidget(scroll)
@@ -313,20 +395,11 @@ class MediaBrowser(QWidget):
             media_files = []
 
         # Display media files
-        row, col = 0, 0
-        cols = 4  # 4 columns per row
-
         for media_file in sorted(media_files, key=lambda m: m.filename):
             thumbnail = MediaThumbnail(media_file)
             thumbnail.media_opened.connect(self._open_media)
             thumbnail.media_deleted.connect(self._delete_media)
-
-            self.media_grid.addWidget(thumbnail, row, col)
-
-            col += 1
-            if col >= cols:
-                col = 0
-                row += 1
+            self.media_grid.addWidget(thumbnail)
 
         # Add spacing at the end (no stretch for grid layout, just ensure layout is complete)
 

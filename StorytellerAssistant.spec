@@ -8,6 +8,7 @@ root = Path(SPECPATH)
 datas = collect_data_files("storyteller.wiki")
 datas += [
     (str(root / "LICENSE"), "."),
+    (str(root / "AI_SETUP_GUIDE.md"), "."),
     (
         str(root / "storyteller" / "assets" / "TheStorytellerAssistant_Logo.png"),
         "storyteller/assets",

@@ -68,3 +68,12 @@ def test_download_site_uses_release_page_fallbacks():
     assert 'assetUrl(stable, "The-Storyteller-Assistant-Setup.exe")' in script
     assert 'assetUrl(stable, "Storyteller-Android.apk")' in script
     assert "link.href = url || releasesUrl" in script
+
+
+def test_installer_and_source_include_ai_setup_guide():
+    root = Path(__file__).resolve().parents[1]
+    spec = (root / "StorytellerAssistant.spec").read_text(encoding="utf-8")
+    guide = root / "AI_SETUP_GUIDE.md"
+
+    assert "AI_SETUP_GUIDE.md" in spec
+    assert guide.is_file()

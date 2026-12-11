@@ -44,6 +44,38 @@ def test_reclassify_entity_moves_it_to_the_matching_folder(tmp_path: Path):
     engine.close()
 
 
+def test_note_reclassifies_to_notes_without_using_custom_subfolders(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    project.directories["My Drafts"] = "customfolder"
+    engine = StoryEngine(project)
+
+    entity = engine.create_entity("scene", "Move Me")
+    engine.reclassify_entity(entity, "note")
+
+    assert entity.path == project.root / "Notes" / "Move Me.md"
+    assert entity.type == "note"
+
+    nested = project.root / "My Drafts" / "Loose.md"
+    nested.parent.mkdir(parents=True)
+    nested.write_text("---\ntitle: Loose\n---\nText stays here.", encoding="utf-8")
+    engine.reindex()
+    loose = next(item for item in engine.entities if item.path == nested)
+    assert loose.type == "note"
+    assert loose.path == nested
+    engine.close()
+
+
+def test_create_entity_defaults_to_note(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+
+    entity = engine.create_entity(title="Loose thought")
+
+    assert entity.type == "note"
+    assert entity.path == project.root / "Notes" / "Loose thought.md"
+    engine.close()
+
+
 def test_save_round_trip_preserves_metadata_and_body(tmp_path: Path):
     project = StoryEngine.create_project(tmp_path / "Novel")
     engine = StoryEngine(project)

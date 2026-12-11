@@ -9,7 +9,16 @@ from threading import Thread
 import wave
 from datetime import datetime, timezone
 
-from PySide6.QtCore import QObject, QIODevice, QProcess, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import (
+    QObject,
+    QIODevice,
+    QProcess,
+    QStandardPaths,
+    Qt,
+    QTimer,
+    QUrl,
+    Signal,
+)
 from PySide6.QtGui import (
     QDesktopServices,
     QFont,
@@ -80,7 +89,7 @@ from storyteller.ai.models import (
     AnalysisResult,
 )
 from storyteller.ai.ollama_provider import OllamaProvider
-from storyteller.models.project import StoryEntity
+from storyteller.models.project import PRESET_ENTITY_TYPES, StoryEntity
 from storyteller.settings import load_settings, save_settings
 from storyteller.updater import (
     ReleaseInfo,
@@ -353,7 +362,6 @@ class MainWindow(QMainWindow):
         timeline_layout.addWidget(self.timeline_warnings)
         timeline_layout.addLayout(timeline_mode_row)
         timeline_layout.addWidget(self.timeline_views)
-        self.navigation_tabs.addTab(timeline_widget, "Timeline")
         left_layout.addWidget(self.search_input)
         left_layout.addWidget(self.navigation_tabs)
 
@@ -365,7 +373,7 @@ class MainWindow(QMainWindow):
         self.title_input.setPlaceholderText("Title")
         self.type_input = QComboBox()
         self.type_input.setEditable(False)
-        self.type_input.addItems(["scene", "character", "location", "plotline", "research", "inbox"])
+        self.type_input.addItems(list(PRESET_ENTITY_TYPES))
         self.type_input.currentTextChanged.connect(self.update_editor_for_type)
         self.status_input = QComboBox()
         self.status_input.setEditable(False)
@@ -476,6 +484,7 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.wiki_tab, "Wiki")
         self.statistics_tab = self._build_statistics()
         self.editor_tabs.addTab(self.statistics_tab, "Statistics")
+        self.editor_tabs.addTab(timeline_widget, "Timeline")
         self.editor_tabs.setTabEnabled(1, False)
         self.editor_tabs.setTabEnabled(2, False)
         self.editor_tabs.setTabEnabled(3, False)
@@ -484,6 +493,7 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(6, False)  # Media tab (5)
         self.editor_tabs.setTabEnabled(7, True)
         self.editor_tabs.setTabEnabled(8, True)
+        self.editor_tabs.setTabEnabled(9, False)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -792,9 +802,17 @@ class MainWindow(QMainWindow):
             self.logger.warning("Automatic update check failed: %s", message)
 
     def _download_update(self, release: ReleaseInfo) -> None:
-        update_directory = (
-            Path(tempfile.gettempdir()) / "The Storyteller Assistant" / "updates"
+        downloads_directory = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.DownloadLocation
         )
+        if downloads_directory:
+            update_directory = (
+                Path(downloads_directory) / "The Storyteller Assistant" / "updates"
+            )
+        else:
+            update_directory = (
+                Path(tempfile.gettempdir()) / "The Storyteller Assistant" / "updates"
+            )
         destination = update_directory / f"{release.version}-{WINDOWS_INSTALLER_NAME}"
         self.pending_update = release
         self.update_available_button.hide()
@@ -825,6 +843,8 @@ class MainWindow(QMainWindow):
         )
         if choice != QMessageBox.StandardButton.Yes:
             return
+        if not self._start_verified_installer(installer):
+            return
         if not self.close():
             QMessageBox.warning(
                 self,
@@ -832,12 +852,36 @@ class MainWindow(QMainWindow):
                 "Close or save pending writing first, then check for updates again.",
             )
             return
-        
-        # Execute the installer directly (Inno Setup installer handles everything)
-        # QProcess.startDetached returns (success: bool, pid: int) tuple
-        success, pid = QProcess.startDetached(str(installer), [])
-        if not success:
-            self.logger.error("Could not start verified installer: %s", installer)
+
+    def _start_verified_installer(self, installer: Path) -> bool:
+        success, _pid = QProcess.startDetached(str(installer), [])
+        if success:
+            return True
+
+        success = QDesktopServices.openUrl(QUrl.fromLocalFile(str(installer)))
+        if success:
+            return True
+
+        self.logger.error("Could not start verified installer: %s", installer)
+        release_url = (
+            self.pending_update.page_url
+            if self.pending_update is not None
+            else "https://github.com/darrellwolfe/The-Storyteller-Assistant/releases"
+        )
+        QMessageBox.critical(
+            self,
+            "Windows blocked the installer",
+            "Windows Application Control blocked the downloaded installer.\n\n"
+            f"The verified installer is at:\n{installer}\n\n"
+            "Sign in to Windows and run the installer manually, or open the "
+            "release page and download it again:\n"
+            f"{release_url}\n\n"
+            "The application has not been closed.",
+        )
+        self.check_updates_action.setEnabled(True)
+        self.update_available_button.setEnabled(True)
+        self.update_available_button.show()
+        return False
 
     def _update_download_failed(self, message: str) -> None:
         self.check_updates_action.setEnabled(True)
@@ -1237,16 +1281,23 @@ class MainWindow(QMainWindow):
 
         browser = QTextBrowser()
         browser.setMarkdown("")
+        browser.setOpenExternalLinks(True)
 
-        if AI_SETUP_DOC_PATH.exists():
+        guide_path = AI_SETUP_DOC_PATH
+        if not guide_path.exists() and getattr(sys, "_MEIPASS", None):
+            bundled_guide = Path(sys._MEIPASS) / "AI_SETUP_GUIDE.md"
+            if bundled_guide.exists():
+                guide_path = bundled_guide
+
+        if guide_path.exists():
             try:
-                with open(AI_SETUP_DOC_PATH, "r", encoding="utf-8") as f:
+                with open(guide_path, "r", encoding="utf-8") as f:
                     markdown_content = f.read()
                 browser.setMarkdown(markdown_content)
             except Exception as e:
                 self.logger.error(
                     "Could not load AI setup guide from %s: %s",
-                    AI_SETUP_DOC_PATH,
+                    guide_path,
                     e,
                 )
                 browser.setMarkdown(
@@ -2277,6 +2328,7 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(5, True)
         self.editor_tabs.setTabEnabled(6, True)  # Enable Media tab
         self.editor_tabs.setTabEnabled(7, True)
+        self.editor_tabs.setTabEnabled(9, True)
         self.update_voice_capture_controls()
         
         # Initialize media manager and browser
@@ -2421,6 +2473,7 @@ class MainWindow(QMainWindow):
         for index in range(3, 6):
             self.editor_tabs.setTabEnabled(index, False)
         self.editor_tabs.setTabEnabled(7, False)
+        self.editor_tabs.setTabEnabled(9, False)
         self.refresh_statistics()
         self.update_voice_capture_controls()
         self.logger.info("Closed project %s", engine.project.root)
@@ -2474,8 +2527,6 @@ class MainWindow(QMainWindow):
         current_type = self.type_input.currentText()
         self.type_input.clear()
         self.type_input.addItems(entity_types)
-        if current_type and current_type not in entity_types:
-            self.type_input.addItem(current_type)
 
         statuses = ["draft", "revision", "final"]
         statuses.extend(
@@ -2551,19 +2602,7 @@ class MainWindow(QMainWindow):
     def available_entity_types(self) -> list[str]:
         if not self.engine:
             return []
-        entity_types = list(
-            dict.fromkeys(
-                entity_type
-                for directory, entity_type in self.engine.project.directories.items()
-                if directory.casefold() != "assets"
-            )
-        )
-        entity_types.extend(
-            entity.type
-            for entity in self.engine.entities
-            if entity.type not in entity_types
-        )
-        return entity_types
+        return list(PRESET_ENTITY_TYPES)
 
     def display_project(self, query: str = "") -> None:
         if not self.engine:
@@ -3036,7 +3075,12 @@ class MainWindow(QMainWindow):
         self.media_preview_controls_widget.setHidden(True)
         self.invalidate_analysis_preview()
         self.title_input.setText(entity.title)
-        self.type_input.setCurrentText(entity.type)
+        displayed_type = (
+            entity.type.strip().casefold()
+            if entity.type.strip().casefold() in PRESET_ENTITY_TYPES
+            else "note"
+        )
+        self.type_input.setCurrentText(displayed_type)
         self.status_input.setCurrentText(str(entity.metadata.get("status", "draft")))
         self.pov_input.setCurrentText(str(entity.metadata.get("pov", "")))
         self.story_day_input.setText(str(entity.metadata.get("story_day", "")))
