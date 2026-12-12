@@ -6,8 +6,10 @@ import json
 from storyteller.ai.models import (
     AIProviderError,
     AnalysisFinding,
+    AnalysisKind,
     AnalysisRequest,
     AnalysisResult,
+    MAX_ANALYSIS_CONTEXT_CHUNK_CHARACTERS,
 )
 from storyteller.ai.prompts import build_system_prompt
 
@@ -33,6 +35,44 @@ _RESPONSE_SCHEMA = {
     "required": ["findings"],
     "additionalProperties": False,
 }
+
+
+def split_analysis_context(
+    context: str,
+    max_characters: int = MAX_ANALYSIS_CONTEXT_CHUNK_CHARACTERS,
+) -> tuple[str, ...]:
+    if len(context) <= max_characters:
+        return (context,)
+
+    chunks: list[str] = []
+    sections = context.split("\n## ")
+    prefix = sections.pop(0)
+    current = prefix
+
+    for section in sections:
+        part = "\n## " + section
+        if len(current) + len(part) <= max_characters:
+            current += part
+            continue
+        if current.strip():
+            chunks.append(current.strip())
+        if len(part) <= max_characters:
+            current = part.lstrip()
+            continue
+
+        words = part.split()
+        current = ""
+        for word in words:
+            addition = word if not current else " " + word
+            if len(current) + len(addition) <= max_characters:
+                current += addition
+            else:
+                if current:
+                    chunks.append(current)
+                current = word
+    if current.strip():
+        chunks.append(current.strip())
+    return tuple(chunks)
 
 
 class OllamaProvider:
@@ -97,12 +137,34 @@ class OllamaProvider:
         )
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        merged: list[AnalysisFinding] = []
+        seen: set[tuple[str, str, str, str]] = set()
+        chunks = split_analysis_context(request.context)
+        for chunk in chunks:
+            result = self._analyze_chunk(request.kind, chunk)
+            for finding in result.findings:
+                identity = (
+                    finding.topic,
+                    finding.observation,
+                    finding.evidence,
+                    finding.question,
+                )
+                if identity not in seen:
+                    seen.add(identity)
+                    merged.append(finding)
+        return AnalysisResult(kind=request.kind, findings=tuple(merged))
+
+    def _analyze_chunk(
+        self,
+        kind: AnalysisKind,
+        context: str,
+    ) -> AnalysisResult:
         payload = json.dumps(
             {
                 "model": self.model,
                 "messages": [
-                    {"role": "system", "content": build_system_prompt(request.kind)},
-                    {"role": "user", "content": request.context},
+                    {"role": "system", "content": build_system_prompt(kind)},
+                    {"role": "user", "content": context},
                 ],
                 "stream": False,
                 "format": _RESPONSE_SCHEMA,
@@ -165,7 +227,7 @@ class OllamaProvider:
             raise AIProviderError("The model response did not contain a findings list.")
 
         findings = tuple(self._parse_finding(item) for item in result_data["findings"])
-        return AnalysisResult(kind=request.kind, findings=findings)
+        return AnalysisResult(kind=kind, findings=findings)
 
     @staticmethod
     def _parse_finding(value: object) -> AnalysisFinding:

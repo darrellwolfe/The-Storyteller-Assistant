@@ -6,7 +6,7 @@ from PySide6.QtCore import QItemSelectionModel, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem
 
-from storyteller.models.project import StoryEntity
+from storyteller.models.project import PRESET_ENTITY_TYPES, StoryEntity
 from storyteller.engine.media_manager import MEDIA_TYPES
 
 
@@ -14,6 +14,7 @@ class ProjectNavigator(QTreeWidget):
     entity_selected = Signal(object)
     entities_selected = Signal(list)  # New signal for multi-selection
     move_requested = Signal(str, str)
+    reclassify_requested = Signal(list, str)
     reorder_requested = Signal(str, list)
     rename_requested = Signal(str)
     copy_requested = Signal(str)
@@ -128,8 +129,52 @@ class ProjectNavigator(QTreeWidget):
         menu.addSeparator()
         menu.addAction("Delete", lambda: self.delete_requested.emit(str(path)))
 
+        selected_paths = self.get_selected_entity_paths()
+        if not item.isSelected():
+            selected_paths = [path]
+        if item_type == "entity" and len(selected_paths) > 1:
+            reclassify_menu = menu.addMenu("Reclassify Type")
+            for entity_type in PRESET_ENTITY_TYPES:
+                label = entity_type.capitalize()
+                reclassify_menu.addAction(
+                    label,
+                    lambda checked=False, selected_type=entity_type: self.reclassify_requested.emit(
+                        [str(selected_path) for selected_path in selected_paths],
+                        selected_type,
+                    ),
+                )
+        elif item_type == "entity":
+            reclassify_menu = menu.addMenu("Reclassify Type")
+            for entity_type in PRESET_ENTITY_TYPES:
+                label = entity_type.capitalize()
+                reclassify_menu.addAction(
+                    label,
+                    lambda checked=False, selected_type=entity_type: self.reclassify_requested.emit(
+                        [str(path)],
+                        selected_type,
+                    ),
+                )
+
         move_menu = menu.addMenu("Move to")
-        move_menu.addAction("Project Root", lambda: self.move_requested.emit(str(path), str(self.project_root)))
+        batch_move_paths = (
+            [
+                self._path_for_item(selected)
+                for selected in self.selectedItems()
+                if self._path_for_item(selected) is not None
+            ]
+            if item.isSelected()
+            else [path]
+        )
+        if len(batch_move_paths) <= 1:
+            batch_move_paths = [path]
+
+        move_menu.addAction(
+            "Project Root",
+            lambda: [
+                self.move_requested.emit(str(source_path), str(self.project_root))
+                for source_path in batch_move_paths
+            ],
+        )
         if item_type == "folder":
             candidates = [
                 folder
@@ -155,9 +200,10 @@ class ProjectNavigator(QTreeWidget):
             relative = folder.relative_to(self.project_root).as_posix()
             move_menu.addAction(
                 relative,
-                lambda checked=False, destination=str(folder): self.move_requested.emit(
-                    str(path), destination
-                ),
+                lambda checked=False, destination=str(folder): [
+                    self.move_requested.emit(str(source_path), destination)
+                    for source_path in batch_move_paths
+                ],
             )
         menu.exec(self.viewport().mapToGlobal(position))
 
@@ -448,6 +494,11 @@ class ProjectNavigator(QTreeWidget):
             path = self._path_for_item(current)
             if path is not None:
                 self.media_selected.emit(str(path))
+            return
+        if item_type == "folder":
+            path = self._path_for_item(current)
+            self.entity_selected.emit(path)
+            self.entities_selected.emit([])
             return
         if item_type != "entity":
             self.entity_selected.emit(None)

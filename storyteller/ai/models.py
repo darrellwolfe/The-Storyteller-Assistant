@@ -5,7 +5,8 @@ from enum import Enum
 from typing import Protocol
 
 
-MAX_ANALYSIS_CONTEXT_CHARACTERS = 100_000
+MAX_ANALYSIS_CONTEXT_CHARACTERS = 2_000_000
+MAX_ANALYSIS_CONTEXT_CHUNK_CHARACTERS = 100_000
 
 
 class AnalysisKind(str, Enum):

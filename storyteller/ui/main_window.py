@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 from threading import Thread
+import uuid
 import wave
 from datetime import datetime, timezone
 
@@ -19,6 +20,7 @@ from PySide6.QtCore import (
     QUrl,
     Signal,
 )
+from PySide6.QtTextToSpeech import QTextToSpeech
 from PySide6.QtGui import (
     QDesktopServices,
     QFont,
@@ -34,7 +36,9 @@ from PySide6.QtMultimedia import (
     QAudioDevice,
     QAudioFormat,
     QAudioSource,
+    QAudioOutput,
     QMediaDevices,
+    QMediaPlayer,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -52,6 +56,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
+    QMenu,
     QPushButton,
     QPlainTextEdit,
     QSplitter,
@@ -70,6 +75,7 @@ from PySide6.QtWidgets import (
 )
 
 from storyteller.engine.story_engine import StoryEngine
+from storyteller.engine.relationship_explorer import CORE_RELATIONSHIP_TYPES
 from storyteller import __version__
 from storyteller.engine.manuscript import assemble_markdown
 from storyteller.engine.media_manager import MEDIA_TYPES, MediaManager
@@ -90,6 +96,7 @@ from storyteller.ai.models import (
 )
 from storyteller.ai.ollama_provider import OllamaProvider
 from storyteller.models.project import PRESET_ENTITY_TYPES, StoryEntity
+from storyteller.tts import DEFAULT_PIPER_VOICE, PIPER_VOICES
 from storyteller.settings import load_settings, save_settings
 from storyteller.updater import (
     ReleaseInfo,
@@ -106,6 +113,7 @@ from storyteller.ui.metadata_controls import CheckableComboBox
 from storyteller.ui.project_navigator import ProjectNavigator
 from storyteller.ui.timeline_graphic import TimelineGraphicView
 from storyteller.ui.voice_transcription_worker import VoiceTranscriptionWorker
+from storyteller.ui.piper_worker import PiperWorker
 from storyteller.wiki import (
     WikiArticle,
     article_folder,
@@ -126,7 +134,14 @@ class LiveSpellingWorker(QObject):
     def run(self) -> None:
         issues = check_spelling(self.text, self.project_root)
         misspelled = tuple(sorted({issue.word for issue in issues}))
-        self.completed.emit(self.revision, misspelled)
+        issues_payload = tuple(
+            (issue.word, issue.suggestions)
+            for issue in issues
+        )
+        self.completed.emit(
+            self.revision,
+            (misspelled, issues_payload),
+        )
 from storyteller.watcher.file_watcher import ProjectFileWatcher
 
 
@@ -200,16 +215,24 @@ class MainWindow(QMainWindow):
         self.current_media_path: Path | None = None
         self.current_media_pixmap: QPixmap | None = None
         self.live_spelling_revision = 0
+        self.live_spelling_issues = {}
         self.live_spelling_worker: LiveSpellingWorker | None = None
         self.live_spelling_thread: Thread | None = None
         self.wiki_articles = load_articles()
         self.wiki_articles_by_id = {
             article.id: article for article in self.wiki_articles
         }
+        self.text_to_speech: QTextToSpeech | None = None
+        self.piper_player: QMediaPlayer | None = None
+        self.piper_audio_output: QAudioOutput | None = None
+        self.piper_worker: PiperWorker | None = None
+        self.piper_thread: Thread | None = None
+        self.piper_cancel_requested = False
         self.change_signal = ExternalChangeSignal()
         self.change_signal.changed.connect(self.refresh_project)
 
         self._build_ui()
+        self._populate_read_aloud_voice_options()
         self.focus_overlay = FocusModeOverlay(self)
         self.focus_overlay.exit_requested.connect(self.exit_focus_mode)
         self.focus_overlay.settings_changed.connect(self._save_focus_mode_settings)
@@ -297,6 +320,9 @@ class MainWindow(QMainWindow):
         )
         self.project_navigator.entities_selected.connect(self._handle_multi_select)
         self.project_navigator.move_requested.connect(self.move_entity)
+        self.project_navigator.reclassify_requested.connect(
+            self.reclassify_entities
+        )
         self.project_navigator.reorder_requested.connect(self.reorder_entities)
         self.project_navigator.rename_requested.connect(self.rename_project_item)
         self.project_navigator.copy_requested.connect(self.copy_project_item)
@@ -434,8 +460,68 @@ class MainWindow(QMainWindow):
 
         self.body_label = QLabel("Content")
         self.editor_panel_layout.addWidget(self.body_label)
+        read_aloud_layout = QHBoxLayout()
+        self.read_aloud_button = QPushButton("Read Aloud")
+        self.stop_read_aloud_button = QPushButton("Stop")
+        self.read_aloud_voice_input = QComboBox()
+        self.read_aloud_voice_input.setMinimumWidth(180)
+        self.read_aloud_voice_input.setToolTip(
+            "Choose a voice installed on this Windows device."
+        )
+        self.read_aloud_status = QLabel("")
+        self.read_aloud_status.setWordWrap(True)
+        self.stop_read_aloud_button.setEnabled(False)
+        self.read_aloud_button.clicked.connect(self.start_read_aloud)
+        self.stop_read_aloud_button.clicked.connect(self.stop_read_aloud)
+        self.read_aloud_voice_input.currentIndexChanged.connect(
+            self.change_read_aloud_voice
+        )
+        read_aloud_layout.addWidget(self.read_aloud_button)
+        read_aloud_layout.addWidget(self.stop_read_aloud_button)
+        self.read_aloud_engine_input = QComboBox()
+        self.read_aloud_engine_input.addItem("Piper (local high quality)", "piper")
+        self.read_aloud_engine_input.addItem("Windows voice", "windows")
+        self.read_aloud_engine_input.setMinimumWidth(210)
+        self.read_aloud_engine_input.setToolTip(
+            "Piper uses natural voices bundled with Storyteller."
+        )
+        self.read_aloud_engine_input.currentIndexChanged.connect(
+            self._populate_read_aloud_voice_options
+        )
+        read_aloud_layout.addWidget(QLabel("Engine"))
+        read_aloud_layout.addWidget(self.read_aloud_engine_input)
+        read_aloud_layout.addWidget(QLabel("Voice"))
+        read_aloud_layout.addWidget(self.read_aloud_voice_input)
+        self.get_piper_voices_button = QPushButton("Get More Piper Voices")
+        self.get_piper_voices_button.clicked.connect(
+            self.open_piper_voice_samples
+        )
+        read_aloud_layout.addWidget(self.get_piper_voices_button)
+        self.focus_mode_button = QPushButton("Enter Focus Mode")
+        self.focus_mode_button.setObjectName("focusModeButton")
+        self.focus_mode_button.setProperty("accent", True)
+        self.focus_mode_button.setMinimumHeight(44)
+        self.focus_mode_button.setMinimumWidth(150)
+        self.focus_mode_button.pressed.connect(
+            lambda: self.focus_mode_button.setText("Opening Focus Mode...")
+        )
+        self.focus_mode_button.clicked.connect(self.toggle_focus_mode)
+        read_aloud_layout.addWidget(self.focus_mode_button)
+        read_aloud_layout.addWidget(self.read_aloud_status, 1)
+        read_aloud_layout.addStretch()
+        read_aloud_widget = QWidget()
+        read_aloud_widget.setLayout(read_aloud_layout)
+        read_aloud_widget.setHidden(True)
+        self.read_aloud_widget = read_aloud_widget
+        self.editor_panel_layout.addWidget(read_aloud_widget)
         self.body_editor = QPlainTextEdit()
         self.body_editor.setObjectName("storyEditor")
+        self.body_editor.setContextMenuPolicy(
+            Qt.ContextMenuPolicy.CustomContextMenu
+        )
+        self.body_editor.customContextMenuRequested.connect(
+            self.show_editor_spelling_context_menu
+        )
         self.editor_panel_layout.addWidget(self.body_editor)
         self.media_preview_scroll = QScrollArea()
         self.media_preview_scroll.setWidgetResizable(True)
@@ -480,8 +566,10 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(self.voice_capture_tab, "Voice Capture")
         self.media_browser_tab = QWidget()  # Placeholder, populated on project open
         self.editor_tabs.addTab(self.media_browser_tab, "Media")
+        self.story_wiki_tab = self._build_story_wiki()
+        self.editor_tabs.addTab(self.story_wiki_tab, "Story Wiki")
         self.wiki_tab = self._build_wiki()
-        self.editor_tabs.addTab(self.wiki_tab, "Wiki")
+        self.editor_tabs.addTab(self.wiki_tab, "Writer Reference")
         self.statistics_tab = self._build_statistics()
         self.editor_tabs.addTab(self.statistics_tab, "Statistics")
         self.editor_tabs.addTab(timeline_widget, "Timeline")
@@ -490,10 +578,11 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(3, False)
         self.editor_tabs.setTabEnabled(4, False)
         self.editor_tabs.setTabEnabled(5, False)
-        self.editor_tabs.setTabEnabled(6, False)  # Media tab (5)
+        self.editor_tabs.setTabEnabled(6, False)
         self.editor_tabs.setTabEnabled(7, True)
         self.editor_tabs.setTabEnabled(8, True)
-        self.editor_tabs.setTabEnabled(9, False)
+        self.editor_tabs.setTabEnabled(9, True)
+        self.editor_tabs.setTabEnabled(10, False)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -1665,6 +1754,241 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.voice_transcript_editor, 1)
         return voice
 
+    def _build_story_wiki(self) -> QWidget:
+        story_wiki = QWidget()
+        layout = QVBoxLayout(story_wiki)
+        introduction = QLabel(
+            "Editable pages for this project's characters, locations, scenes, "
+            "plotlines, magic systems, research, and notes."
+        )
+        introduction.setWordWrap(True)
+        layout.addWidget(introduction)
+
+        search = QHBoxLayout()
+        self.story_wiki_search_input = QLineEdit()
+        self.story_wiki_search_input.setPlaceholderText(
+            "Search Story Wiki pages"
+        )
+        self.story_wiki_search_input.textChanged.connect(
+            self.refresh_story_wiki
+        )
+        search.addWidget(self.story_wiki_search_input, 1)
+        layout.addLayout(search)
+
+        content = QSplitter(Qt.Orientation.Horizontal)
+        self.story_wiki_tree = QTreeWidget()
+        self.story_wiki_tree.setHeaderHidden(True)
+        self.story_wiki_tree.currentItemChanged.connect(
+            self.show_story_wiki_page
+        )
+
+        page = QWidget()
+        page_layout = QVBoxLayout(page)
+        self.story_wiki_page_title = QLabel("Select a Story Wiki page")
+        self.story_wiki_page_title.setWordWrap(True)
+        self.story_wiki_page_title.setStyleSheet(
+            "font-size: 24px; font-weight: bold;"
+        )
+        self.story_wiki_metadata = QLabel()
+        self.story_wiki_metadata.setWordWrap(True)
+        self.story_wiki_metadata.setStyleSheet("font-size: 14px;")
+        self.story_wiki_backlinks = QLabel()
+        self.story_wiki_backlinks.setWordWrap(True)
+        self.story_wiki_body = QPlainTextEdit()
+        self.story_wiki_body.setPlaceholderText(
+            "Add editable notes for this story world page."
+        )
+        story_wiki_font = self.story_wiki_body.font()
+        story_wiki_font.setPointSize(16)
+        self.story_wiki_body.setFont(story_wiki_font)
+        self.story_wiki_save_button = QPushButton("Save Story Wiki Page")
+        self.story_wiki_save_button.setProperty("accent", True)
+        self.story_wiki_save_button.setMinimumHeight(44)
+        self.story_wiki_save_button.clicked.connect(
+            self.save_story_wiki_page
+        )
+        self.story_wiki_save_button.setEnabled(False)
+        page_layout.addWidget(self.story_wiki_page_title)
+        page_layout.addWidget(self.story_wiki_metadata)
+        page_layout.addWidget(self.story_wiki_backlinks)
+        page_layout.addWidget(self.story_wiki_body, 1)
+        page_layout.addWidget(self.story_wiki_save_button)
+
+        content.addWidget(self.story_wiki_tree)
+        content.addWidget(page)
+        content.setSizes([320, 680])
+        layout.addWidget(content, 1)
+        self.story_wiki_entity_path: Path | None = None
+        return story_wiki
+
+    def refresh_story_wiki(self, *_args) -> None:
+        if not hasattr(self, "story_wiki_tree"):
+            return
+        if not self.engine:
+            self.story_wiki_tree.blockSignals(True)
+            self.story_wiki_tree.clear()
+            self.story_wiki_tree.blockSignals(False)
+            self.story_wiki_page_title.setText("Open a project to use Story Wiki")
+            self.story_wiki_metadata.clear()
+            self.story_wiki_backlinks.clear()
+            self.story_wiki_body.clear()
+            self.story_wiki_save_button.setEnabled(False)
+            self.story_wiki_entity_path = None
+            return
+
+        query = getattr(
+            self,
+            "story_wiki_search_input",
+            None,
+        )
+        query_text = query.text().strip().casefold() if query else ""
+        grouped: dict[str, list[StoryEntity]] = {}
+        for entity in self.engine.entities:
+            entity_type = entity.type.strip().casefold().rstrip("s")
+            if entity_type not in {
+                "scene",
+                "character",
+                "location",
+                "plotline",
+                "magic system",
+                "research",
+                "note",
+                "inbox",
+            }:
+                continue
+            if query_text and (
+                query_text not in entity.title.casefold()
+                and query_text not in entity.body.casefold()
+                and query_text not in str(entity.metadata).casefold()
+            ):
+                continue
+            label = {
+                "scene": "Scenes",
+                "character": "Characters",
+                "location": "Locations",
+                "plotline": "Plotlines",
+                "magic system": "Magic Systems",
+                "research": "Research",
+                "note": "Notes",
+                "inbox": "Inbox",
+            }[entity_type]
+            grouped.setdefault(label, []).append(entity)
+
+        selected_path = (
+            str(self.story_wiki_entity_path)
+            if self.story_wiki_entity_path is not None
+            else None
+        )
+        self.story_wiki_tree.blockSignals(True)
+        self.story_wiki_tree.clear()
+        selected_item = None
+        for group_name in sorted(grouped, key=str.casefold):
+            group_item = QTreeWidgetItem([f"{group_name} ({len(grouped[group_name])})"])
+            self.story_wiki_tree.addTopLevelItem(group_item)
+            group_item.setExpanded(True)
+            for entity in sorted(
+                grouped[group_name],
+                key=lambda item: item.title.casefold(),
+            ):
+                page_item = QTreeWidgetItem([entity.title])
+                page_item.setData(
+                    0,
+                    Qt.ItemDataRole.UserRole,
+                    str(entity.path),
+                )
+                group_item.addChild(page_item)
+                if str(entity.path) == selected_path:
+                    selected_item = page_item
+        self.story_wiki_tree.blockSignals(False)
+        if selected_item is not None:
+            self.story_wiki_tree.setCurrentItem(selected_item)
+        elif grouped:
+            first_group = self.story_wiki_tree.topLevelItem(0)
+            if first_group is not None and first_group.childCount():
+                self.story_wiki_tree.setCurrentItem(first_group.child(0))
+        else:
+            self.story_wiki_entity_path = None
+            self.story_wiki_page_title.setText("No Story Wiki pages found")
+            self.story_wiki_metadata.clear()
+            self.story_wiki_backlinks.clear()
+            self.story_wiki_body.clear()
+            self.story_wiki_save_button.setEnabled(False)
+
+    def show_story_wiki_page(
+        self,
+        current: QTreeWidgetItem | None,
+        _previous: QTreeWidgetItem | None,
+    ) -> None:
+        if current is None or not self.engine:
+            return
+        path_value = current.data(0, Qt.ItemDataRole.UserRole)
+        if not isinstance(path_value, str):
+            return
+        entity = next(
+            (
+                item
+                for item in self.engine.entities
+                if str(item.path) == path_value
+            ),
+            None,
+        )
+        if entity is None:
+            return
+        self.story_wiki_entity_path = entity.path
+        self.story_wiki_page_title.setText(entity.title)
+        metadata = [
+            f"Type: {entity.type}",
+            f"Status: {entity.metadata.get('status', 'draft')}",
+        ]
+        for key in ("description", "pov", "story_day", "scene_order", "time_of_day"):
+            if entity.metadata.get(key):
+                metadata.append(f"{key.replace('_', ' ').title()}: {entity.metadata[key]}")
+        self.story_wiki_metadata.setText("  •  ".join(metadata))
+        try:
+            relationships = self.engine.relationships_for(entity)
+        except Exception:
+            relationships = []
+        if relationships:
+            backlinks = ", ".join(
+                f"{relationship.entity.title} ({relationship.label})"
+                for relationship in relationships
+            )
+            self.story_wiki_backlinks.setText(f"Related pages: {backlinks}")
+        else:
+            self.story_wiki_backlinks.setText("Related pages: None")
+        self.story_wiki_body.setPlainText(entity.body)
+        self.story_wiki_save_button.setEnabled(True)
+
+    def save_story_wiki_page(self) -> None:
+        if not self.engine or self.story_wiki_entity_path is None:
+            return
+        entity = next(
+            (
+                item
+                for item in self.engine.entities
+                if item.path == self.story_wiki_entity_path
+            ),
+            None,
+        )
+        if entity is None:
+            QMessageBox.warning(
+                self,
+                "Story Wiki",
+                "That Story Wiki page is no longer available.",
+            )
+            return
+        entity.body = self.story_wiki_body.toPlainText()
+        try:
+            self.engine.save_entity(entity)
+            self.refresh_project()
+            self.save_status_label.setText("Story Wiki page saved")
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self,
+                "Unable to save Story Wiki page",
+                str(error),
+            )
+
     def _build_wiki(self) -> QWidget:
         wiki = QWidget()
         layout = QVBoxLayout(wiki)
@@ -1692,13 +2016,18 @@ class MainWindow(QMainWindow):
         article_layout = QVBoxLayout(article_panel)
         self.wiki_article_title = QLabel("Select a reference article")
         self.wiki_article_title.setWordWrap(True)
-        self.wiki_article_title.setStyleSheet("font-size: 20px; font-weight: bold;")
+        self.wiki_article_title.setStyleSheet("font-size: 24px; font-weight: bold;")
         self.wiki_article_category = QLabel("")
         self.wiki_article_category.setWordWrap(True)
+        self.wiki_article_category.setStyleSheet("font-size: 14px;")
         self.wiki_article_description = QPlainTextEdit()
         self.wiki_article_description.setReadOnly(True)
+        wiki_description_font = self.wiki_article_description.font()
+        wiki_description_font.setPointSize(16)
+        self.wiki_article_description.setFont(wiki_description_font)
         self.wiki_article_source = QLabel("")
         self.wiki_article_source.setWordWrap(True)
+        self.wiki_article_source.setStyleSheet("font-size: 13px;")
         article_layout.addWidget(self.wiki_article_title)
         article_layout.addWidget(self.wiki_article_category)
         article_layout.addWidget(self.wiki_article_description, 1)
@@ -2328,7 +2657,9 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(5, True)
         self.editor_tabs.setTabEnabled(6, True)  # Enable Media tab
         self.editor_tabs.setTabEnabled(7, True)
+        self.editor_tabs.setTabEnabled(8, True)
         self.editor_tabs.setTabEnabled(9, True)
+        self.editor_tabs.setTabEnabled(10, True)
         self.update_voice_capture_controls()
         
         # Initialize media manager and browser
@@ -2474,6 +2805,8 @@ class MainWindow(QMainWindow):
             self.editor_tabs.setTabEnabled(index, False)
         self.editor_tabs.setTabEnabled(7, False)
         self.editor_tabs.setTabEnabled(9, False)
+        self.editor_tabs.setTabEnabled(10, False)
+        self.refresh_story_wiki()
         self.refresh_statistics()
         self.update_voice_capture_controls()
         self.logger.info("Closed project %s", engine.project.root)
@@ -2514,6 +2847,7 @@ class MainWindow(QMainWindow):
             self.refresh_timeline()
             self.refresh_review_workspace()
             self.refresh_statistics()
+            self.refresh_story_wiki()
             self.invalidate_analysis_preview()
         finally:
             self.loading_editor = False
@@ -2991,6 +3325,12 @@ class MainWindow(QMainWindow):
             self.project_navigator.select_path(images[destination])
 
     def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.stop_read_aloud()
+            if self.focus_overlay.isVisible():
+                self.exit_focus_mode()
+            event.accept()
+            return
         if self.current_media_path is not None and not event.modifiers():
             if event.key() == Qt.Key.Key_Left:
                 self.navigate_media_preview(-1)
@@ -3002,8 +3342,250 @@ class MainWindow(QMainWindow):
                 return
         super().keyPressEvent(event)
 
+    def _populate_read_aloud_voice_options(self, *_args) -> None:
+        engine = self.read_aloud_engine_input.currentData()
+        self.read_aloud_voice_input.blockSignals(True)
+        self.read_aloud_voice_input.clear()
+        if engine == "piper":
+            saved_voice = str(
+                self.app_settings.get(
+                    "piper_voice",
+                    DEFAULT_PIPER_VOICE,
+                )
+            ).strip()
+            for voice_id, details in PIPER_VOICES.items():
+                label = f'{details["name"]} ({details["gender"]})'
+                if details.get("optional"):
+                    label += " — download on use"
+                self.read_aloud_voice_input.addItem(label, voice_id)
+            index = self.read_aloud_voice_input.findData(saved_voice)
+            self.read_aloud_voice_input.setCurrentIndex(
+                index if index >= 0 else 0
+            )
+        else:
+            if self.text_to_speech is None:
+                self.text_to_speech = QTextToSpeech(self)
+            self._populate_read_aloud_voices()
+        self.read_aloud_voice_input.blockSignals(False)
+
+    def start_read_aloud(self) -> None:
+        text = self.body_editor.toPlainText().strip()
+        if not text:
+            self.read_aloud_status.setText("There is no text to read.")
+            return
+        engine = self.read_aloud_engine_input.currentData()
+        if engine == "piper":
+            self._start_piper_read_aloud(text)
+            return
+        self._start_windows_read_aloud(text)
+
+    def _start_windows_read_aloud(self, text: str) -> None:
+        try:
+            if self.text_to_speech is None:
+                self.text_to_speech = QTextToSpeech(self)
+                self._populate_read_aloud_voices()
+            selected_voice = self.read_aloud_voice_input.currentData()
+            if selected_voice is not None:
+                self.text_to_speech.setVoice(selected_voice)
+            self.text_to_speech.stop()
+            self.text_to_speech.say(text)
+            self.read_aloud_status.setText(
+                "Read Aloud may take a moment to start..."
+            )
+            self.stop_read_aloud_button.setEnabled(True)
+        except (RuntimeError, OSError) as error:
+            self.logger.warning("Could not start read aloud: %s", error)
+            self.read_aloud_status.setText(
+                "Read aloud is unavailable on this Windows device."
+            )
+            self.stop_read_aloud_button.setEnabled(False)
+
+    def _start_piper_read_aloud(self, text: str) -> None:
+        if self.piper_thread and self.piper_thread.is_alive():
+            return
+        self.piper_cancel_requested = False
+        if self.piper_player is not None:
+            self.piper_player.stop()
+        if self.piper_player is None:
+            self.piper_audio_output = QAudioOutput(self)
+            self.piper_player = QMediaPlayer(self)
+            self.piper_player.setAudioOutput(self.piper_audio_output)
+            self.piper_player.mediaStatusChanged.connect(
+                self._piper_media_status_changed
+            )
+        output_path = (
+            Path(tempfile.gettempdir())
+            / "The Storyteller Assistant"
+            / f"read-aloud-{uuid.uuid4().hex}.wav"
+        )
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        self.read_aloud_status.setText(
+            "Preparing the local Piper voice..."
+        )
+        self.stop_read_aloud_button.setEnabled(True)
+        voice_id = self.read_aloud_voice_input.currentData()
+        self.piper_worker = PiperWorker(
+            text,
+            output_path,
+            str(voice_id or DEFAULT_PIPER_VOICE),
+        )
+        self.piper_worker.completed.connect(self._piper_synthesis_completed)
+        self.piper_worker.failed.connect(self._piper_synthesis_failed)
+        self.piper_thread = Thread(
+            target=self.piper_worker.run,
+            name="storyteller-piper-read-aloud",
+            daemon=True,
+        )
+        self.piper_thread.start()
+
+    def _piper_synthesis_completed(self, path: str) -> None:
+        if self.piper_player is None:
+            return
+        if self.piper_cancel_requested:
+            self.read_aloud_status.setText("")
+            self.stop_read_aloud_button.setEnabled(False)
+            return
+        self.piper_player.setSource(QUrl.fromLocalFile(path))
+        self.piper_player.play()
+        self.read_aloud_status.setText("Reading with the local Piper voice.")
+        self.stop_read_aloud_button.setEnabled(True)
+
+    def _piper_synthesis_failed(self, message: str) -> None:
+        self.read_aloud_status.setText(message)
+        self.stop_read_aloud_button.setEnabled(False)
+        self.logger.warning("Piper read aloud failed: %s", message)
+
+    def stop_read_aloud(self) -> None:
+        self.piper_cancel_requested = True
+        if self.text_to_speech is not None:
+            self.text_to_speech.stop()
+        if self.piper_player is not None:
+            self.piper_player.stop()
+        self.read_aloud_status.setText("")
+        self.stop_read_aloud_button.setEnabled(False)
+
+    def _piper_media_status_changed(self, status) -> None:
+        if status in (
+            QMediaPlayer.MediaStatus.EndOfMedia,
+            QMediaPlayer.MediaStatus.InvalidMedia,
+            QMediaPlayer.MediaStatus.NoMedia,
+        ):
+            self.stop_read_aloud_button.setEnabled(False)
+            if status == QMediaPlayer.MediaStatus.EndOfMedia:
+                self.read_aloud_status.setText("")
+
+    def _populate_read_aloud_voices(self) -> None:
+        if self.text_to_speech is None:
+            return
+        try:
+            voices = self.text_to_speech.availableVoices()
+        except (AttributeError, RuntimeError):
+            voices = []
+        self.read_aloud_voice_input.blockSignals(True)
+        self.read_aloud_voice_input.clear()
+        for voice in voices:
+            name_attribute = getattr(voice, "name", "")
+            name = str(name_attribute() if callable(name_attribute) else name_attribute)
+            if not name:
+                name = "Windows voice"
+            self.read_aloud_voice_input.addItem(name, voice)
+        if not voices:
+            self.read_aloud_voice_input.addItem("System default")
+        self.read_aloud_voice_input.blockSignals(False)
+
+    def open_piper_voice_samples(self) -> None:
+        url = "https://rhasspy.github.io/piper-samples/"
+        if not QDesktopServices.openUrl(QUrl(url)):
+            QMessageBox.information(
+                self,
+                "Piper Voices",
+                f"Open this address to listen to more Piper voices:\n\n{url}",
+            )
+
+    def change_read_aloud_voice(self, index: int) -> None:
+        if index < 0:
+            return
+        voice = self.read_aloud_voice_input.itemData(index)
+        if self.read_aloud_engine_input.currentData() == "piper":
+            if voice is not None:
+                self.app_settings["piper_voice"] = str(voice)
+                save_settings(self.app_settings)
+        elif self.text_to_speech is not None and voice is not None:
+            self.text_to_speech.setVoice(voice)
+
+    def _show_folder_stream(self, folder: Path) -> None:
+        if not self.engine:
+            return
+
+        self.stop_read_aloud()
+        folder = folder.resolve()
+        entities = []
+        for entity in self.engine.entities:
+            try:
+                entity.path.resolve().relative_to(folder)
+            except ValueError:
+                continue
+            entities.append(entity)
+
+        def folder_sort_key(entity: StoryEntity) -> tuple:
+            if entity.type.strip().casefold() in {"scene", "scenes"}:
+                try:
+                    story_day = float(entity.metadata.get("story_day", 0) or 0)
+                except (TypeError, ValueError):
+                    story_day = 0
+                try:
+                    scene_order = int(entity.metadata.get("scene_order", 0) or 0)
+                except (TypeError, ValueError):
+                    scene_order = 0
+                return (0, story_day, scene_order, entity.title.casefold())
+
+            try:
+                sort_order = int(entity.metadata.get("sort_order", 0) or 0)
+            except (TypeError, ValueError):
+                sort_order = 0
+            return (1, sort_order, 0, entity.title.casefold())
+
+        entities.sort(key=folder_sort_key)
+        sections = []
+        for entity in entities:
+            body = entity.body.strip()
+            section = f"{entity.title.strip() or 'Untitled'}\n"
+            if body:
+                section += f"\n{body}"
+            sections.append(section)
+
+        self.current_entity = None
+        self.current_media_path = None
+        self.current_media_pixmap = None
+        self.loaded_entity_signature = None
+        self.editor_dirty = False
+        self.metadata_row_widget.setHidden(True)
+        self.scene_fields.setHidden(True)
+        self.description_fields.setHidden(True)
+        self.save_editor_button.setHidden(True)
+        self.media_preview_scroll.setHidden(True)
+        self.media_preview_controls_widget.setHidden(True)
+        self.body_label.setHidden(False)
+        self.body_label.setText(f"Reading folder: {folder.name}")
+        self.body_editor.setHidden(False)
+        self.body_editor.setReadOnly(True)
+        self.read_aloud_widget.setHidden(False)
+        self.read_aloud_button.setEnabled(True)
+        self.loading_editor = True
+        try:
+            self.body_editor.setPlainText(
+                "\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n".join(sections)
+                if sections
+                else f"No Markdown content is currently in {folder.name}."
+            )
+        finally:
+            self.loading_editor = False
+        self.editor_tabs.setCurrentIndex(0)
+        self.invalidate_analysis_preview()
+
     def select_entity(self, path: Path | None) -> None:
         if path is None or not self.engine:
+            self.stop_read_aloud()
             self.current_entity = None
             self.current_media_path = None
             self.current_media_pixmap = None
@@ -3011,6 +3593,7 @@ class MainWindow(QMainWindow):
             self.save_editor_button.setHidden(False)
             self.body_label.setHidden(False)
             self.media_preview_scroll.setHidden(True)
+            self.read_aloud_widget.setHidden(True)
             self.media_preview_controls_widget.setHidden(True)
             self.invalidate_analysis_preview()
             self.title_input.clear()
@@ -3033,6 +3616,9 @@ class MainWindow(QMainWindow):
             self.media_preview_scroll.setHidden(True)
             self.refresh_character_dashboard_selector()
             self.refresh_relationship_explorer_selector()
+            return
+        if path.is_dir():
+            self._show_folder_stream(path)
             return
         if path.suffix.casefold() in {
             extension
@@ -3064,6 +3650,7 @@ class MainWindow(QMainWindow):
             self.editor_tabs.setCurrentIndex(0)
 
     def load_entity(self, entity: StoryEntity) -> None:
+        self.stop_read_aloud()
         self.loading_editor = True
         self.current_entity = entity
         self.current_media_path = None
@@ -3071,6 +3658,9 @@ class MainWindow(QMainWindow):
         self.metadata_row_widget.setHidden(False)
         self.save_editor_button.setHidden(False)
         self.body_label.setHidden(False)
+        self.read_aloud_widget.setHidden(False)
+        self.read_aloud_button.setEnabled(True)
+        self.body_editor.setReadOnly(False)
         self.media_preview_scroll.setHidden(True)
         self.media_preview_controls_widget.setHidden(True)
         self.invalidate_analysis_preview()
@@ -3126,6 +3716,7 @@ class MainWindow(QMainWindow):
             "locations": "Location description",
             "plotline": "Plotline description",
             "plotlines": "Plotline description",
+            "magic system": "Magic system summary",
             "research": "Research summary",
             "inbox": "Note summary",
             "asset": "Asset description",
@@ -3147,6 +3738,7 @@ class MainWindow(QMainWindow):
             "locations": "Location notes",
             "plotline": "Plotline notes",
             "plotlines": "Plotline notes",
+            "magic system": "Magic system notes",
             "research": "Research notes",
             "inbox": "Inbox note",
             "asset": "Asset notes",
@@ -3290,7 +3882,12 @@ class MainWindow(QMainWindow):
             return
 
         entities = sorted(
-            self.engine.entities,
+            (
+                entity
+                for entity in self.engine.entities
+                if entity.type.strip().casefold().rstrip("s")
+                in CORE_RELATIONSHIP_TYPES
+            ),
             key=lambda item: (item.title.casefold(), str(item.path).casefold()),
         )
         selected_path = (
@@ -3524,6 +4121,7 @@ class MainWindow(QMainWindow):
                 context = build_project_context(
                     self.engine.entities,
                     self.engine.project.root,
+                    include_types={"scene"},
                 )
                 scope_description = (
                     f"the full project ({len(self.engine.entities)} item(s))"
@@ -3609,7 +4207,14 @@ class MainWindow(QMainWindow):
         layout.addWidget(explanation)
         preview = QPlainTextEdit()
         preview.setReadOnly(True)
-        preview.setPlainText(self.prepared_analysis_context)
+        if len(self.prepared_analysis_context) > 100_000:
+            preview.setPlainText(
+                self.prepared_analysis_context[:100_000]
+                + "\n\n[Preview truncated. The full context will be reviewed "
+                "in smaller local batches.]"
+            )
+        else:
+            preview.setPlainText(self.prepared_analysis_context)
         layout.addWidget(preview)
         buttons = QHBoxLayout()
         back_button = QPushButton("Go back")
@@ -3816,6 +4421,7 @@ class MainWindow(QMainWindow):
             self.live_spelling_timer.stop()
         if hasattr(self, "live_spelling_revision"):
             self.live_spelling_revision += 1
+        self.live_spelling_issues = {}
         self.body_editor.setExtraSelections([])
 
     def refresh_live_spelling(self) -> None:
@@ -3856,10 +4462,23 @@ class MainWindow(QMainWindow):
     def _live_spelling_completed(
         self,
         revision: int,
-        misspelled_words: tuple[str, ...],
+        payload: object,
     ) -> None:
         if revision != self.live_spelling_revision:
             return
+        if (
+            isinstance(payload, tuple)
+            and len(payload) == 2
+            and isinstance(payload[0], tuple)
+        ):
+            misspelled_words, issues_payload = payload
+            self.live_spelling_issues = {
+                str(word).casefold(): tuple(suggestions)
+                for word, suggestions in issues_payload
+            }
+        else:
+            misspelled_words = payload
+            self.live_spelling_issues = {}
         misspelled = set(misspelled_words)
         if not misspelled:
             self.body_editor.setExtraSelections([])
@@ -3884,6 +4503,73 @@ class MainWindow(QMainWindow):
             if len(extra_selections) >= 500:
                 break
         self.body_editor.setExtraSelections(extra_selections)
+
+    def show_editor_spelling_context_menu(self, position) -> None:
+        menu = self.body_editor.createStandardContextMenu(position)
+        cursor = self.body_editor.cursorForPosition(position)
+        word_cursor = QTextCursor(cursor)
+        word_cursor.select(QTextCursor.SelectionType.WordUnderCursor)
+        word = word_cursor.selectedText().strip("\u2019").casefold()
+        if not word:
+            menu.popup(self.body_editor.mapToGlobal(position))
+            return
+
+        suggestions = self.live_spelling_issues.get(word)
+        if not suggestions:
+            menu.popup(self.body_editor.mapToGlobal(position))
+            return
+
+        menu.addSeparator()
+        suggestions_menu = menu.addMenu("Spelling Suggestions")
+        for suggestion in suggestions:
+            suggestions_menu.addAction(
+                suggestion,
+                lambda checked=False,
+                replacement=suggestion,
+                target_cursor=QTextCursor(word_cursor): self._replace_misspelled_word(
+                    target_cursor,
+                    replacement,
+                ),
+            )
+        if self.engine:
+            menu.addAction(
+                f"Add {word_cursor.selectedText()} to Project Dictionary",
+                lambda: self._add_word_to_spelling_dictionary(
+                    word,
+                    "Project",
+                ),
+            )
+        menu.addAction(
+            f"Add {word_cursor.selectedText()} to Personal Dictionary",
+            lambda: self._add_word_to_spelling_dictionary(
+                word,
+                "Personal",
+            ),
+        )
+        menu.popup(self.body_editor.mapToGlobal(position))
+
+    def _replace_misspelled_word(
+        self,
+        cursor: QTextCursor,
+        replacement: str,
+    ) -> None:
+        cursor.insertText(replacement)
+        self.editor_dirty = True
+        self.save_status_label.setText("Unsaved...")
+        self.autosave_timer.start()
+        self.refresh_live_spelling()
+
+    def _add_word_to_spelling_dictionary(
+        self,
+        word: str,
+        scope: str,
+    ) -> None:
+        if scope == "Project" and self.engine:
+            add_project_word(self.engine.project.root, word)
+        else:
+            add_personal_word(word)
+        self.refresh_live_spelling()
+        self.save_status_label.setText(f"Added {word} to {scope.lower()} dictionary")
 
     def check_current_spelling(self) -> None:
         if not self.current_entity:
@@ -3969,16 +4655,18 @@ class MainWindow(QMainWindow):
         if self.focus_overlay.isVisible():
             self.exit_focus_mode()
         else:
+            self.focus_mode_button.setText("Opening Focus Mode...")
+            QApplication.processEvents()
             self.enter_focus_mode()
 
     def enter_focus_mode(self) -> None:
         if self.focus_overlay.isVisible():
             return
-        if not self.current_entity:
+        if not self.body_editor.toPlainText().strip():
             QMessageBox.information(
                 self,
-                "Item required",
-                "Select a Markdown item before entering Focus Mode.",
+                "Writing required",
+                "Open an item or folder before entering Focus Mode.",
             )
             return
 
@@ -3998,11 +4686,27 @@ class MainWindow(QMainWindow):
             self.menuBar().setGraphicsEffect(menu_blur)
         self.focus_overlay.update_geometry(self.rect())
         self.focus_overlay.show_editor(self.body_editor, self.app_settings)
+        self._focus_read_aloud_layout_index = self.editor_panel_layout.indexOf(
+            self.read_aloud_widget
+        )
+        self.editor_panel_layout.removeWidget(self.read_aloud_widget)
+        self.focus_overlay.attach_read_aloud(self.read_aloud_widget)
+        if hasattr(self, "focus_mode_button"):
+            self.focus_mode_button.setText("Exit Focus Mode")
 
     def exit_focus_mode(self) -> None:
+        self.stop_read_aloud()
         if not self.focus_overlay.isVisible():
             return
         editor = self.focus_overlay.release_editor()
+        self.focus_overlay.detach_read_aloud(self.read_aloud_widget)
+        self.editor_panel_layout.insertWidget(
+            max(
+                0,
+                getattr(self, "_focus_read_aloud_layout_index", 3),
+            ),
+            self.read_aloud_widget,
+        )
         if editor is not None:
             self.editor_panel_layout.insertWidget(
                 max(0, getattr(self, "_focus_editor_layout_index", 3)),
@@ -4015,6 +4719,8 @@ class MainWindow(QMainWindow):
         self._apply_editor_font_setting()
         editor = editor or self.body_editor
         editor.setFocus()
+        if hasattr(self, "focus_mode_button"):
+            self.focus_mode_button.setText("Enter Focus Mode")
 
     def _save_focus_mode_settings(self, settings: dict) -> None:
         self.app_settings = load_settings()
@@ -4186,13 +4892,7 @@ class MainWindow(QMainWindow):
         if len(paths) == 1:
             return
         if len(paths) == 0:
-            self.current_entity = None
-            self.loaded_entity_signature = None
-            self.editor_dirty = False
-            self.title_input.clear()
-            self.body_editor.clear()
-            self.body_editor.setHidden(False)
-            self.media_preview_scroll.setHidden(True)
+            return
             self.save_status_label.clear()
             self.loading_editor = False
             self.refresh_statistics()
@@ -4443,6 +5143,40 @@ class MainWindow(QMainWindow):
         self.refresh_project()
         self.project_navigator.select_path(renamed)
 
+    def reclassify_entities(
+        self,
+        source_paths: list[str],
+        entity_type: str,
+    ) -> None:
+        if not self.engine:
+            return
+        reclassified = 0
+        try:
+            for source_path in source_paths:
+                source = Path(source_path)
+                entity = next(
+                    (item for item in self.engine.entities if item.path == source),
+                    None,
+                )
+                if entity is None:
+                    continue
+                self.engine.reclassify_entity(entity, entity_type)
+                reclassified += 1
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to reclassify selected items")
+            QMessageBox.warning(
+                self,
+                "Unable to reclassify",
+                str(error),
+            )
+            return
+
+        self.selected_entities = []
+        self.refresh_project()
+        self.save_status_label.setText(
+            f"Reclassified {reclassified} item{'s' if reclassified != 1 else ''}"
+        )
+
     def move_entity(self, source_path: str, destination_path: str) -> None:
         if not self.engine:
             return
@@ -4490,6 +5224,7 @@ class MainWindow(QMainWindow):
             self.focus_overlay.update_geometry(self.rect())
 
     def closeEvent(self, event) -> None:
+        self.stop_read_aloud()
         self.exit_focus_mode()
         self.autosave_timer.stop()
         self.review_autosave_timer.stop()

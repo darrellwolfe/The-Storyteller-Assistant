@@ -11,8 +11,13 @@ PRESET_ENTITY_TYPES = (
     "character",
     "location",
     "plotline",
+    "magic system",
     "research",
     "inbox",
+)
+
+ROUTABLE_ENTITY_TYPES = frozenset(
+    (*PRESET_ENTITY_TYPES, "asset")
 )
 
 
@@ -48,6 +53,7 @@ class Project:
             "Characters": "character",
             "Locations": "location",
             "Plotlines": "plotline",
+            "Magic Systems": "magic system",
             "Research": "research",
             "Notes": "note",
             "Assets": "asset",

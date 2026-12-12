@@ -61,13 +61,27 @@ def test_download_site_uses_release_page_fallbacks():
     page = (root / "pages" / "index.html").read_text(encoding="utf-8")
     script = (root / "pages" / "app.js").read_text(encoding="utf-8")
 
-    assert "/releases/latest/download/" not in page
+    assert "/releases/latest/download/Storyteller-Android.apk" in page
     assert 'id="stable-windows"' in page
     assert 'id="stable-android"' in page
     assert "darrellwolfe/The-Storyteller-Assistant/releases" in page
     assert 'assetUrl(stable, "The-Storyteller-Assistant-Setup.exe")' in script
     assert 'assetUrl(stable, "Storyteller-Android.apk")' in script
     assert "link.href = url || releasesUrl" in script
+    assert "androidBrowserIntent(directUrl)" in script
+    assert "Android/i" in script
+
+
+def test_landing_page_explains_project_ai_and_open_source():
+    root = Path(__file__).resolve().parents[1]
+    page = (root / "pages" / "index.html").read_text(encoding="utf-8")
+
+    assert "A story operating system for human authors" in page
+    assert "Analysis, not authorship" in page
+    assert "AGPL-3.0" in page
+    assert "Read the README" in page
+    assert "View the source code" in page
+    assert "Read the AGPL-3.0 license" in page
 
 
 def test_installer_and_source_include_ai_setup_guide():
@@ -77,3 +91,14 @@ def test_installer_and_source_include_ai_setup_guide():
 
     assert "AI_SETUP_GUIDE.md" in spec
     assert guide.is_file()
+
+
+def test_installer_build_downloads_default_piper_voices():
+    root = Path(__file__).resolve().parents[1]
+    build_script = (root / "scripts" / "build_installer.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "BUNDLED_PIPER_VOICES" in build_script
+    assert "tts" in build_script
+    assert "piper" in build_script

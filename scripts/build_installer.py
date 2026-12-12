@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
+from storyteller.tts import BUNDLED_PIPER_VOICES, ensure_piper_model
+
 from storyteller import __version__
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,6 +84,14 @@ if not build_directories:
 SOURCE_DIR = build_directories[0] / "StorytellerAssistant"
 if not SOURCE_DIR.is_dir():
     raise SystemExit(f"PyInstaller output was not found: {SOURCE_DIR}")
+
+voice_directory = SOURCE_DIR / "tts" / "piper"
+for voice_id in BUNDLED_PIPER_VOICES:
+    print(f"Downloading bundled Piper voice: {voice_id}", flush=True)
+    ensure_piper_model(
+        voice_id,
+        destination_directory=voice_directory,
+    )
 if not ISCC.is_file():
     raise SystemExit(
         "Inno Setup compiler was not found. Install Inno Setup and retry."

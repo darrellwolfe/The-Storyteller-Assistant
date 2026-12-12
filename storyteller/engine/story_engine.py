@@ -22,7 +22,12 @@ from storyteller.engine.statistics import (
     calculate_scene_statistics,
 )
 from storyteller.engine.storyql import execute_storyql
-from storyteller.models.project import PRESET_ENTITY_TYPES, Project, StoryEntity
+from storyteller.models.project import (
+    PRESET_ENTITY_TYPES,
+    ROUTABLE_ENTITY_TYPES,
+    Project,
+    StoryEntity,
+)
 from storyteller.storage.cache import SQLiteCache
 
 
@@ -307,7 +312,7 @@ class StoryEngine:
         for path in self.discover_markdown():
             entity = self.parser.parse(path, self._inferred_entity_type(path))
             normalized_type = entity.type.strip().casefold()
-            if normalized_type not in PRESET_ENTITY_TYPES:
+            if normalized_type not in ROUTABLE_ENTITY_TYPES:
                 entity.type = "note"
                 entity.metadata["type"] = "note"
             else:
@@ -335,7 +340,7 @@ class StoryEngine:
             normalized_parts = tuple(part.casefold() for part in directory_parts)
             if relative_parts[: len(normalized_parts)] == normalized_parts:
                 normalized_type = str(entity_type).strip().casefold()
-                if normalized_type in PRESET_ENTITY_TYPES:
+                if normalized_type in ROUTABLE_ENTITY_TYPES:
                     return normalized_type
         return "note"
 
@@ -401,7 +406,7 @@ class StoryEngine:
 
     def reclassify_entity(self, entity: StoryEntity, entity_type: str) -> StoryEntity:
         entity_type = str(entity_type).strip().casefold()
-        if entity_type not in PRESET_ENTITY_TYPES:
+        if entity_type not in ROUTABLE_ENTITY_TYPES:
             entity_type = "note"
         directory = next(
             (name for name, kind in self.project.directories.items() if kind == entity_type),
@@ -422,7 +427,7 @@ class StoryEngine:
         directory: str | None = None,
     ) -> StoryEntity:
         entity_type = str(entity_type).strip().casefold()
-        if entity_type not in PRESET_ENTITY_TYPES:
+        if entity_type not in ROUTABLE_ENTITY_TYPES:
             entity_type = "note"
         directory = directory or next(
             (name for name, kind in self.project.directories.items() if kind == entity_type),
@@ -473,7 +478,7 @@ class StoryEngine:
             metadata = {"type": entity_type, "title": title, "status": "draft"}
             imported_type = entity_type
         imported_type = str(imported_type).strip().casefold()
-        if imported_type not in PRESET_ENTITY_TYPES:
+        if imported_type not in ROUTABLE_ENTITY_TYPES:
             imported_type = "note"
 
         entity = self.create_entity(

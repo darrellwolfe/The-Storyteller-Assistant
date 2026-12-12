@@ -45,6 +45,12 @@ class FocusModeOverlay(QWidget):
         self.writing_layout.addWidget(self.paper)
         root_layout.addWidget(self.writing_area, 1)
 
+        self.read_aloud_slot = QWidget()
+        self.read_aloud_slot.setObjectName("focusReadAloudSlot")
+        self.read_aloud_slot_layout = QHBoxLayout(self.read_aloud_slot)
+        self.read_aloud_slot_layout.setContentsMargins(8, 4, 8, 4)
+        root_layout.addWidget(self.read_aloud_slot, 0, Qt.AlignmentFlag.AlignHCenter)
+
         controls = QWidget()
         controls.setObjectName("focusControlBar")
         controls_layout = QHBoxLayout(controls)
@@ -139,6 +145,17 @@ class FocusModeOverlay(QWidget):
         self.show()
         self.raise_()
         editor.setFocus()
+
+    def attach_read_aloud(self, widget: QWidget) -> None:
+        if widget.parent() is self.read_aloud_slot:
+            return
+        widget.setParent(self.read_aloud_slot)
+        self.read_aloud_slot_layout.addWidget(widget)
+        widget.setHidden(False)
+
+    def detach_read_aloud(self, widget: QWidget) -> None:
+        self.read_aloud_slot_layout.removeWidget(widget)
+        widget.setParent(None)
 
     def release_editor(self) -> QPlainTextEdit | None:
         editor = self._editor

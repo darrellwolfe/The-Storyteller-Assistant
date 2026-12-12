@@ -73,6 +73,108 @@ def test_media_file_selects_in_app_preview(tmp_path: Path):
         window.close()
 
 
+def test_escape_and_stop_cancel_read_aloud():
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    try:
+        stopped = []
+
+        class FakePlayer:
+            def stop(self):
+                stopped.append(True)
+
+        window.piper_player = FakePlayer()
+        window.stop_read_aloud_button.setEnabled(True)
+        window.read_aloud_status.setText("Reading.")
+
+        window.stop_read_aloud()
+        assert stopped
+        assert not window.stop_read_aloud_button.isEnabled()
+        assert window.read_aloud_status.text() == ""
+
+        window.piper_cancel_requested = False
+        window.stop_read_aloud_button.setEnabled(True)
+        event = QKeyEvent(
+            QEvent.Type.KeyPress,
+            Qt.Key.Key_Escape,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        window.keyPressEvent(event)
+        assert window.piper_cancel_requested
+        assert not window.stop_read_aloud_button.isEnabled()
+    finally:
+        window.close()
+
+
+def test_clicking_scenes_folder_shows_streaming_scene_text(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    first = engine.create_entity("scene", "First Scene")
+    first.metadata.update({"story_day": 1, "scene_order": 1})
+    first.body = "First scene text."
+    engine.save_entity(first)
+    second = engine.create_entity("scene", "Second Scene")
+    second.metadata.update({"story_day": 2, "scene_order": 1})
+    second.body = "Second scene text."
+    engine.save_entity(second)
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.show()
+        window.select_entity(project.root / "Scenes")
+        window._handle_multi_select([])
+        application.processEvents()
+
+        text = window.body_editor.toPlainText()
+        assert window.body_editor.isReadOnly()
+        assert window.body_label.text() == "Reading folder: Scenes"
+        assert "First Scene" in text
+        assert "First scene text." in text
+        assert "Second Scene" in text
+        assert "Second scene text." in text
+        assert "━━━━━━━━" in text
+        assert text.index("First Scene") < text.index("Second Scene")
+        assert window.read_aloud_widget.isVisible()
+
+        class FakeSpeech:
+            def __init__(self):
+                self.spoken = ""
+                self.stopped = False
+
+            def stop(self):
+                self.stopped = True
+
+            def say(self, text):
+                self.spoken = text
+
+        speech = FakeSpeech()
+        window.text_to_speech = speech
+        window.read_aloud_engine_input.setCurrentIndex(
+            window.read_aloud_engine_input.findData("windows")
+        )
+        window.start_read_aloud()
+        assert speech.spoken == text
+        assert window.read_aloud_status.text() == "Read Aloud may take a moment to start..."
+        assert window.stop_read_aloud_button.isEnabled()
+        window.stop_read_aloud()
+        assert speech.stopped
+    finally:
+        window.close()
+
+
+def test_read_aloud_area_has_prominent_focus_mode_button():
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    try:
+        assert window.focus_mode_button.text() == "Enter Focus Mode"
+        assert window.focus_mode_button.minimumHeight() >= 44
+        assert window.focus_mode_button.property("accent") is True
+    finally:
+        window.close()
+
+
 def test_create_folder_always_creates_at_project_root(tmp_path: Path, monkeypatch):
     application = QApplication.instance() or QApplication([])
     project = StoryEngine.create_project(tmp_path / "Novel")
@@ -418,6 +520,8 @@ def test_relationship_explorer_tab_opens_without_editor_selection(
     scene = engine.create_entity("scene", "Arrival")
     scene.metadata["characters"] = ["Sarah"]
     engine.save_entity(scene)
+    engine.create_entity("research", "Historical Notes")
+    engine.create_entity("note", "Loose Thought")
     engine.close()
 
     window = MainWindow()
@@ -586,6 +690,8 @@ def test_focus_mode_reuses_editor_and_restores_it(tmp_path: Path, monkeypatch):
 
         assert window.focus_overlay.isVisible()
         assert window.body_editor.parentWidget() is window.focus_overlay.paper
+        assert window.read_aloud_widget.parentWidget() is window.focus_overlay.read_aloud_slot
+        assert window.focus_mode_button.text() == "Exit Focus Mode"
         assert window.body_editor.toPlainText() == scene.body
         assert window.body_editor.textCursor().selectedText() == selected_text
         assert window.focus_overlay.width_slider.value() == 61
@@ -604,6 +710,8 @@ def test_focus_mode_reuses_editor_and_restores_it(tmp_path: Path, monkeypatch):
 
         assert not window.focus_overlay.isVisible()
         assert window.body_editor.parentWidget() is original_parent
+        assert window.read_aloud_widget.parentWidget() is original_parent
+        assert window.focus_mode_button.text() == "Enter Focus Mode"
         assert window.editor_panel_layout.indexOf(window.body_editor) == original_index
         assert window.body_editor.toPlainText() == "Edited while focused."
         assert window.body_editor.font().pointSize() == 15

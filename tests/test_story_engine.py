@@ -27,6 +27,15 @@ def test_create_entity_routes_each_builtin_type_to_its_folder(tmp_path: Path):
         assert entity.path.parent == project.root / folder
         assert entity.type == entity_type
     engine.close()
+def test_magic_system_is_a_builtin_type_routed_to_its_folder(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+
+    magic = engine.create_entity("magic system", "The Aether")
+
+    assert magic.type == "magic system"
+    assert magic.path == project.root / "Magic Systems" / "The Aether.md"
+    engine.close()
 
 
 def test_reclassify_entity_moves_it_to_the_matching_folder(tmp_path: Path):
@@ -62,6 +71,22 @@ def test_note_reclassifies_to_notes_without_using_custom_subfolders(tmp_path: Pa
     loose = next(item for item in engine.entities if item.path == nested)
     assert loose.type == "note"
     assert loose.path == nested
+    engine.close()
+
+
+def test_multiple_entities_can_be_reclassified_in_a_batch(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    first = engine.create_entity("scene", "First")
+    second = engine.create_entity("scene", "Second")
+
+    engine.reclassify_entity(first, "research")
+    engine.reclassify_entity(second, "research")
+
+    assert first.path == project.root / "Research" / "First.md"
+    assert second.path == project.root / "Research" / "Second.md"
+    assert engine.parser.parse(first.path).type == "research"
+    assert engine.parser.parse(second.path).type == "research"
     engine.close()
 
 

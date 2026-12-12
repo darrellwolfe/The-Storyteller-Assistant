@@ -273,7 +273,9 @@ are retained across reindexing and travel with the project folder.
   Markdown note in `Inbox`. You can save the recording without transcription.
   Recordings are never uploaded; pending recordings prompt you to save, discard,
   or cancel before project switching or app closure.
-- Use **Wiki** even when no project is open to browse the offline reference
+- Use **Story Wiki** to browse and edit project-based character, location, scene,
+  plotline, magic system, research, and note pages.
+- Use **Writer Reference** even when no project is open to browse the offline reference
   library. Browse expandable topic folders such as **Character Arcs**,
   **Fantasy Characters**, and **Plot Arc Types**, or search across folder names,
   article titles, and descriptions. Articles are read-only background

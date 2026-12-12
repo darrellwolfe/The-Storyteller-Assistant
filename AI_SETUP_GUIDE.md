@@ -125,4 +125,4 @@ Story Coach and would require a future app integration.
 
 ---
 
-**Version:** 0.3.3
+**Version:** 0.3.4

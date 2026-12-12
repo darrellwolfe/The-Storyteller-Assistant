@@ -62,3 +62,56 @@ def test_live_spelling_underlines_misspelled_text(tmp_path: Path):
         assert selections[0].cursor.selectedText() == "arrved"
     finally:
         window.close()
+
+
+def test_spelling_context_menu_offers_suggestions_and_dictionaries(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    window = MainWindow()
+
+    class FakeMenu:
+        def __init__(self):
+            self.labels = []
+            self.submenus = []
+
+        def addSeparator(self):
+            return None
+
+        def addMenu(self, title):
+            submenu = FakeMenu()
+            self.submenus.append((title, submenu))
+            return submenu
+
+        def addAction(self, label, callback=None):
+            self.labels.append(label)
+            return callback
+
+        def exec(self, *_args):
+            return None
+
+        def popup(self, *_args):
+            return None
+
+    try:
+        window.open_project_instance(project.root)
+        scene = window.engine.create_entity("scene", "Arrival")
+        window.project_navigator.select_path(scene.path)
+        window.body_editor.setPlainText("The train arrved at dawn.")
+
+        fake_menu = FakeMenu()
+        window.body_editor.createStandardContextMenu = lambda *_args: fake_menu
+        window.live_spelling_issues = {
+            "arrved": ("arrived", "archived", "arived"),
+        }
+        cursor = window.body_editor.textCursor()
+        cursor.setPosition(12)
+        window.body_editor.setTextCursor(cursor)
+        position = window.body_editor.cursorRect(cursor).center()
+
+        window.show_editor_spelling_context_menu(position)
+
+        assert "Spelling Suggestions" in [title for title, _ in fake_menu.submenus]
+        assert any("Project Dictionary" in label for label in fake_menu.labels)
+        assert any("Personal Dictionary" in label for label in fake_menu.labels)
+    finally:
+        window.close()

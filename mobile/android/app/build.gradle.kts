@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = requestedVersionCode ?: 6
-        versionName = requestedVersionName ?: "0.3.3"
+        versionName = requestedVersionName ?: "0.3.4"
     }
 
     if (

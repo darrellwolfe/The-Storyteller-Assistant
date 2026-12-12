@@ -49,3 +49,16 @@ def test_relationship_explorer_lists_direct_links_with_distinct_roles(tmp_path: 
         relationship.entity.path for relationship in character_relationships
     } == {scene.path}
     engine.close()
+
+
+def test_relationship_explorer_excludes_research_and_note_items(tmp_path: Path):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    character = engine.create_entity("character", "Sarah")
+    research = engine.create_entity("research", "Historical Notes")
+    note = engine.create_entity("note", "Loose Thought")
+
+    assert engine.relationships_for(research) == []
+    assert engine.relationships_for(note) == []
+    assert engine.relationships_for(character) == []
+    engine.close()

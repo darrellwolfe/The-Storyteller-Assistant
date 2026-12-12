@@ -3,6 +3,26 @@
 This document is append-only. Entries record project changes in chronological
 order.
 
+## 2026-12-11
+
+- Prepared release 0.3.4 with major project-organization and reading improvements.
+- Added a dedicated Story Wiki for editable character, location, scene,
+  plotline, magic system, research, and note pages.
+- Renamed the bundled reference catalog to Writer Reference.
+- Added Magic System as a preset entity type with a matching project folder.
+- Moved Timeline into the right-side editor tabs.
+- Added folder streaming so project folders display their Markdown content in
+  continuous read mode.
+- Added local Piper read-aloud support with bundled Joe and Kathleen voices,
+  Windows TTS fallback, and an on-demand Voice selector.
+- Added a prominent Focus Mode control and Read Aloud controls inside Focus Mode.
+- Added right-click spelling corrections and project/personal dictionary actions.
+- Added chunked Full Story Review limited to Scene content for large manuscripts.
+- Limited Relationship Explorer to Characters, Locations, Scenes, and Plotlines.
+- Fixed Android download links to open in the phone's browser.
+- Expanded the landing page with project purpose, AI philosophy, open-source,
+  README, repository, and license links.
+
 ## 2026-12-08
 
 - Added complete media management system with support for 28 file types

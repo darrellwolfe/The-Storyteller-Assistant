@@ -12,6 +12,45 @@ from storyteller.ui.main_window import MainWindow
 from storyteller.wiki import article_folder, load_articles, search_articles
 
 
+def test_project_story_wiki_is_separate_from_writer_reference(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    from storyteller.engine.story_engine import StoryEngine
+
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    character = engine.create_entity("character", "Sarah")
+    character.body = "A careful observer."
+    engine.save_entity(character)
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        tab_names = [
+            window.editor_tabs.tabText(index)
+            for index in range(window.editor_tabs.count())
+        ]
+        assert "Story Wiki" in tab_names
+        assert "Writer Reference" in tab_names
+        assert "Wiki" not in tab_names
+
+        window.refresh_story_wiki()
+        window.story_wiki_search_input.setText("Sarah")
+        window.refresh_story_wiki()
+        application.processEvents()
+
+        assert window.story_wiki_entity_path == character.path
+        assert window.story_wiki_page_title.text() == "Sarah"
+        assert "A careful observer." in window.story_wiki_body.toPlainText()
+
+        window.story_wiki_body.setPlainText("Sarah keeps a detailed journal.")
+        window.save_story_wiki_page()
+        application.processEvents()
+        assert engine.parser.parse(character.path).body == "Sarah keeps a detailed journal."
+    finally:
+        window.close()
+        engine.close()
+
+
 def test_legacy_import_keeps_reference_entries_and_omits_quoted_or_planning_content(
     tmp_path: Path,
 ):
@@ -133,7 +172,7 @@ def test_wiki_tab_is_available_without_a_project_and_filters_articles():
 
     try:
         assert window.engine is None
-        assert window.editor_tabs.isTabEnabled(7)
+        assert window.editor_tabs.isTabEnabled(8)
         assert window.wiki_result_count.text().endswith("articles")
         assert window.wiki_article_title.text() == "Select a reference article"
 
@@ -180,5 +219,6 @@ def test_wiki_tab_is_available_without_a_project_and_filters_articles():
         assert window.wiki_result_count.text() == "1 reference article"
         assert window.wiki_article_title.text() == "Foreshadowing"
         assert "later events" in window.wiki_article_description.toPlainText()
+        assert window.wiki_article_description.font().pointSize() >= 16
     finally:
         window.close()

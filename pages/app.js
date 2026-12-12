@@ -14,15 +14,37 @@ function assetUrl(release, filename) {
   return asset ? asset.browser_download_url : null;
 }
 
+function androidBrowserIntent(directUrl) {
+  const parsed = new URL(directUrl);
+  const fallback = encodeURIComponent(directUrl);
+  return (
+    `intent://${parsed.host}${parsed.pathname}${parsed.search}` +
+    `#Intent;scheme=${parsed.protocol.replace(":", "")};` +
+    "action=android.intent.action.VIEW;" +
+    "category=android.intent.category.BROWSABLE;" +
+    `S.browser_fallback_url=${fallback};end`
+  );
+}
+
 function setStableDownload(link, url, availableLabel, fallbackLabel) {
   link.href = url || releasesUrl;
   link.textContent = url ? availableLabel : fallbackLabel;
 }
 
 function prepareDirectDownload(link, filename) {
-  link.setAttribute("download", filename);
   link.setAttribute("rel", "noopener");
-  link.addEventListener("click", () => {
+  link.addEventListener("click", (event) => {
+    const directUrl = link.href;
+    if (/Android/i.test(navigator.userAgent) && /^https:/i.test(directUrl)) {
+      event.preventDefault();
+      const externalUrl = androidBrowserIntent(directUrl);
+      releaseState.textContent =
+        "Opening the Android browser for the APK download...";
+      window.location.href = externalUrl;
+      return;
+    }
+    if (!/^https:/i.test(directUrl)) return;
+    link.setAttribute("download", filename);
     releaseState.textContent =
       `Download started: ${filename}. Check browser downloads if it does not open automatically.`;
   });

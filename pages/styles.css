@@ -145,6 +145,42 @@ main {
   text-align: center;
 }
 
+.philosophy {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+}
+
+.philosophy article {
+  border: 1px solid #30465c;
+  border-radius: 10px;
+  padding: 2rem;
+  background: rgba(20, 40, 61, .68);
+}
+
+.philosophy h2 {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  margin-bottom: 1.2rem;
+}
+
+.philosophy p:not(.card-label) {
+  color: var(--muted);
+}
+
+.learn-more {
+  margin-top: 1.2rem;
+  border-top: 1px solid #30465c;
+  padding: 3.5rem 0 1rem;
+  text-align: center;
+}
+
+.learn-more p {
+  max-width: 760px;
+  margin: 0 auto 1.5rem;
+  color: var(--muted);
+}
+
 footer {
   padding: 1.5rem;
   color: var(--muted);
@@ -153,6 +189,10 @@ footer {
 
 @media (max-width: 720px) {
   .split {
+    grid-template-columns: 1fr;
+  }
+
+  .philosophy {
     grid-template-columns: 1fr;
   }
 
