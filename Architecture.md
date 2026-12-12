@@ -172,7 +172,7 @@ storyteller/
   download assets plus a shared SHA-256 manifest
 - Mark alpha and beta tags as prereleases and expose them separately to
   volunteer testers
-- Check GitHub Releases manually or after a 90-day interval in installed
+- Check GitHub Releases manually or after a 24-hour interval in installed
   Windows builds
 - Verify the downloaded installer against the Release checksum before
   offering installation

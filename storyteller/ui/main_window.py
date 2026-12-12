@@ -95,6 +95,7 @@ from storyteller.ai.models import (
     AnalysisResult,
 )
 from storyteller.ai.ollama_provider import OllamaProvider
+from storyteller.logging_config import log_directory_path
 from storyteller.models.project import PRESET_ENTITY_TYPES, StoryEntity
 from storyteller.tts import DEFAULT_PIPER_VOICE, PIPER_VOICES
 from storyteller.settings import load_settings, save_settings
@@ -194,6 +195,7 @@ class MainWindow(QMainWindow):
         self.active_analysis_revision: int | None = None
         self.analysis_installed_models: tuple[str, ...] | None = None
         self.analysis_approved = False
+        self.analysis_user_question = ""
         self.review_scene: StoryEntity | None = None
         self.review_notes_signature: bytes | None = None
         self.review_notes_dirty = False
@@ -775,8 +777,19 @@ class MainWindow(QMainWindow):
             "Check for &Updates...", self.check_for_updates
         )
         help_menu.addAction("Update &Channel...", self.choose_update_channel)
+        help_menu.addAction("Open &Log Folder...", self.open_log_folder)
         help_menu.addAction("Send &Feedback...", self.send_feedback)
         help_menu.addAction("&About...", self.show_about)
+
+    def open_log_folder(self) -> None:
+        log_directory = log_directory_path()
+        log_directory.mkdir(parents=True, exist_ok=True)
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(log_directory))):
+            QMessageBox.information(
+                self,
+                "Application Log",
+                f"The application log folder is:\n\n{log_directory}",
+            )
 
     def send_feedback(self) -> None:
         if not QDesktopServices.openUrl(QUrl(FEEDBACK_URL)):
@@ -2861,6 +2874,14 @@ class MainWindow(QMainWindow):
         current_type = self.type_input.currentText()
         self.type_input.clear()
         self.type_input.addItems(entity_types)
+        if current_type in entity_types:
+            self.type_input.setCurrentText(current_type)
+        elif current_type:
+            self.type_input.setCurrentText(
+                "note"
+                if "note" in entity_types
+                else entity_types[0]
+            )
 
         statuses = ["draft", "revision", "final"]
         statuses.extend(
@@ -4003,8 +4024,9 @@ class MainWindow(QMainWindow):
         QApplication.processEvents()
         current_model = self.analysis_model_input.currentText().strip()
         try:
-            models = OllamaProvider.list_installed_models()
+            models = OllamaProvider.ensure_ollama_running()
         except (AIProviderError, ValueError) as error:
+            self.logger.error("Ollama setup check failed: %s", error)
             self.analysis_installed_models = None
             self._set_analysis_status(str(error), "error")
             self.analysis_model_help.setText(
@@ -4194,28 +4216,32 @@ class MainWindow(QMainWindow):
             return False
         dialog = QDialog(self)
         dialog.setWindowTitle("Start local story review?")
-        dialog.resize(760, 520)
+        dialog.resize(620, 380)
         layout = QVBoxLayout(dialog)
         heading = QLabel("Ready to start?")
         heading.setStyleSheet("font-size: 18px; font-weight: bold;")
         layout.addWidget(heading)
         explanation = QLabel(
-            "Review the text below. It will be sent only to the local Ollama "
-            "reviewer on this computer. Storyteller will not change your story."
+            "Storyteller will send the selected story context only to the local "
+            "Ollama reviewer on this computer. It will not change your story."
         )
         explanation.setWordWrap(True)
         layout.addWidget(explanation)
-        preview = QPlainTextEdit()
-        preview.setReadOnly(True)
-        if len(self.prepared_analysis_context) > 100_000:
-            preview.setPlainText(
-                self.prepared_analysis_context[:100_000]
-                + "\n\n[Preview truncated. The full context will be reviewed "
-                "in smaller local batches.]"
-            )
-        else:
-            preview.setPlainText(self.prepared_analysis_context)
-        layout.addWidget(preview)
+        scope_label = QLabel(self.analysis_context_summary.text())
+        scope_label.setWordWrap(True)
+        layout.addWidget(scope_label)
+        model_label = QLabel(
+            f"Local reviewer: {self.analysis_model_input.currentText()}"
+        )
+        model_label.setWordWrap(True)
+        layout.addWidget(model_label)
+        layout.addWidget(QLabel("Optional question or concern"))
+        question_input = QPlainTextEdit()
+        question_input.setPlaceholderText(
+            "For example: Are there any continuity problems in this scene?"
+        )
+        question_input.setMaximumHeight(120)
+        layout.addWidget(question_input)
         buttons = QHBoxLayout()
         back_button = QPushButton("Go back")
         start_button = QPushButton("Start Local Review")
@@ -4226,7 +4252,13 @@ class MainWindow(QMainWindow):
         buttons.addWidget(back_button)
         buttons.addWidget(start_button)
         layout.addLayout(buttons)
-        return dialog.exec() == QDialog.DialogCode.Accepted
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        self.analysis_user_question = (
+            question_input.toPlainText().strip()
+            if accepted
+            else ""
+        )
+        return accepted
 
     def run_ai_analysis(self) -> None:
         if not self.engine or not self.prepared_analysis_context:
@@ -4252,7 +4284,11 @@ class MainWindow(QMainWindow):
             )
             return
         try:
-            request = AnalysisRequest(kind, self.prepared_analysis_context)
+            request = AnalysisRequest(
+                kind,
+                self.prepared_analysis_context,
+                self.analysis_user_question,
+            )
             provider = OllamaProvider(self.analysis_model_input.currentText())
         except ValueError as error:
             self._set_analysis_status(str(error), "warning")
@@ -4262,7 +4298,7 @@ class MainWindow(QMainWindow):
         self.analysis_findings_preview.clear()
         self._set_analysis_status(
             f"Running your local review with {provider.display_name}. "
-            "This may take a little while.",
+            "Large or slow models can take several minutes.",
             "neutral",
         )
         self.update_analysis_controls()
@@ -4322,6 +4358,7 @@ class MainWindow(QMainWindow):
         self._release_analysis_worker()
 
     def analysis_failed(self, error: str) -> None:
+        self.logger.error("Story Coach review failed: %s", error)
         if self.active_analysis_revision != self.analysis_revision:
             self._set_analysis_status(
                 "The review ended for earlier settings; its result was discarded.",

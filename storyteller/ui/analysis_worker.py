@@ -1,4 +1,5 @@
 from PySide6.QtCore import QObject, Signal
+import logging
 
 from storyteller.ai.models import (
     AIProvider,
@@ -9,6 +10,7 @@ from storyteller.ai.models import (
 
 
 class AnalysisWorker(QObject):
+    LOGGER = logging.getLogger("storyteller.ai.worker")
     completed = Signal(object)
     failed = Signal(str)
 
@@ -21,6 +23,15 @@ class AnalysisWorker(QObject):
         try:
             result: AnalysisResult = self.provider.analyze(self.request)
         except (AIProviderError, ValueError) as error:
+            self.LOGGER.exception(
+                "Story Coach worker failed: kind=%s",
+                self.request.kind.value,
+            )
             self.failed.emit(str(error))
             return
+        self.LOGGER.info(
+            "Story Coach worker completed: kind=%s findings=%d",
+            self.request.kind.value,
+            len(result.findings),
+        )
         self.completed.emit(result)

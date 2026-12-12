@@ -5,6 +5,7 @@ from pathlib import Path
 
 from storyteller.settings import load_settings, save_settings
 from storyteller.watcher.file_watcher import _ProjectEventHandler
+from storyteller.logging_config import configure_logging, log_directory_path
 
 
 def test_watcher_debounces_repeated_events():
@@ -41,6 +42,13 @@ def test_application_settings_round_trip(tmp_path: Path, monkeypatch):
 
     assert save_settings({"ollama_model": "qwen3"})
     assert load_settings() == {"ollama_model": "qwen3"}
+
+
+def test_logging_uses_a_cross_platform_application_log_directory(tmp_path: Path, monkeypatch):
+    log_directory = log_directory_path()
+
+    assert "logs" in str(log_directory)
+    assert log_directory.name == "logs"
 
 
 def test_windows_executable_and_installer_use_branded_icon():
@@ -82,6 +90,16 @@ def test_landing_page_explains_project_ai_and_open_source():
     assert "Read the README" in page
     assert "View the source code" in page
     assert "Read the AGPL-3.0 license" in page
+
+
+def test_ai_setup_guide_is_nontechnical_and_keeps_advanced_commands_separate():
+    root = Path(__file__).resolve().parents[1]
+    guide = (root / "AI_SETUP_GUIDE.md").read_text(encoding="utf-8")
+
+    assert "You do not need to use a terminal or enter commands." in guide
+    assert "Open the Ollama app" in guide
+    assert "## Advanced Troubleshooting" in guide
+    assert "ollama --version" in guide
 
 
 def test_installer_and_source_include_ai_setup_guide():

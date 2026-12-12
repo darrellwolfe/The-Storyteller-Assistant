@@ -2,119 +2,105 @@
 
 ## What is Story Coach?
 
-Story Coach is a local AI review tool in the **Story Coach** tab. It examines
-your project context and returns findings and questions about continuity,
-character consistency, or plot threads. It does not rewrite your story or edit
-project files.
+Story Coach reviews your writing and asks evidence-based questions about
+continuity, character consistency, and plot threads. It does not rewrite scenes,
+continue the story, or change project files automatically.
 
-Story Coach currently supports **Ollama running locally on this computer**.
-OpenAI, Anthropic Claude, GitHub Copilot, VS Code AI tools, and other cloud
-APIs cannot be used as providers in this version. There is no API key field,
-and no API keys or cloud service accounts are required.
+Story Coach currently uses a local Ollama AI engine. You do not need an API key,
+OpenAI account, Claude account, or cloud subscription.
+
+## The Easy Setup
+
+You do not need to use a terminal or enter commands.
+
+### 1. Install Ollama
+
+1. Open the [Ollama download page](https://ollama.com/download).
+2. Download the Windows installer.
+3. Run the installer.
+4. Open the Ollama app if it does not open automatically.
+
+The Ollama app stays on your computer. It provides the local AI engine used by
+Story Coach.
+
+### 2. Choose a Local Model
+
+Ollama needs at least one model installed.
+
+1. Open the Ollama app.
+2. Look for the model or library section.
+3. Install `llama3.2` for a good starting model.
+4. Wait for the download to finish.
+
+Larger models may use more memory and take longer to respond. If `llama3.2` is
+too slow, Storyteller can use another smaller model that you install in Ollama.
+
+### 3. Check the Setup in Storyteller
+
+1. Open a project.
+2. Select the **Story Coach** tab on the right.
+3. Choose a review:
+   - **Quick Check**
+   - **Character Review**
+   - **Plot Thread Review**
+   - **Full Story Review**
+4. Select **Check Ollama Setup**.
+5. Choose the installed model in the **Model** menu.
+6. Select **Start Review**.
+
+If the setup check succeeds, it will say Ollama is ready and show the models
+available on this computer.
 
 ## Privacy
 
-When Ollama is running locally, story text is sent only to Ollama on
-`127.0.0.1:11434`. It is not sent to GitHub or an OpenAI/Anthropic cloud API.
-You should still review any model's local data practices before installing it.
+When Ollama is running locally, story text is sent only to Ollama on this
+computer. It is not sent to GitHub, OpenAI, Anthropic, or another cloud AI
+provider by Storyteller.
 
-## Install Ollama
-
-1. Visit [Ollama](https://ollama.com/download).
-2. Download the Windows installer.
-3. Run the installer and keep Ollama running.
-4. Open Windows Terminal or PowerShell.
-
-Test the installation:
-
-```powershell
-ollama --version
-```
-
-## Install a Model
-
-Start with a model appropriate for your computer:
-
-```powershell
-ollama pull llama3.2
-```
-
-See the [Ollama model library](https://ollama.com/library) for alternatives.
-Smaller models usually use less memory and respond faster. Larger models may
-need a modern GPU or several gigabytes of available RAM.
-
-Verify that Ollama can see the model:
-
-```powershell
-ollama list
-```
-
-## Configure Storyteller
-
-1. Open a project.
-2. Select the right-side **Story Coach** tab.
-3. Choose a review:
-   - **Quick Check** for continuity and scene flow.
-   - **Character Review** for behavior and consistency.
-   - **Plot Thread Review** for loose or unresolved threads.
-   - **Full Story Review** for the whole project.
-4. Select **Check Ollama Setup**.
-5. Choose an installed model in the **Model** menu.
-6. Select **Start Review**.
-7. A consent dialog shows the information that will be sent locally.
-8. Approve the review to run it, or cancel.
-
-The result appears in **Story Coach Notes**. Storyteller will not change the
-story automatically.
+AI findings are suggestions, not facts. They appear in **Story Coach Notes** and
+never edit your story files without further explicit action.
 
 ## If Ollama Is Not Found
 
-If the status says Ollama is not responding:
+1. Open the Ollama app.
+2. Confirm Ollama is running.
+3. Confirm that a model has downloaded.
+4. Return to Storyteller and select **Check Ollama Setup** again.
 
-1. Open the Ollama desktop application.
-2. Run `ollama list` in PowerShell.
-3. If no models appear, run `ollama pull llama3.2`.
-4. Return to Storyteller and choose **Check Ollama Setup** again.
-
-Confirm that this address responds:
-
-```powershell
-curl http://127.0.0.1:11434/api/tags
-```
+You do not need to enter commands for ordinary setup.
 
 ## If a Model Is Missing
 
-If Ollama lists no usable model, install one:
+Open Ollama and install a model first. Then return to Storyteller and choose
+**Check Ollama Setup**. If the model menu is empty, Ollama has not found any
+installed model yet.
+
+## Performance
+
+Local AI is private but may be slower than a hosted service.
+
+- Smaller models respond faster and need less memory.
+- Larger models may give more detailed reviews but may take longer.
+- Whole-project reviews send more context and take longer.
+- A slow computer may take several minutes for a review.
+- Close other memory-heavy applications if Ollama becomes slow.
+
+## API Keys and Other AI Providers
+
+Storyteller does not currently connect to OpenAI, Anthropic Claude, Gemini,
+GitHub Copilot, or other cloud APIs. There is no API key field and no cloud
+connection is required for local Ollama.
+
+## Advanced Troubleshooting
+
+Command-line checks are optional and intended for technical users:
 
 ```powershell
+ollama --version
+ollama list
 ollama pull llama3.2
+curl http://127.0.0.1:11434/api/tags
 ```
-
-Then run **Check Ollama Setup** again.
-
-## Scope and Performance
-
-A review can use the current item and linked items, or the whole project.
-Whole-project reviews send more context and take longer.
-
-Typical local response times vary with the model, CPU, GPU, and project size.
-Slow reviews are normal on systems with limited memory. Close memory-intensive
-applications if the system becomes unresponsive.
-
-## API Key and External Provider Support
-
-The application does not currently integrate API keys or external providers.
-Do not enter API keys into Storyteller's Ollama model field. If you need an
-online provider such as OpenAI or Claude, it is not currently available in
-Story Coach and would require a future app integration.
-
-## Troubleshooting
-
-- **Connection refused:** Start Ollama and retry setup.
-- **No models found:** Run `ollama pull llama3.2`, then retry setup.
-- **Model not found:** Select a model shown by `ollama list`.
-- **Timeout or slow response:** Try a smaller model or whole-project scope.
-- **Unexpected findings:** Treat them as review prompts, not facts or edits.
 
 ## Resources
 
@@ -122,7 +108,3 @@ Story Coach and would require a future app integration.
 - [Ollama model library](https://ollama.com/library)
 - [Storyteller repository](https://github.com/darrellwolfe/The-Storyteller-Assistant)
 - [Storyteller feedback](https://github.com/darrellwolfe/The-Storyteller-Assistant/issues/new?template=feedback.yml)
-
----
-
-**Version:** 0.3.4

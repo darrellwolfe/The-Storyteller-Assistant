@@ -619,7 +619,7 @@ order.
   downloads, an isolated beta section, release information, and feedback.
 - Added tag-driven GitHub Release automation for Windows installers, signed
   Android APKs, and SHA-256 checksums.
-- Added desktop manual and 90-day update checks with Stable and Beta channels,
+- Added desktop manual and daily update checks with Stable and Beta channels,
   integrity verification, explicit installation consent, and installer launch.
 - Added an in-app Feedback action backed by a privacy-conscious GitHub issue
   form rather than collecting email or story content in the application.

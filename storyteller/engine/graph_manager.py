@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import networkx as nx
+import re
 
 from storyteller.models.project import StoryEntity
 
@@ -19,6 +20,28 @@ class GraphManager:
 
         relationships: list[tuple[str, str, str]] = []
         for entity in entities:
+            if entity.type.strip().casefold().rstrip("s") == "scene":
+                character_titles = [
+                    candidate
+                    for candidate in entities
+                    if candidate.type.strip().casefold().rstrip("s") == "character"
+                    and candidate.title.strip()
+                ]
+                normalized_body = self._normalize_name(entity.body)
+                for character in character_titles:
+                    if self._name_mentioned(normalized_body, character.title):
+                        pair = (
+                            entity.path.as_posix(),
+                            character.path.as_posix(),
+                            "features_character",
+                        )
+                        relationships.append(pair)
+                        self.graph.add_edge(
+                            pair[0],
+                            pair[1],
+                            relation="features_character",
+                        )
+
             for field_name, relation, target_type in (
                 ("characters", "features_character", "character"),
                 ("pov", "features_pov", "character"),
@@ -40,6 +63,27 @@ class GraphManager:
                         relationships.append(pair)
                         self.graph.add_edge(pair[0], pair[1], relation=relation)
         return relationships
+
+    @staticmethod
+    def _normalize_name(value: str) -> str:
+        return (
+            str(value)
+            .replace("\u2018", "'")
+            .replace("\u2019", "'")
+            .replace("\u201b", "'")
+            .casefold()
+        )
+
+    @classmethod
+    def _name_mentioned(cls, normalized_text: str, title: str) -> bool:
+        normalized_title = cls._normalize_name(title).strip()
+        if not normalized_title:
+            return False
+        escaped_title = re.escape(normalized_title)
+        return re.search(
+            rf"(?<![A-Za-z0-9]){escaped_title}(?![A-Za-z0-9])",
+            normalized_text,
+        ) is not None
 
     def neighbors(self, path: Path) -> list[str]:
         key = path.as_posix()

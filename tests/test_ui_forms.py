@@ -7,7 +7,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QEvent, QProcess, Qt
 from PySide6.QtGui import QImage, QKeyEvent, QPalette
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QMessageBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QInputDialog,
+    QMenu,
+    QMessageBox,
+    QPlainTextEdit,
+)
 
 from storyteller.ai.models import (
     AnalysisFinding,
@@ -197,6 +204,23 @@ def test_create_folder_always_creates_at_project_root(tmp_path: Path, monkeypatc
 
         assert (project.root / "Worldbuilding").is_dir()
         assert not (project.root / "Scenes" / "Worldbuilding").exists()
+    finally:
+        window.close()
+
+
+def test_refresh_metadata_controls_preserves_scene_type(tmp_path: Path):
+    application = QApplication.instance() or QApplication([])
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    scene = engine.create_entity("scene", "Arrival")
+
+    window = MainWindow()
+    try:
+        window.open_project_instance(project.root)
+        window.project_navigator.select_path(scene.path)
+        window.type_input.setCurrentText("scene")
+        window.refresh_metadata_controls()
+        assert window.type_input.currentText() == "scene"
     finally:
         window.close()
 
@@ -771,6 +795,41 @@ def test_keyboard_shortcuts_and_alt_mnemonics_are_available(monkeypatch):
         assert "Shift+click     Select a range of items" in help_messages[-1][1]
         assert "Ctrl+Shift+click  Extend selection by range" in help_messages[-1][1]
         assert "Alt+P" in help_messages[-1][1]
+    finally:
+        window.close()
+
+
+def test_story_coach_confirmation_hides_raw_context_and_accepts_question(monkeypatch):
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    window.prepared_analysis_context = (
+        "# Story context\n\n"
+        "### Chapter One (scene)\n"
+        "characters: []\n"
+        "last_edited_at: secret-looking metadata\n"
+        "Content:\nStory prose."
+    )
+    window.analysis_context_summary.setText(
+        "Ready to review Chapter One and linked items."
+    )
+    window.analysis_model_input.setCurrentText("qwen2.5:7b")
+
+    def accepted_exec(dialog):
+        editors = dialog.findChildren(QPlainTextEdit)
+        assert len(editors) == 1
+        editors[0].setPlainText(
+            "Did the arrival happen before dawn?"
+        )
+        assert "story_day" not in dialog.windowTitle()
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(QDialog, "exec", accepted_exec)
+    try:
+        assert window.confirm_ai_review()
+        assert window.analysis_user_question == (
+            "Did the arrival happen before dawn?"
+        )
+        assert not hasattr(window, "_raw_context_preview")
     finally:
         window.close()
 

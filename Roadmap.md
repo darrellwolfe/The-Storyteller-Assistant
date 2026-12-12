@@ -76,7 +76,7 @@
 - [x] GitHub Release automation with Windows installer, Android APK, and
   published SHA-256 checksums
 - [x] GitHub Pages public download site
-- [x] In-app manual and quarterly Windows update checks with verified installs
+- [x] In-app manual and daily Windows update checks with verified installs
 - [x] Stable and opt-in alpha/beta release channels
 - [x] In-app GitHub feedback form
 

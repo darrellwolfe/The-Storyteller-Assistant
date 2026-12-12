@@ -101,6 +101,24 @@ def test_ollama_provider_uses_loopback_and_returns_structured_findings(monkeypat
     assert connection.closed
 
 
+def test_ollama_provider_uses_long_default_timeout_and_explains_timeout(monkeypatch):
+    class TimeoutConnection(_FakeConnection):
+        def getresponse(self):
+            raise TimeoutError("timed out waiting for Ollama")
+
+    monkeypatch.setattr(
+        "storyteller.ai.ollama_provider.http.client.HTTPConnection",
+        TimeoutConnection,
+    )
+
+    provider = OllamaProvider("qwen2.5:7b")
+    assert provider.timeout == 600.0
+    with pytest.raises(AIProviderError, match="10 minutes"):
+        provider.analyze(
+            AnalysisRequest(AnalysisKind.CONTINUITY, "Selected story context")
+        )
+
+
 def test_ollama_provider_rejects_malformed_model_output(monkeypatch):
     _FakeConnection.response_status = 200
     _FakeConnection.response_body = json.dumps(
@@ -158,6 +176,43 @@ def test_ollama_provider_lists_installed_model_names(monkeypatch):
     connection = _FakeConnection.instances[-1]
     assert connection.request_data[0] == "GET"
     assert connection.request_data[1] == "/api/tags"
+
+def test_ensure_ollama_running_retries_after_start(monkeypatch):
+    attempts = {"count": 0}
+
+    def fake_list():
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            raise AIProviderError("Ollama is not responding.")
+        return ("llama3.2",)
+
+    monkeypatch.setattr(OllamaProvider, "list_installed_models", fake_list)
+    monkeypatch.setattr(OllamaProvider, "_ollama_executable", lambda: None)
+    monkeypatch.setattr(
+        "storyteller.ai.ollama_provider.time.sleep",
+        lambda _seconds: None,
+    )
+
+    assert OllamaProvider.ensure_ollama_running(timeout=1.0) == ("llama3.2",)
+    assert attempts["count"] == 2
+
+
+def test_analysis_request_accepts_optional_user_question():
+    request = AnalysisRequest(
+        AnalysisKind.CONTINUITY,
+        "Selected story context",
+        "Did the arrival happen before dawn?",
+    )
+    assert request.question == "Did the arrival happen before dawn?"
+
+
+def test_analysis_prompt_includes_optional_user_question():
+    prompt = build_system_prompt(
+        AnalysisKind.CONTINUITY,
+        "Did the arrival happen before dawn?",
+    )
+    assert "Did the arrival happen before dawn?" in prompt
+    assert "evidence in the supplied story context" in prompt
 
 
 def test_analysis_request_requires_nonempty_bounded_context():

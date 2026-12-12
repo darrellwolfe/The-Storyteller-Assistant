@@ -2,6 +2,12 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
+import shutil
+import subprocess
+import time
+import logging
+from pathlib import Path
 
 from storyteller.ai.models import (
     AIProviderError,
@@ -35,6 +41,9 @@ _RESPONSE_SCHEMA = {
     "required": ["findings"],
     "additionalProperties": False,
 }
+
+
+LOGGER = logging.getLogger("storyteller.ai.ollama")
 
 
 def split_analysis_context(
@@ -76,7 +85,7 @@ def split_analysis_context(
 
 
 class OllamaProvider:
-    def __init__(self, model: str, timeout: float = 90.0):
+    def __init__(self, model: str, timeout: float = 600.0):
         self.model = model.strip()
         if not self.model:
             raise ValueError("Enter an Ollama model name.")
@@ -87,6 +96,68 @@ class OllamaProvider:
     @property
     def display_name(self) -> str:
         return f"Ollama (local) - {self.model}"
+
+    @staticmethod
+    def _ollama_executable() -> str | None:
+        executable = shutil.which("ollama")
+        if executable:
+            return executable
+        candidates = []
+        if os.name == "nt":
+            candidates.extend(
+                [
+                    Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe",
+                    Path(os.environ.get("PROGRAMFILES", "")) / "Ollama" / "ollama.exe",
+                ]
+            )
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate)
+        return None
+
+    @classmethod
+    def ensure_ollama_running(cls, timeout: float = 10.0) -> tuple[str, ...]:
+        try:
+            models = cls.list_installed_models()
+            LOGGER.info("Ollama ready: %d model(s)", len(models))
+            return models
+        except AIProviderError:
+            executable = cls._ollama_executable()
+            LOGGER.warning(
+                "Ollama not reachable; executable=%s",
+                executable or "not found",
+            )
+            if executable:
+                popen_kwargs: dict[str, object] = {
+                    "stdout": subprocess.DEVNULL,
+                    "stderr": subprocess.DEVNULL,
+                }
+                if os.name == "nt":
+                    popen_kwargs["creationflags"] = getattr(
+                        subprocess,
+                        "CREATE_NEW_PROCESS_GROUP",
+                        0,
+                    ) | getattr(subprocess, "DETACHED_PROCESS", 0)
+                try:
+                    subprocess.Popen([executable, "serve"], **popen_kwargs)
+                except OSError:
+                    pass
+            deadline = time.monotonic() + timeout
+            last_error: AIProviderError | None = None
+            while time.monotonic() < deadline:
+                try:
+                    models = cls.list_installed_models()
+                    LOGGER.info(
+                        "Ollama became ready after startup: %d model(s)",
+                        len(models),
+                    )
+                    return models
+                except AIProviderError as error:
+                    last_error = error
+                    time.sleep(0.25)
+            raise last_error or AIProviderError(
+                "Ollama is not responding on this computer."
+            )
 
     @staticmethod
     def list_installed_models(timeout: float = 5.0) -> tuple[str, ...]:
@@ -102,10 +173,19 @@ class OllamaProvider:
             response = connection.getresponse()
             response_body = response.read()
             if response.status != 200:
+                LOGGER.error(
+                    "Ollama GET /api/tags failed: HTTP %s body=%s",
+                    response.status,
+                    response_body.decode("utf-8", errors="replace")[:500],
+                )
                 raise AIProviderError(
                     "Ollama is running, but Storyteller could not read its installed models."
                 )
         except (OSError, http.client.HTTPException) as error:
+            LOGGER.error(
+                "Ollama GET /api/tags connection failed: %s",
+                error,
+            )
             raise AIProviderError(
                 "Ollama is not responding on this computer. Start the Ollama app, "
                 "then choose Check Ollama Setup again."
@@ -141,7 +221,11 @@ class OllamaProvider:
         seen: set[tuple[str, str, str, str]] = set()
         chunks = split_analysis_context(request.context)
         for chunk in chunks:
-            result = self._analyze_chunk(request.kind, chunk)
+            result = self._analyze_chunk(
+                request.kind,
+                chunk,
+                request.question,
+            )
             for finding in result.findings:
                 identity = (
                     finding.topic,
@@ -158,12 +242,16 @@ class OllamaProvider:
         self,
         kind: AnalysisKind,
         context: str,
+        question: str = "",
     ) -> AnalysisResult:
         payload = json.dumps(
             {
                 "model": self.model,
                 "messages": [
-                    {"role": "system", "content": build_system_prompt(kind)},
+                    {
+                        "role": "system",
+                        "content": build_system_prompt(kind, question),
+                    },
                     {"role": "user", "content": context},
                 ],
                 "stream": False,
@@ -171,38 +259,74 @@ class OllamaProvider:
             },
             ensure_ascii=False,
         )
-        connection = http.client.HTTPConnection("127.0.0.1", 11434, timeout=self.timeout)
-        try:
-            connection.request(
-                "POST",
-                "/api/chat",
-                body=payload.encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+        response_body: bytes | None = None
+        for attempt in range(2):
+            connection = http.client.HTTPConnection(
+                "127.0.0.1",
+                11434,
+                timeout=self.timeout,
             )
-            response = connection.getresponse()
-            response_body = response.read()
-            if response.status != 200:
-                details = response_body.decode("utf-8", errors="replace")[:500]
-                if response.status == 404 and (
-                    "not found" in details.casefold()
-                    or "model" in details.casefold()
-                ):
-                    raise AIProviderError(
-                        f'Ollama does not have the model "{self.model}" installed. '
-                        f'In a terminal, run: ollama pull {self.model}. Then return '
-                        "here and choose Check Ollama Setup."
-                    )
-                raise AIProviderError(
-                    f"Local Ollama could not finish the analysis (HTTP {response.status}). "
-                    "Check Ollama, then try again."
+            try:
+                connection.request(
+                    "POST",
+                    "/api/chat",
+                    body=payload.encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
                 )
-        except (OSError, http.client.HTTPException) as error:
+                response = connection.getresponse()
+                response_body = response.read()
+                if response.status != 200:
+                    details = response_body.decode("utf-8", errors="replace")[:500]
+                    LOGGER.error(
+                        "Ollama POST /api/chat failed: model=%s HTTP=%s body=%s",
+                        self.model,
+                        response.status,
+                        details,
+                    )
+                    if response.status == 404 and (
+                        "not found" in details.casefold()
+                        or "model" in details.casefold()
+                    ):
+                        raise AIProviderError(
+                            f'Ollama does not have the model "{self.model}" installed. '
+                            f'In a terminal, run: ollama pull {self.model}. Then return '
+                            "here and choose Check Ollama Setup."
+                        )
+                    raise AIProviderError(
+                        f"Local Ollama could not finish the analysis (HTTP {response.status}). "
+                        "Check Ollama, then try again."
+                    )
+                break
+            except (OSError, http.client.HTTPException) as error:
+                LOGGER.error(
+                    "Ollama POST /api/chat connection failed: model=%s attempt=%d error=%s",
+                    self.model,
+                    attempt + 1,
+                    error,
+                )
+                if isinstance(error, TimeoutError):
+                    raise AIProviderError(
+                        "Ollama took longer than 10 minutes to return a review. "
+                        "The model may be loading or using too much memory. "
+                        "Try a smaller model or a narrower review scope."
+                    ) from error
+                if attempt == 0:
+                    try:
+                        OllamaProvider.ensure_ollama_running(timeout=10.0)
+                        continue
+                    except AIProviderError:
+                        pass
+                raise AIProviderError(
+                    "Could not reach Ollama at 127.0.0.1:11434. "
+                    "Start Ollama locally and verify the selected model is available."
+                ) from error
+            finally:
+                connection.close()
+
+        if response_body is None:
             raise AIProviderError(
-                "Could not reach Ollama at 127.0.0.1:11434. "
-                "Start Ollama locally and verify the selected model is available."
-            ) from error
-        finally:
-            connection.close()
+                "Ollama did not return a response for the local review."
+            )
 
         try:
             response_data = json.loads(response_body.decode("utf-8"))

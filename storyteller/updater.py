@@ -19,7 +19,7 @@ REPOSITORY = "darrellwolfe/The-Storyteller-Assistant"
 RELEASES_API = f"https://api.github.com/repos/{REPOSITORY}/releases"
 WINDOWS_INSTALLER_NAME = "The-Storyteller-Assistant-Setup.exe"
 CHECKSUMS_NAME = "SHA256SUMS.txt"
-UPDATE_INTERVAL_DAYS = 90
+UPDATE_INTERVAL_DAYS = 1
 
 
 class UpdateError(RuntimeError):

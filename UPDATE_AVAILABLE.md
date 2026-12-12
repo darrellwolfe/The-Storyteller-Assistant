@@ -62,7 +62,7 @@ f033d9d Update to handle multiselect and media
 
 The update check system:
 
-1. ✅ Runs automatically every 90 days on startup
+1. ✅ Runs automatically once per day on startup
 2. ✅ Checks the GitHub releases API for newer versions
 3. ✅ Supports both Stable and Beta update channels
 4. ✅ Downloads and verifies installer integrity with SHA-256

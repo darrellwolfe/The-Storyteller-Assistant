@@ -78,7 +78,7 @@ existing release asset with a different binary.
 
 ## Desktop update behavior
 
-Release installations check for updates on startup when 90 days have elapsed,
+Release installations check for updates on startup once per day,
 and users can check immediately from **Help > Check for Updates**. The updater:
 
 1. reads public GitHub Release metadata,

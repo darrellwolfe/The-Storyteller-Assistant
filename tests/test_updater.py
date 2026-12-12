@@ -28,12 +28,12 @@ def test_release_version_comparison(candidate: str, current: str, expected: bool
     assert is_newer_release(candidate, current) is expected
 
 
-def test_quarterly_update_check_uses_ninety_days():
+def test_daily_update_check_uses_one_day():
     now = datetime(2026, 12, 7, tzinfo=timezone.utc)
     assert automatic_update_check_due(None, now)
     assert automatic_update_check_due("invalid", now)
-    assert not automatic_update_check_due("2026-10-01T00:00:00+00:00", now)
-    assert automatic_update_check_due("2026-08-01T00:00:00+00:00", now)
+    assert not automatic_update_check_due("2026-12-06T12:00:00+00:00", now)
+    assert automatic_update_check_due("2026-12-06T00:00:00+00:00", now)
 
 
 def test_checksum_manifest_requires_exact_filename():

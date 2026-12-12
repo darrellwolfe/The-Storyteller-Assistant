@@ -23,6 +23,7 @@ class AIProviderError(RuntimeError):
 class AnalysisRequest:
     kind: AnalysisKind
     context: str
+    question: str = ""
 
     def __post_init__(self) -> None:
         if not self.context.strip():

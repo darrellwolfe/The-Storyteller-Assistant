@@ -140,7 +140,7 @@ phone simultaneously.
 ### Automatic updates
 
 Windows installations built from the release installer check GitHub Releases
-the first time they start and every 90 days after that. Select
+once per day after startup. Select
 **Help > Check for Updates** to check immediately, or
 **Help > Update Channel** to choose Stable or Beta releases.
 

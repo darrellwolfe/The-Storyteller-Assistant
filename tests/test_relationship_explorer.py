@@ -62,3 +62,24 @@ def test_relationship_explorer_excludes_research_and_note_items(tmp_path: Path):
     assert engine.relationships_for(note) == []
     assert engine.relationships_for(character) == []
     engine.close()
+
+
+def test_relationship_explorer_detects_character_mentions_with_apostrophe_variants(
+    tmp_path: Path,
+):
+    project = StoryEngine.create_project(tmp_path / "Novel")
+    engine = StoryEngine(project)
+    character = engine.create_entity("character", "Ko'Akh")
+    scene = engine.create_entity("scene", "Chapter 2")
+    scene.body = "Markus spoke with Ko\u2019Akh beside the fire."
+    scene.metadata["characters"] = []
+    engine.save_entity(scene)
+    engine.reindex()
+
+    relationships = engine.relationships_for(character)
+
+    assert len(relationships) == 1
+    assert relationships[0].entity.path == scene.path
+    assert relationships[0].relation == "features_character"
+    assert relationships[0].label == "Appears in scene"
+    engine.close()
