@@ -5,6 +5,17 @@ order.
 
 ## 2026-12-11
 
+- Prepared release 0.3.5 with a Story Coach usability and reliability pass.
+- Replaced the raw Story Coach context preview with a plain-language consent
+  summary and optional user question.
+- Extended Ollama review timeouts to support slow local models.
+- Added detailed Ollama setup, HTTP, timeout, and worker logging.
+- Added cross-platform rotating application logs and Help > Open Log Folder.
+- Improved scene, relationship, spelling, Focus Mode, Story Wiki, and landing
+  page behavior across the application.
+
+## 2026-12-11
+
 - Prepared release 0.3.4 with major project-organization and reading improvements.
 - Added a dedicated Story Wiki for editable character, location, scene,
   plotline, magic system, research, and note pages.
