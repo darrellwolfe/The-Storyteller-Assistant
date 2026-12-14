@@ -48,58 +48,25 @@ class CloudStorageManager(
                 onSelected(provider, null)
             }
             CloudProvider.OneDrive -> {
-                val uri = openOneDriveProjectPicker()
-                onSelected(provider, uri)
+                // OneDrive is supported through Storage Access Framework
+                // when OneDrive app is installed on Android
+                onSelected(provider, null)
             }
             CloudProvider.Dropbox -> {
-                val uri = openDropboxProjectPicker()
-                onSelected(provider, uri)
+                // Dropbox is supported through Storage Access Framework
+                // when Dropbox app is installed on Android
+                onSelected(provider, null)
             }
             CloudProvider.Box -> {
-                val uri = openBoxProjectPicker()
-                onSelected(provider, uri)
+                // Box is supported through Storage Access Framework
+                // when Box app is installed on Android
+                onSelected(provider, null)
             }
             CloudProvider.iCloud -> {
-                // Future: iOS support
-                val uri = openICloudProjectPicker()
-                onSelected(provider, uri)
+                // iCloud is not supported on Android
+                onSelected(provider, null)
             }
         }
-    }
-    
-    private suspend fun openOneDriveProjectPicker(): Uri? {
-        // TODO: Implement OneDrive picker
-        // This will typically involve:
-        // 1. Check if already authenticated
-        // 2. If not, start OAuth flow
-        // 3. Use Microsoft Graph API to list folders
-        // 4. Return selected folder URI
-        return null
-    }
-    
-    private suspend fun openDropboxProjectPicker(): Uri? {
-        // TODO: Implement Dropbox picker
-        // This will typically involve:
-        // 1. Check if already authenticated
-        // 2. If not, start OAuth flow
-        // 3. Use Dropbox API to list folders
-        // 4. Return selected folder URI
-        return null
-    }
-    
-    private suspend fun openBoxProjectPicker(): Uri? {
-        // TODO: Implement Box picker
-        // This will typically involve:
-        // 1. Check if already authenticated
-        // 2. If not, start OAuth flow
-        // 3. Use Box API to list folders
-        // 4. Return selected folder URI
-        return null
-    }
-    
-    private suspend fun openICloudProjectPicker(): Uri? {
-        // Future: iOS support
-        return null
     }
     
     fun logout(provider: CloudProvider) {

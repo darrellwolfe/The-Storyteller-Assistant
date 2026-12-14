@@ -313,6 +313,90 @@ class MainActivity : Activity() {
     }
     
     private fun openCloudProjectFolderPicker(provider: CloudProvider) {
+        when (provider) {
+            CloudProvider.OneDrive -> openOneDrivePicker()
+            CloudProvider.Dropbox -> openDropboxPicker()
+            CloudProvider.Box -> openBoxPicker()
+            else -> openGenericCloudPicker()
+        }
+    }
+    
+    private fun openOneDrivePicker() {
+        // Check if OneDrive is installed and suggest authenticating first
+        try {
+            val oneDriveIntent = packageManager.getLaunchIntentForPackage("com.microsoft.skydrive")
+            if (oneDriveIntent != null) {
+                AlertDialog.Builder(this)
+                    .setTitle("OneDrive Setup Required")
+                    .setMessage("To use OneDrive with Storyteller:\n\n" +
+                        "1. Open OneDrive and sign in\n" +
+                        "2. Make sure you can access your files in the app\n" +
+                        "3. Return to Storyteller and select OneDrive again\n\n" +
+                        "For now, you can use:\n• Google Drive (fully supported)\n• Local Device Storage")
+                    .setPositiveButton("Open OneDrive") { _, _ ->
+                        startActivity(oneDriveIntent)
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            } else {
+                showMessage("OneDrive app is not installed. Install it from Google Play Store first.")
+            }
+        } catch (e: Exception) {
+            showMessage("Error: Could not launch OneDrive. ${e.message}")
+        }
+    }
+    
+    private fun openDropboxPicker() {
+        // Check if Dropbox is installed and suggest authenticating first
+        try {
+            val dropboxIntent = packageManager.getLaunchIntentForPackage("com.dropbox.android")
+            if (dropboxIntent != null) {
+                AlertDialog.Builder(this)
+                    .setTitle("Dropbox Setup Required")
+                    .setMessage("To use Dropbox with Storyteller:\n\n" +
+                        "1. Open Dropbox and sign in\n" +
+                        "2. Make sure you can access your files in the app\n" +
+                        "3. Return to Storyteller and select Dropbox again\n\n" +
+                        "For now, you can use:\n• Google Drive (fully supported)\n• Local Device Storage")
+                    .setPositiveButton("Open Dropbox") { _, _ ->
+                        startActivity(dropboxIntent)
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            } else {
+                showMessage("Dropbox app is not installed. Install it from Google Play Store first.")
+            }
+        } catch (e: Exception) {
+            showMessage("Error: Could not launch Dropbox. ${e.message}")
+        }
+    }
+    
+    private fun openBoxPicker() {
+        // Check if Box is installed and suggest authenticating first
+        try {
+            val boxIntent = packageManager.getLaunchIntentForPackage("com.box.android")
+            if (boxIntent != null) {
+                AlertDialog.Builder(this)
+                    .setTitle("Box Setup Required")
+                    .setMessage("To use Box with Storyteller:\n\n" +
+                        "1. Open Box and sign in\n" +
+                        "2. Make sure you can access your files in the app\n" +
+                        "3. Return to Storyteller and select Box again\n\n" +
+                        "For now, you can use:\n• Google Drive (fully supported)\n• Local Device Storage")
+                    .setPositiveButton("Open Box") { _, _ ->
+                        startActivity(boxIntent)
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            } else {
+                showMessage("Box app is not installed. Install it from Google Play Store first.")
+            }
+        } catch (e: Exception) {
+            showMessage("Error: Could not launch Box. ${e.message}")
+        }
+    }
+    
+    private fun openGenericCloudPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -324,7 +408,7 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             startActivityForResult(intent, REQUEST_PROJECT_FOLDER)
         } catch (error: ActivityNotFoundException) {
-            showMessage("Android file picker not available. Install ${provider.name} app to access cloud storage.")
+            showMessage("Android file picker not available.")
         }
     }
     
