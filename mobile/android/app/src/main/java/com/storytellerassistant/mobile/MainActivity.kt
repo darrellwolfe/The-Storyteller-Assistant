@@ -295,21 +295,36 @@ class MainActivity : Activity() {
         val tokenStorage = SecureTokenStorage(this)
         cloudStorageManager = CloudStorageManager(this, this, tokenStorage)
         
-        cloudStorageManager?.showCloudStorageSelector { provider, uri ->
+        cloudStorageManager?.showCloudStorageSelector { provider, _ ->
             when (provider) {
-                CloudProvider.LocalDevice, CloudProvider.GoogleDrive -> {
-                    // Use existing local/Google Drive picker
+                CloudProvider.LocalDevice -> {
                     openProjectFolderPicker()
                 }
-                else -> {
-                    if (uri != null) {
-                        // Handle cloud provider selection
-                        handleCloudStorageSelection(provider, uri)
-                    } else {
-                        showMessage("Please select a folder from ${provider.name}")
-                    }
+                CloudProvider.GoogleDrive, CloudProvider.OneDrive, 
+                CloudProvider.Dropbox, CloudProvider.Box -> {
+                    // For cloud providers, use Storage Access Framework which supports them
+                    openCloudProjectFolderPicker(provider)
+                }
+                CloudProvider.iCloud -> {
+                    showMessage("iCloud is not yet supported on Android.")
                 }
             }
+        }
+    }
+    
+    private fun openCloudProjectFolderPicker(provider: CloudProvider) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+            )
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_PROJECT_FOLDER)
+        } catch (error: ActivityNotFoundException) {
+            showMessage("Android file picker not available. Install ${provider.name} app to access cloud storage.")
         }
     }
     
