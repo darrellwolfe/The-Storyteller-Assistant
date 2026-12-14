@@ -19,11 +19,15 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : Activity() {
     private var storage: ProjectDocumentTree? = null
     private val folderStack = mutableListOf<String>()
     private var statusMessage: String = "Open a project folder to browse its Markdown files."
+    private var cloudStorageManager: CloudStorageManager? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,7 +99,7 @@ class MainActivity : Activity() {
         addText(root, "Your writing stays in ordinary Markdown files.")
         addStatus(root)
 
-        root.addView(makeButton("Open project folder") { openProjectFolderPicker() })
+        root.addView(makeButton("Open project folder") { openCloudStoragePicker() })
         if (storage != null) {
             root.addView(makeButton("Browse project") { renderProject() })
         }
@@ -287,6 +291,42 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openCloudStoragePicker() {
+        val tokenStorage = SecureTokenStorage(this)
+        cloudStorageManager = CloudStorageManager(this, this, tokenStorage)
+        
+        cloudStorageManager?.showCloudStorageSelector { provider, uri ->
+            when (provider) {
+                CloudProvider.LocalDevice, CloudProvider.GoogleDrive -> {
+                    // Use existing local/Google Drive picker
+                    openProjectFolderPicker()
+                }
+                else -> {
+                    if (uri != null) {
+                        // Handle cloud provider selection
+                        handleCloudStorageSelection(provider, uri)
+                    } else {
+                        showMessage("Please select a folder from ${provider.name}")
+                    }
+                }
+            }
+        }
+    }
+    
+    private fun handleCloudStorageSelection(provider: CloudProvider, uri: Uri) {
+        val selectedStorage = ProjectDocumentTree(contentResolver, uri)
+        storage = selectedStorage
+        folderStack.clear()
+        folderStack += selectedStorage.rootDocumentId
+        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .edit()
+            .putString(PROJECT_URI_KEY, uri.toString())
+            .putString(PROJECT_PROVIDER_KEY, provider.id)
+            .apply()
+        statusMessage = "Project folder opened from ${provider.name}. Cloud syncing is handled by its storage provider."
+        renderProject()
+    }
+
     @Suppress("DEPRECATION")
     private fun createPage(title: String): LinearLayout {
         val root = LinearLayout(this).apply {
@@ -394,6 +434,7 @@ class MainActivity : Activity() {
     private companion object {
         const val PREFERENCES_NAME = "mobile-project"
         const val PROJECT_URI_KEY = "project-tree-uri"
+        const val PROJECT_PROVIDER_KEY = "project-provider"
         const val REQUEST_PROJECT_FOLDER = 1001
 
         val COLOR_BACKGROUND = android.graphics.Color.rgb(18, 24, 38)
