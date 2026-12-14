@@ -17,8 +17,8 @@ android {
         applicationId = "com.storytellerassistant.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = requestedVersionCode ?: 6
-        versionName = requestedVersionName ?: "0.3.5"
+        versionCode = requestedVersionCode ?: 7
+        versionName = requestedVersionName ?: "0.4.0"
     }
 
     if (
@@ -50,4 +50,8 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    
+    // Coroutines for async operations
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 }
