@@ -5,6 +5,9 @@ order.
 
 ## 2026-12-17
 
+- Prepared desktop release 0.3.6 for the Windows updater asset-resolution fix.
+- Updated the desktop application, package, and installer fallback versions to
+  0.3.6 so a tagged release can publish the corrected updater.
 - Fixed Windows update discovery so incomplete newest releases are skipped and
   the latest complete stable or beta release is selected instead.
 - Updated the public download page to show a stable release only after verifying
