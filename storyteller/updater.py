@@ -132,7 +132,17 @@ def find_latest_release(channel: str = "stable") -> ReleaseInfo | None:
         is_prerelease = bool(value.get("prerelease"))
         if channel == "stable" and is_prerelease:
             continue
-        return _release_info(value)
+        if channel == "beta" and not is_prerelease:
+            continue
+        try:
+            return _release_info(value)
+        except UpdateError as error:
+            LOGGER.warning(
+                "Skipping release %s because required assets are missing: %s",
+                value.get("tag_name", "unknown"),
+                error,
+            )
+            continue
     return None
 
 

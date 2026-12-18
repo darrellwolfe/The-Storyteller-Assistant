@@ -1,9 +1,5 @@
 const repository = "darrellwolfe/The-Storyteller-Assistant";
 const releasesUrl = `https://github.com/${repository}/releases`;
-const latestAndroidUrl =
-  `https://github.com/${repository}/releases/latest/download/Storyteller-Android.apk`;
-const latestWindowsUrl =
-  `https://github.com/${repository}/releases/latest/download/The-Storyteller-Assistant-Setup.exe`;
 const releaseState = document.querySelector("#release-state");
 const stableWindows = document.querySelector("#stable-windows");
 const stableAndroid = document.querySelector("#stable-android");
@@ -67,16 +63,22 @@ async function loadReleases() {
     );
     if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
     const releases = (await response.json()).filter((release) => !release.draft);
-    const stable = releases.find((release) => !release.prerelease);
-    const beta = releases.find((release) => release.prerelease);
+    const stable = releases.find(
+      (release) =>
+        !release.prerelease &&
+        assetUrl(release, "The-Storyteller-Assistant-Setup.exe") &&
+        assetUrl(release, "SHA256SUMS.txt")
+    );
+    const beta = releases.find(
+      (release) =>
+        release.prerelease &&
+        assetUrl(release, "The-Storyteller-Assistant-Setup.exe") &&
+        assetUrl(release, "SHA256SUMS.txt")
+    );
     const stableWindowsUrl =
-      stable && assetUrl(stable, "The-Storyteller-Assistant-Setup.exe")
-        ? latestWindowsUrl
-        : null;
+      stable && assetUrl(stable, "The-Storyteller-Assistant-Setup.exe");
     const stableAndroidUrl =
-      stable && assetUrl(stable, "Storyteller-Android.apk")
-        ? latestAndroidUrl
-        : null;
+      stable && assetUrl(stable, "Storyteller-Android.apk");
 
     setStableDownload(
       stableWindows,

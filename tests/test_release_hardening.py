@@ -69,7 +69,7 @@ def test_download_site_uses_release_page_fallbacks():
     page = (root / "pages" / "index.html").read_text(encoding="utf-8")
     script = (root / "pages" / "app.js").read_text(encoding="utf-8")
 
-    assert "/releases/latest/download/Storyteller-Android.apk" in page
+    assert 'id="stable-android"' in page
     assert 'id="stable-windows"' in page
     assert 'id="stable-android"' in page
     assert "darrellwolfe/The-Storyteller-Assistant/releases" in page

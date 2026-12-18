@@ -3,6 +3,13 @@
 This document is append-only. Entries record project changes in chronological
 order.
 
+## 2026-12-17
+
+- Fixed Windows update discovery so incomplete newest releases are skipped and
+  the latest complete stable or beta release is selected instead.
+- Updated the public download page to show a stable release only after verifying
+  its Windows installer and checksum assets, using direct asset URLs.
+
 ## 2026-12-11
 
 - Prepared release 0.3.5 with a Story Coach usability and reliability pass.

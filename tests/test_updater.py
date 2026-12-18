@@ -10,6 +10,7 @@ from storyteller.updater import (
     automatic_update_check_due,
     is_newer_release,
     _expected_checksum,
+    find_latest_release,
 )
 
 
@@ -49,3 +50,41 @@ def test_checksum_manifest_requires_exact_filename():
     )
     with pytest.raises(UpdateError, match="does not contain"):
         _expected_checksum(manifest, "Other.exe")
+
+
+def test_stable_update_skips_release_missing_windows_assets(monkeypatch):
+    releases = [
+        {
+            "tag_name": "v0.4.6",
+            "prerelease": False,
+            "draft": False,
+            "assets": [
+                {
+                    "name": "Storyteller-Android-v0.4.6-debug.apk",
+                    "browser_download_url": "https://example.invalid/android.apk",
+                }
+            ],
+        },
+        {
+            "tag_name": "v0.3.5",
+            "prerelease": False,
+            "draft": False,
+            "assets": [
+                {
+                    "name": "The-Storyteller-Assistant-Setup.exe",
+                    "browser_download_url": "https://example.invalid/setup.exe",
+                },
+                {
+                    "name": "SHA256SUMS.txt",
+                    "browser_download_url": "https://example.invalid/SHA256SUMS.txt",
+                },
+            ],
+        },
+    ]
+    monkeypatch.setattr("storyteller.updater._read_json", lambda url: releases)
+
+    release = find_latest_release("stable")
+
+    assert release is not None
+    assert release.version == "0.3.5"
+    assert release.installer_url == "https://example.invalid/setup.exe"
