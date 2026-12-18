@@ -133,6 +133,25 @@ last editor and edit time, and external file changes trigger reload, overwrite,
 or keep-editing conflict choices. The Android companion remains intentionally
 read-only for existing story documents.
 
+## Phase 6 Plotline and Character Progression
+
+Plotlines may be viewed as swimlanes with optional project-defined
+milestones such as Hook, Inciting Incident, Midpoint, Climax, and Resolution.
+Users may choose no milestones for simple stories or add custom milestone names
+and scene beat assignments for complex stories.
+
+Character power and progression must not be forced into scene metadata or a
+fixed stat layout. The application provides a dedicated, editable progression
+table for each character or for a selected character group. A project may define
+an arbitrary set of columns, choose a simple Power and Abilities layout, or
+create ten or more LitRPG-style columns.
+
+Users may add, rename, reorder, hide, filter, and delete columns and rows.
+Rows may describe snapshots or changes in power, stats, abilities, skills,
+classes, items, magic ranks, or user-defined concepts, with optional scene and
+story-day links and a reason. Desktop remains the primary editing experience;
+Android may view and edit progression data after the desktop model is stable.
+
 ## Focus Mode
 
 Pressing F11 opens an in-application composition overlay for the selected

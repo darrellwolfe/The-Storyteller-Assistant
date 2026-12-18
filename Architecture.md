@@ -57,6 +57,36 @@ storyteller/
 - Summarize related locations and plotlines without persisting generated data
 - Keep a character selector independent from the currently edited entity
 
+### PlotlineArcTracking
+- Represent a plotline as a normal Markdown entity with optional project-defined
+  arc metadata and a parent or nested-arc relationship
+- Represent scene-to-plotline beat assignments as optional metadata on the scene
+  or as a dedicated plotline event, never as prose-derived state
+- Support project-configurable milestone definitions (for example Hook,
+  Inciting Incident, Midpoint, Climax, Resolution) without requiring them
+- Build swimlane, plotline-detail, character-arc, and milestone views as
+  deterministic in-memory reports
+- Filter and cross-filter by plotline, character, location, story day, beat,
+  status, and ordering
+- Detect only advisory warnings derived from the indexed Markdown state
+
+### CharacterProgression
+- Represent progression as dedicated, character-linked Markdown entities, not
+  dense scene metadata
+- Store project-defined column schemas and user-edited column values in Markdown
+  frontmatter or a normalized Markdown table; SQLite remains only a cache
+- Support flexible user-authored columns and simple value types: text, number,
+  rank, date, scene reference, and ability or item reference
+- Provide row operations for adding progression snapshots or changes and column
+  operations for adding, renaming, reordering, hiding, filtering, and deleting
+- Resolve a character's progression state from ordered rows and optional scene
+  or story-day cutoffs
+- Generate character charts and multi-character comparisons from the indexed
+  progression state without persisting generated values
+- Reuse the existing editor/save/watcher/conflict behavior and the Android
+  Markdown access model so progression remains readable and editable outside the
+  desktop UI
+
 ### RelationshipExplorer
 - Present direct relationships generated from scene frontmatter
 - Preserve separate relationship kinds between the same pair of entities

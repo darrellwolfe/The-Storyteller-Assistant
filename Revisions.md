@@ -3,6 +3,32 @@
 This document is append-only. Entries record project changes in chronological
 order.
 
+## 2026-12-18
+
+- Implemented the initial Phase 6 Markdown-backed character progression model
+  and flexible table data engine.
+- Added custom progression columns and rows with text, number, rank, date, and
+  scene-reference value types.
+- Added character-dashboard editing controls for adding, renaming, hiding,
+  removing, and filtering progression columns and rows.
+- Added Markdown-backed plotline arc reports with swimlane-style filtering,
+  plotline scene lanes, milestone beats, and optional custom milestones.
+- Added starter-project plotline milestones and beat examples.
+- Added provider-neutral Ollama setup fallback support for providers that expose
+  model discovery without an Ollama-specific running-process method.
+
+- Planned Phase 6 plotline arc and character progression features.
+- Defined optional plotline milestones and scene beat assignments, with custom
+  project-defined names such as Hook, Inciting Incident, Midpoint, Climax, and
+  Resolution.
+- Defined dedicated flexible progression tables separate from scene metadata,
+  with user-editable columns and rows for power, stats, abilities, skills,
+  classes, items, ranks, and custom concepts.
+- Established desktop-first editing and chart/display work, with Android
+  viewing and editing required by the feature plan.
+- Recorded that all arc, progression, chart, and comparison data remains
+  derived from or stored in Markdown source content rather than SQLite.
+
 ## 2026-12-17
 
 - Identified v0.3.6 as unsigned and hardened the GitHub Release workflow so

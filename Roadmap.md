@@ -100,6 +100,42 @@
   - [x] Offline spelling check with project and personal dictionaries
   - [x] Advanced publishing templates and preview
 
+## Phase 6 - Plot Arcs and Character Progression
+
+### Plotline and arc tracking
+- [ ] Add optional plotline metadata for arc type, arc status, parent plotline,
+  and a project-selectable arc milestone template
+- [ ] Let projects define custom arc milestone names such as Hook, Inciting
+  Incident, Midpoint, Climax, or Resolution; leave milestone use optional
+- [ ] Support named scene beats that link a scene to a plotline milestone
+- [ ] Add a plotline swimlane timeline with one filterable lane per plotline
+- [ ] Add plotline detail views for scene order, involved characters, quiet
+  periods, milestones, and unresolved or empty arcs
+- [ ] Add cross-filtering by plotline, character, location, story day, beat,
+  status, POV, and scene order
+- [ ] Keep all graph and timeline views derived from Markdown and non-mutating
+
+### Flexible character progression
+- [ ] Add dedicated progression-table Markdown entities rather than adding
+  progression fields to every scene
+- [ ] Let each project define arbitrary progression table columns and editable
+  column headers
+- [ ] Support text, number, rank, date, scene reference, and other simple
+  column types through visual controls
+- [ ] Let users add, rename, reorder, hide, filter, and delete progression
+  columns
+- [ ] Let users add progression rows for snapshots, upgrades, losses, abilities,
+  skills, classes, items, magic ranks, stats, or custom events
+- [ ] Link progression rows to scenes and story days without duplicating scene
+  metadata
+- [ ] Add a character Power/Progression dashboard tab with current values,
+  editable history, charts, and an "as of" scene or story-day filter
+- [ ] Support multi-character comparison and filtering across arbitrary columns
+- [ ] Keep progression and chart data in Markdown source files, with SQLite only
+  as a rebuildable cache
+- [ ] Provide desktop editing and viewing first, followed by Android viewing
+  and editing
+
 ## Success Criteria
 - Open markdown directly in VS Code
 - Sync via OneDrive/Google Drive/Dropbox

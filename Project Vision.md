@@ -168,6 +168,21 @@ Generated:
 
 Generated content is calculated, not stored.
 
+## Plotline and Arc Views
+
+Plotlines are filterable story arcs rather than flat relationship tags. Users
+may optionally attach scene beats or project-defined milestones to a plotline.
+The generated timeline can show plotline swimlanes and a plotline detail view
+while keeping source metadata in Markdown.
+
+## Character Progression
+
+Power and progression are flexible, user-defined tables rather than a fixed
+database of LitRPG fields. Each character can maintain an editable history with
+custom columns for power, abilities, stats, skills, classes, items, ranks,
+or any project-specific concept. Tables derive charts and comparisons without
+changing scene documents.
+
 ## Review Mode
 
 Review scenes in story order with derived continuity warnings while keeping

@@ -575,6 +575,8 @@ class MainWindow(QMainWindow):
         self.statistics_tab = self._build_statistics()
         self.editor_tabs.addTab(self.statistics_tab, "Statistics")
         self.editor_tabs.addTab(timeline_widget, "Timeline")
+        self.plotline_arcs_tab = self._build_plotline_arcs()
+        self.editor_tabs.addTab(self.plotline_arcs_tab, "Plotline Arcs")
         self.editor_tabs.setTabEnabled(1, False)
         self.editor_tabs.setTabEnabled(2, False)
         self.editor_tabs.setTabEnabled(3, False)
@@ -585,6 +587,7 @@ class MainWindow(QMainWindow):
         self.editor_tabs.setTabEnabled(8, True)
         self.editor_tabs.setTabEnabled(9, True)
         self.editor_tabs.setTabEnabled(10, False)
+        self.editor_tabs.setTabEnabled(11, False)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -1427,6 +1430,45 @@ class MainWindow(QMainWindow):
 
         dialog.exec()
 
+    def _build_plotline_arcs(self) -> QWidget:
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+        title = QLabel("Plotline Arcs")
+        title.setStyleSheet("font-size: 18px; font-weight: bold;")
+        layout.addWidget(title)
+        filter_layout = QHBoxLayout()
+        filter_layout.addWidget(QLabel("Filter"))
+        self.plotline_arc_filter_input = QLineEdit()
+        self.plotline_arc_filter_input.setPlaceholderText("Plotline, character, scene, or beat")
+        filter_layout.addWidget(self.plotline_arc_filter_input, 1)
+        filter_widget = QWidget()
+        filter_widget.setLayout(filter_layout)
+        layout.addWidget(filter_widget)
+        self.plotline_arcs_table = QTableWidget(0, 5)
+        self.plotline_arcs_table.setHorizontalHeaderLabels(
+            ["Plotline", "Status", "Scenes", "Milestone Beats", "Milestones"]
+        )
+        self.plotline_arcs_table.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows
+        )
+        self.plotline_arcs_table.setEditTriggers(
+            QAbstractItemView.EditTrigger.NoEditTriggers
+        )
+        self.plotline_arcs_table.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.Stretch
+        )
+        self.plotline_arcs_table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.ResizeMode.Stretch
+        )
+        self.plotline_arcs_table.cellDoubleClicked.connect(
+            self.open_plotline_arc_row
+        )
+        layout.addWidget(self.plotline_arcs_table)
+        self.plotline_arc_filter_input.textChanged.connect(
+            self.filter_plotline_arcs
+        )
+        return widget
+
     def _build_character_dashboard(self) -> QWidget:
         dashboard = QWidget()
         layout = QVBoxLayout(dashboard)
@@ -1473,6 +1515,62 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.character_dashboard_locations)
         layout.addWidget(QLabel("Plotlines"))
         layout.addWidget(self.character_dashboard_plotlines)
+        layout.addWidget(QLabel("Power / Progression"))
+        progression_controls = QHBoxLayout()
+        self.progression_add_column_button = QPushButton("Add Column")
+        self.progression_rename_column_button = QPushButton("Rename Column")
+        self.progression_hide_column_button = QPushButton("Hide Column")
+        self.progression_remove_column_button = QPushButton("Remove Column")
+        self.progression_add_row_button = QPushButton("Add Row")
+        self.progression_save_button = QPushButton("Save Table")
+        for button in (
+            self.progression_add_column_button,
+            self.progression_rename_column_button,
+            self.progression_hide_column_button,
+            self.progression_remove_column_button,
+            self.progression_add_row_button,
+            self.progression_save_button,
+        ):
+            progression_controls.addWidget(button)
+        progression_controls.addStretch()
+        progression_controls_widget = QWidget()
+        progression_controls_widget.setLayout(progression_controls)
+        layout.addWidget(progression_controls_widget)
+        progression_filter_layout = QHBoxLayout()
+        progression_filter_layout.addWidget(QLabel("Filter"))
+        self.progression_filter_input = QLineEdit()
+        self.progression_filter_input.setPlaceholderText("Filter progression rows")
+        progression_filter_layout.addWidget(self.progression_filter_input, 1)
+        progression_filter_widget = QWidget()
+        progression_filter_widget.setLayout(progression_filter_layout)
+        layout.addWidget(progression_filter_widget)
+        self.character_progression_table = QTableWidget(0, 0)
+        self.character_progression_table.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectItems
+        )
+        self.character_progression_table.horizontalHeader().setSectionsMovable(True)
+        layout.addWidget(self.character_progression_table)
+        self.progression_add_column_button.clicked.connect(
+            self.add_progression_column
+        )
+        self.progression_rename_column_button.clicked.connect(
+            self.rename_progression_column
+        )
+        self.progression_hide_column_button.clicked.connect(
+            self.hide_progression_column
+        )
+        self.progression_remove_column_button.clicked.connect(
+            self.remove_progression_column
+        )
+        self.progression_add_row_button.clicked.connect(
+            self.add_progression_row
+        )
+        self.progression_save_button.clicked.connect(
+            self.save_character_progression
+        )
+        self.progression_filter_input.textChanged.connect(
+            self.filter_character_progression
+        )
         return dashboard
 
     def _build_relationship_explorer(self) -> QWidget:
@@ -2858,6 +2956,7 @@ class MainWindow(QMainWindow):
             self.refresh_metadata_controls()
             self.display_project(self.search_input.text())
             self.refresh_timeline()
+            self.refresh_plotline_arcs()
             self.refresh_review_workspace()
             self.refresh_statistics()
             self.refresh_story_wiki()
@@ -3727,6 +3826,64 @@ class MainWindow(QMainWindow):
         self.refresh_statistics()
         self.refresh_live_spelling()
 
+    def refresh_plotline_arcs(self) -> None:
+        if not self.engine:
+            self.plotline_arcs_table.setRowCount(0)
+            self.editor_tabs.setTabEnabled(11, False)
+            return
+        report = self.engine.plotline_arcs()
+        self.plotline_arcs_table.setRowCount(len(report.lanes))
+        for row, lane in enumerate(report.lanes):
+            status = str(lane.plotline.metadata.get("arc_status", "") or "No status")
+            scene_names = ", ".join(scene.title for scene in lane.scenes) or "No scenes"
+            beat_names = ", ".join(
+                f"{scene.title}: {beat}"
+                for scene, beat in lane.beats
+            ) or "No beats"
+            milestone_names = ", ".join(lane.milestones) or "Optional"
+            values = (
+                lane.plotline.title,
+                status,
+                scene_names,
+                beat_names,
+                milestone_names,
+            )
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                if column == 0:
+                    item.setData(
+                        Qt.ItemDataRole.UserRole,
+                        str(lane.plotline.path),
+                    )
+                self.plotline_arcs_table.setItem(row, column, item)
+        self.editor_tabs.setTabEnabled(11, bool(report.lanes))
+        self.filter_plotline_arcs()
+
+    def filter_plotline_arcs(self, _text: str = "") -> None:
+        query = self.plotline_arc_filter_input.text().strip().casefold()
+        for row in range(self.plotline_arcs_table.rowCount()):
+            visible = not query
+            if query:
+                for column in range(self.plotline_arcs_table.columnCount()):
+                    item = self.plotline_arcs_table.item(row, column)
+                    if item is not None and query in item.text().casefold():
+                        visible = True
+                        break
+            self.plotline_arcs_table.setRowHidden(row, not visible)
+
+    def open_plotline_arc_row(self, row: int, _column: int) -> None:
+        item = self.plotline_arcs_table.item(row, 0)
+        if item is None or not self.engine:
+            return
+        path = Path(item.data(Qt.ItemDataRole.UserRole))
+        plotline = next(
+            (entity for entity in self.engine.entities if entity.path == path),
+            None,
+        )
+        if plotline is not None:
+            self.load_entity(plotline)
+            self.editor_tabs.setCurrentIndex(0)
+
     def update_editor_for_type(self, entity_type: str) -> None:
         normalized_type = entity_type.strip().casefold()
         is_scene = normalized_type in {"scene", "scenes"}
@@ -3738,6 +3895,7 @@ class MainWindow(QMainWindow):
             "plotline": "Plotline description",
             "plotlines": "Plotline description",
             "magic system": "Magic system summary",
+            "progression": "Progression summary",
             "research": "Research summary",
             "inbox": "Note summary",
             "asset": "Asset description",
@@ -3760,6 +3918,7 @@ class MainWindow(QMainWindow):
             "plotline": "Plotline notes",
             "plotlines": "Plotline notes",
             "magic system": "Magic system notes",
+            "progression": "Progression table notes",
             "research": "Research notes",
             "inbox": "Inbox note",
             "asset": "Asset notes",
@@ -3774,6 +3933,18 @@ class MainWindow(QMainWindow):
         self.character_dashboard_locations.clear()
         self.character_dashboard_plotlines.clear()
         self.character_dashboard_table.setRowCount(0)
+        self.character_progression_table.setRowCount(0)
+        self.character_progression_table.setColumnCount(0)
+        self.progression_filter_input.clear()
+        for button in (
+            self.progression_add_column_button,
+            self.progression_rename_column_button,
+            self.progression_hide_column_button,
+            self.progression_remove_column_button,
+            self.progression_add_row_button,
+            self.progression_save_button,
+        ):
+            button.setEnabled(False)
 
     def refresh_character_dashboard_selector(
         self,
@@ -3869,6 +4040,7 @@ class MainWindow(QMainWindow):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, str(appearance.scene.path))
                 self.character_dashboard_table.setItem(row, column, item)
+        self.refresh_character_progression(character)
 
     def open_character_dashboard_scene(self, row: int, _column: int) -> None:
         if not self.engine:
@@ -3881,6 +4053,269 @@ class MainWindow(QMainWindow):
         if scene is not None:
             self.load_entity(scene)
             self.editor_tabs.setCurrentIndex(0)
+
+    def refresh_character_progression(self, character: StoryEntity) -> None:
+        if not self.engine:
+            return
+        progression = self.engine.character_progression(character)
+        self._progression_character_path = str(character.path)
+        self._progression_columns = [
+            {"key": column.key, "label": column.label, "type": column.value_type}
+            for column in progression.columns
+        ]
+        headers = [
+            *[column["label"] for column in self._progression_columns],
+            "Event",
+            "Story Day",
+            "Scene",
+            "Reason",
+        ]
+        keys = [
+            *[column["key"] for column in self._progression_columns],
+            "__title",
+            "__story_day",
+            "__scene",
+            "__reason",
+        ]
+        self.character_progression_table.setColumnCount(len(headers))
+        self.character_progression_table.setHorizontalHeaderLabels(headers)
+        for column, (header, key) in enumerate(zip(headers, keys)):
+            item = self.character_progression_table.horizontalHeaderItem(column)
+            if item is not None:
+                item.setData(Qt.ItemDataRole.UserRole, key)
+        self.character_progression_table.horizontalHeader().setStretchLastSection(True)
+        self.character_progression_table.setRowCount(len(progression.rows))
+        for row, progression_row in enumerate(progression.rows):
+            values = {
+                "__title": progression_row.title,
+                "__story_day": progression_row.story_day,
+                "__scene": progression_row.scene,
+                "__reason": progression_row.reason,
+                **progression_row.values,
+            }
+            for column, key in enumerate(keys):
+                self.character_progression_table.setItem(
+                    row,
+                    column,
+                    QTableWidgetItem(values.get(key, "")),
+                )
+        for button in (
+            self.progression_add_column_button,
+            self.progression_rename_column_button,
+            self.progression_hide_column_button,
+            self.progression_remove_column_button,
+            self.progression_add_row_button,
+            self.progression_save_button,
+        ):
+            button.setEnabled(True)
+        self.filter_character_progression()
+
+    def add_progression_column(self) -> None:
+        if not hasattr(self, "_progression_columns"):
+            return
+        label, accepted = QInputDialog.getText(
+            self,
+            "Add progression column",
+            "Column name:",
+        )
+        label = label.strip()
+        if not accepted or not label:
+            return
+        value_type, accepted = QInputDialog.getItem(
+            self,
+            "Column type",
+            "Value type:",
+            ["text", "number", "rank", "date", "scene"],
+            0,
+            False,
+        )
+        if not accepted:
+            return
+        existing = {column["key"] for column in self._progression_columns}
+        key = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_") or "column"
+        original = key
+        suffix = 2
+        while key in existing:
+            key = f"{original}_{suffix}"
+            suffix += 1
+        self._progression_columns.append(
+            {"key": key, "label": label, "type": value_type}
+        )
+        self._reload_progression_table_from_controls()
+
+    def rename_progression_column(self) -> None:
+        column = self.character_progression_table.currentColumn()
+        if column < 0:
+            return
+        header = self.character_progression_table.horizontalHeaderItem(column)
+        if header is None:
+            return
+        key = header.data(Qt.ItemDataRole.UserRole)
+        if not isinstance(key, str) or key.startswith("__"):
+            return
+        label, accepted = QInputDialog.getText(
+            self,
+            "Rename progression column",
+            "New column name:",
+            text=header.text(),
+        )
+        if not accepted or not label.strip():
+            return
+        for progress_column in self._progression_columns:
+            if progress_column["key"] == key:
+                progress_column["label"] = label.strip()
+                break
+        self._reload_progression_table_from_controls()
+
+    def hide_progression_column(self) -> None:
+        column = self.character_progression_table.currentColumn()
+        if column >= 0:
+            self.character_progression_table.setColumnHidden(
+                column,
+                not self.character_progression_table.isColumnHidden(column),
+            )
+
+    def remove_progression_column(self) -> None:
+        column = self.character_progression_table.currentColumn()
+        if column < 0:
+            return
+        header = self.character_progression_table.horizontalHeaderItem(column)
+        if header is None:
+            return
+        key = header.data(Qt.ItemDataRole.UserRole)
+        if not isinstance(key, str) or key.startswith("__"):
+            return
+        choice = QMessageBox.question(
+            self,
+            "Remove progression column",
+            f"Remove '{header.text()}' and its values?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        self._progression_columns = [
+            item for item in self._progression_columns if item["key"] != key
+        ]
+        self._reload_progression_table_from_controls()
+
+    def add_progression_row(self) -> None:
+        row = self.character_progression_table.rowCount()
+        self.character_progression_table.setRowCount(row + 1)
+        for column in range(self.character_progression_table.columnCount()):
+            self.character_progression_table.setItem(
+                row,
+                column,
+                QTableWidgetItem(""),
+            )
+
+    def _reload_progression_table_from_controls(self) -> None:
+        if not hasattr(self, "_progression_character_path") or not self.engine:
+            return
+        character = next(
+            (
+                entity
+                for entity in self.engine.entities
+                if str(entity.path) == self._progression_character_path
+            ),
+            None,
+        )
+        if character is not None:
+            existing_rows: list[dict[str, object]] = []
+            for row in range(self.character_progression_table.rowCount()):
+                values: dict[str, str] = {}
+                for column in range(self.character_progression_table.columnCount()):
+                    header = self.character_progression_table.horizontalHeaderItem(column)
+                    item = self.character_progression_table.item(row, column)
+                    if header is not None:
+                        key = header.data(Qt.ItemDataRole.UserRole)
+                        if isinstance(key, str):
+                            values[key] = item.text().strip() if item is not None else ""
+                existing_rows.append(values)
+            headers = [
+                *[column["label"] for column in self._progression_columns],
+                "Event",
+                "Story Day",
+                "Scene",
+                "Reason",
+            ]
+            keys = [
+                *[column["key"] for column in self._progression_columns],
+                "__title",
+                "__story_day",
+                "__scene",
+                "__reason",
+            ]
+            self.character_progression_table.setColumnCount(len(headers))
+            self.character_progression_table.setHorizontalHeaderLabels(headers)
+            for column, (header, key) in enumerate(zip(headers, keys)):
+                item = self.character_progression_table.horizontalHeaderItem(column)
+                if item is not None:
+                    item.setData(Qt.ItemDataRole.UserRole, key)
+            self.character_progression_table.setRowCount(len(existing_rows))
+            for row, row_values in enumerate(existing_rows):
+                for column, key in enumerate(keys):
+                    self.character_progression_table.setItem(
+                        row,
+                        column,
+                        QTableWidgetItem(str(row_values.get(key, ""))),
+                    )
+
+    def save_character_progression(self) -> None:
+        if not hasattr(self, "_progression_character_path") or not self.engine:
+            return
+        character = next(
+            (
+                entity
+                for entity in self.engine.entities
+                if str(entity.path) == self._progression_character_path
+            ),
+            None,
+        )
+        if character is None:
+            return
+        rows: list[dict[str, object]] = []
+        for row in range(self.character_progression_table.rowCount()):
+            row_values: dict[str, str] = {}
+            for column in range(self.character_progression_table.columnCount()):
+                header = self.character_progression_table.horizontalHeaderItem(column)
+                item = self.character_progression_table.item(row, column)
+                if header is not None:
+                    key = header.data(Qt.ItemDataRole.UserRole)
+                    if isinstance(key, str):
+                        row_values[key] = item.text().strip() if item is not None else ""
+            if not any(row_values.values()):
+                continue
+            rows.append(
+                {
+                    "title": row_values.get("__title", ""),
+                    "story_day": row_values.get("__story_day", ""),
+                    "scene": row_values.get("__scene", ""),
+                    "reason": row_values.get("__reason", ""),
+                    "values": {
+                        column["key"]: row_values.get(column["key"], "")
+                        for column in self._progression_columns
+                    },
+                }
+            )
+        self.engine.save_character_progression(
+            character,
+            self._progression_columns,
+            rows,
+        )
+        self.refresh_character_progression(character)
+
+    def filter_character_progression(self, _text: str = "") -> None:
+        query = self.progression_filter_input.text().strip().casefold()
+        for row in range(self.character_progression_table.rowCount()):
+            visible = not query
+            if query:
+                for column in range(self.character_progression_table.columnCount()):
+                    item = self.character_progression_table.item(row, column)
+                    if item is not None and query in item.text().casefold():
+                        visible = True
+                        break
+            self.character_progression_table.setRowHidden(row, not visible)
 
     def clear_relationship_explorer(self) -> None:
         self.relationship_explorer_title.setText(
@@ -4024,8 +4459,13 @@ class MainWindow(QMainWindow):
         QApplication.processEvents()
         current_model = self.analysis_model_input.currentText().strip()
         try:
-            models = OllamaProvider.ensure_ollama_running()
-        except (AIProviderError, ValueError) as error:
+            ensure_running = getattr(OllamaProvider, "ensure_ollama_running", None)
+            if callable(ensure_running):
+                models = ensure_running()
+            else:
+                list_models = getattr(OllamaProvider, "list_installed_models", None)
+                models = tuple(list_models()) if callable(list_models) else ()
+        except (AIProviderError, ValueError, AttributeError) as error:
             self.logger.error("Ollama setup check failed: %s", error)
             self.analysis_installed_models = None
             self._set_analysis_status(str(error), "error")

@@ -21,6 +21,14 @@ from .spelling import (
     check_spelling,
 )
 from .storyql import StoryQuery, execute_storyql, parse_storyql
+from .progression import (
+    CharacterProgression,
+    ProgressionColumn,
+    ProgressionRow,
+    build_character_progression,
+    progression_chart_values,
+)
+from .plot_arcs import PlotlineArcReport, PlotlineLane, build_plotline_arcs
 
 __all__ = [
     "MetadataParser",
@@ -52,4 +60,12 @@ __all__ = [
     "StoryQuery",
     "execute_storyql",
     "parse_storyql",
+    "CharacterProgression",
+    "ProgressionColumn",
+    "ProgressionRow",
+    "build_character_progression",
+    "progression_chart_values",
+    "PlotlineArcReport",
+    "PlotlineLane",
+    "build_plotline_arcs",
 ]

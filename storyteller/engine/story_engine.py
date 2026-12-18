@@ -6,7 +6,7 @@ import shutil
 import tempfile
 import zipfile
 from datetime import datetime, timezone
-from typing import Iterable
+from typing import Any, Iterable
 
 from storyteller.engine.graph_manager import GraphManager
 from storyteller.engine.character_dashboard import CharacterDashboard, build_character_dashboard
@@ -22,6 +22,12 @@ from storyteller.engine.statistics import (
     calculate_scene_statistics,
 )
 from storyteller.engine.storyql import execute_storyql
+from storyteller.engine.progression import (
+    CharacterProgression,
+    build_character_progression,
+    progression_chart_values,
+)
+from storyteller.engine.plot_arcs import PlotlineArcReport, build_plotline_arcs
 from storyteller.models.project import (
     PRESET_ENTITY_TYPES,
     ROUTABLE_ENTITY_TYPES,
@@ -93,6 +99,15 @@ class StoryEngine:
             plotline.metadata["description"] = (
                 "A storm is approaching and the harbor beacon has vanished."
             )
+            plotline.metadata["arc_type"] = "main"
+            plotline.metadata["arc_status"] = "active"
+            plotline.metadata["milestones"] = [
+                "Hook",
+                "Inciting Incident",
+                "Midpoint",
+                "Climax",
+                "Resolution",
+            ]
             plotline.body = (
                 "Follow Mara as she searches the harbor for the missing "
                 "lantern before dusk."
@@ -107,6 +122,7 @@ class StoryEngine:
                     "characters": ["Mara"],
                     "locations": ["Dawn Harbor"],
                     "plotlines": ["The Missing Lantern"],
+                    "plotline_beats": {"The Missing Lantern": "Hook"},
                     "status": "draft",
                 }
             )
@@ -124,6 +140,7 @@ class StoryEngine:
                     "characters": ["Mara"],
                     "locations": ["Dawn Harbor"],
                     "plotlines": ["The Missing Lantern"],
+                    "plotline_beats": {"The Missing Lantern": "Midpoint"},
                     "status": "draft",
                 }
             )
@@ -354,6 +371,51 @@ class StoryEngine:
 
     def character_dashboard(self, character: StoryEntity) -> CharacterDashboard:
         return build_character_dashboard(character, self.entities)
+
+    def character_progression(self, character: StoryEntity) -> CharacterProgression:
+        return build_character_progression(character, self.entities)
+
+    def save_character_progression(
+        self,
+        character: StoryEntity,
+        columns: list[dict[str, str]],
+        rows: list[dict[str, Any]],
+    ) -> CharacterProgression:
+        existing = next(
+            (
+                entity
+                for entity in self.entities
+                if entity.type.strip().casefold().rstrip("s") == "progression"
+                and str(entity.metadata.get("character", "")).strip().casefold()
+                == character.title.strip().casefold()
+            ),
+            None,
+        )
+        if existing is None:
+            existing = self.create_entity(
+                "progression",
+                f"{character.title} Progression",
+                "Progressions",
+            )
+        existing.metadata["character"] = character.title
+        existing.metadata["progression_columns"] = columns
+        existing.metadata["progression_rows"] = rows
+        existing.metadata["status"] = "active"
+        self.save_entity(existing)
+        return build_character_progression(character, self.entities)
+
+    def progression_chart_values(
+        self,
+        character: StoryEntity,
+        column_key: str,
+    ) -> tuple[tuple[str, float], ...]:
+        return progression_chart_values(
+            build_character_progression(character, self.entities),
+            column_key,
+        )
+
+    def plotline_arcs(self) -> PlotlineArcReport:
+        return build_plotline_arcs(self.entities)
 
     def relationships_for(self, entity: StoryEntity) -> list[EntityRelationship]:
         return build_relationships(entity, self.graph, self.entities)

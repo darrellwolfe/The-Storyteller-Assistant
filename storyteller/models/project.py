@@ -12,6 +12,7 @@ PRESET_ENTITY_TYPES = (
     "location",
     "plotline",
     "magic system",
+    "progression",
     "research",
     "inbox",
 )
@@ -54,6 +55,7 @@ class Project:
             "Locations": "location",
             "Plotlines": "plotline",
             "Magic Systems": "magic system",
+            "Progressions": "progression",
             "Research": "research",
             "Notes": "note",
             "Assets": "asset",

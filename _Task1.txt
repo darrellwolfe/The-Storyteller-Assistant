@@ -21,9 +21,13 @@ Task Begins:
 -----------------------------------------------------------------------------------------------
 
 
+Still developing... Let's plan this first.
 
+I want to track different plotlines/story arcs in the timeline and be able to see different views and slices of that information. 
 
+I also want to track power and power upgrades for my characters. But this needs to be flexible. It needs to be simple enough to handle mere power level and abilities and complex enough to handle LitRPG mechanics (strength, perception, health, etc.). In any version, it needs to be simple to use for a non-technical user. 
 
+Thoughts? 
 
 
 
