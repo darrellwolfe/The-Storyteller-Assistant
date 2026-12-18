@@ -5,6 +5,10 @@ order.
 
 ## 2026-12-17
 
+- Identified v0.3.6 as unsigned and hardened the GitHub Release workflow so
+  Windows certificate secrets are mandatory and unsigned installers cannot be
+  published.
+- Documented the Windows Authenticode signing requirement in the release process.
 - Prepared desktop release 0.3.6 for the Windows updater asset-resolution fix.
 - Updated the desktop application, package, and installer fallback versions to
   0.3.6 so a tagged release can publish the corrected updater.

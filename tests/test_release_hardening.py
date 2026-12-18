@@ -64,6 +64,21 @@ def test_windows_executable_and_installer_use_branded_icon():
     assert (root / "storyteller" / "assets" / "TheStorytellerAssistant_Logo.ico").is_file()
 
 
+def test_release_workflow_requires_windows_signing():
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+    builder = (root / "scripts" / "build_installer.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "Require Windows signing certificate" in workflow
+    assert "WINDOWS_CERT_BASE64 is required for signed Windows releases." in workflow
+    assert "WINDOWS_CERT_PASSWORD is required for signed Windows releases." in workflow
+    assert 'os.environ.get("GITHUB_ACTIONS") == "true"' in builder
+
+
 def test_download_site_uses_release_page_fallbacks():
     root = Path(__file__).resolve().parents[1]
     page = (root / "pages" / "index.html").read_text(encoding="utf-8")

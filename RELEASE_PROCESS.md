@@ -69,6 +69,10 @@ testing section. Desktop beta testers select **Help > Update Channel > Beta**.
    - `The-Storyteller-Assistant-Setup.exe`
    - `Storyteller-Android.apk`
    - `SHA256SUMS.txt`
+   - A Windows Authenticode signature is required. Configure
+     `WINDOWS_CERT_BASE64` and `WINDOWS_CERT_PASSWORD` in repository Actions
+     secrets before tagging a release. The workflow fails rather than publishing
+     an unsigned Windows installer.
 5. Confirm the workflow, GitHub Release assets, checksums, and download site.
 6. Install the generated Windows installer and Android APK on at least one
    clean device before announcing the Release.

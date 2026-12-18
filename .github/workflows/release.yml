@@ -28,6 +28,18 @@ jobs:
           }
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
+      - name: Require Windows signing certificate
+        shell: pwsh
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERT_BASE64) {
+            throw "WINDOWS_CERT_BASE64 is required for signed Windows releases."
+          }
+          if (-not $env:WINDOWS_CERT_PASSWORD) {
+            throw "WINDOWS_CERT_PASSWORD is required for signed Windows releases."
+          }
       - name: Build installer
         env:
           WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
