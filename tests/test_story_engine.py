@@ -336,6 +336,12 @@ def test_create_starter_project_populates_guided_example(tmp_path: Path):
     assert "The Missing Lantern" in titles
     assert "The Bell at Dusk" in titles
     assert "Lanterns at Low Tide" in titles
+    assert "Mara Progression" in titles
+    progression = next(
+        entity for entity in engine.entities if entity.title == "Mara Progression"
+    )
+    assert progression.metadata["character"] == "Mara"
+    assert progression.metadata["progression_rows"][0]["values"]["power"] == "C"
     engine.close()
 
 

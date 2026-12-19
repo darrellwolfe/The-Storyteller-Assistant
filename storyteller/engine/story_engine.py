@@ -84,6 +84,34 @@ class StoryEngine:
                 "over rumor."
             )
             engine.save_entity(character)
+            progression = engine.create_entity(
+                "progression",
+                "Mara Progression",
+                "Progressions",
+            )
+            progression.metadata.update(
+                {
+                    "character": "Mara",
+                    "progression_columns": [
+                        {"key": "power", "label": "Power", "type": "rank"},
+                        {"key": "ability", "label": "Ability", "type": "text"},
+                    ],
+                    "progression_rows": [
+                        {
+                            "title": "Awakening",
+                            "story_day": "1",
+                            "scene": "The Bell at Dusk",
+                            "reason": "First heard the harbor bell",
+                            "values": {
+                                "power": "C",
+                                "ability": "Lantern Sense",
+                            },
+                        }
+                    ],
+                    "status": "active",
+                }
+            )
+            engine.save_entity(progression)
 
             location = engine.create_entity("location", "Dawn Harbor")
             location.metadata["description"] = (

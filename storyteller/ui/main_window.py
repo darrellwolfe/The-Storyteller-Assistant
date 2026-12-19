@@ -1516,6 +1516,13 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel("Plotlines"))
         layout.addWidget(self.character_dashboard_plotlines)
         layout.addWidget(QLabel("Power / Progression"))
+        self.progression_help_label = QLabel(
+            "Select a character, then double-click a cell to edit. "
+            "Use Add Row for an upgrade or snapshot, Add Column for a new stat "
+            "or ability, and Save Table to write changes to Markdown."
+        )
+        self.progression_help_label.setWordWrap(True)
+        layout.addWidget(self.progression_help_label)
         progression_controls = QHBoxLayout()
         self.progression_add_column_button = QPushButton("Add Column")
         self.progression_rename_column_button = QPushButton("Rename Column")
@@ -1548,8 +1555,19 @@ class MainWindow(QMainWindow):
         self.character_progression_table.setSelectionBehavior(
             QAbstractItemView.SelectionBehavior.SelectItems
         )
+        self.character_progression_table.setEditTriggers(
+            QAbstractItemView.EditTrigger.DoubleClicked
+            | QAbstractItemView.EditTrigger.EditKeyPressed
+            | QAbstractItemView.EditTrigger.AnyKeyPressed
+        )
+        self.character_progression_table.setAlternatingRowColors(True)
         self.character_progression_table.horizontalHeader().setSectionsMovable(True)
         layout.addWidget(self.character_progression_table)
+        self.progression_status_label = QLabel(
+            "Select a character to view and edit progression."
+        )
+        self.progression_status_label.setWordWrap(True)
+        layout.addWidget(self.progression_status_label)
         self.progression_add_column_button.clicked.connect(
             self.add_progression_column
         )
@@ -3936,6 +3954,9 @@ class MainWindow(QMainWindow):
         self.character_progression_table.setRowCount(0)
         self.character_progression_table.setColumnCount(0)
         self.progression_filter_input.clear()
+        self.progression_status_label.setText(
+            "Select a character to view and edit progression."
+        )
         for button in (
             self.progression_add_column_button,
             self.progression_rename_column_button,
@@ -4058,6 +4079,10 @@ class MainWindow(QMainWindow):
         if not self.engine:
             return
         progression = self.engine.character_progression(character)
+        self.progression_status_label.setText(
+            f"{len(progression.rows)} progression row(s) loaded. "
+            "Double-click a cell to edit."
+        )
         self._progression_character_path = str(character.path)
         self._progression_columns = [
             {"key": column.key, "label": column.label, "type": column.value_type}
@@ -4304,6 +4329,9 @@ class MainWindow(QMainWindow):
             rows,
         )
         self.refresh_character_progression(character)
+        self.progression_status_label.setText(
+            f"Saved {len(rows)} progression row(s) to Markdown."
+        )
 
     def filter_character_progression(self, _text: str = "") -> None:
         query = self.progression_filter_input.text().strip().casefold()

@@ -5,6 +5,12 @@ order.
 
 ## 2026-12-18
 
+- Improved Power / Progression discoverability in the Character Dashboard:
+  added visible editing instructions, explicit editable-table behavior,
+  alternating rows, and saved/loaded status feedback.
+- Added a Mara progression example to guided starter projects so users can
+  immediately see Power, Ability, Event, Story Day, Scene, and Reason fields.
+
 - Implemented the initial Phase 6 Markdown-backed character progression model
   and flexible table data engine.
 - Added custom progression columns and rows with text, number, rank, date, and
