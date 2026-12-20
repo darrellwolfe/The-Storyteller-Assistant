@@ -3,19 +3,32 @@
 This document is append-only. Entries record project changes in chronological
 order.
 
+## v0.3.7 (Released 2026-12-19)
+
+### Smart Entity Creation with Ctrl+N
+- **Removed entity type dialog entirely** - no more popups blocking workflow
+- **Ctrl+N now infers type from folder context:**
+  - Scenes folder → creates Scene (Scene 1, Scene 2, etc.)
+  - Characters folder → creates Character (Character 1, Character 2, etc.)
+  - Locations, Plotlines, Research, etc. → creates matching type
+  - Custom/unknown folders → defaults to Note type
+- **Auto-generated entity names** eliminate manual naming
+- **Subfolder support:** Creating in `Scenes/Act1/` creates a Scene (looks at top-level folder)
+- **Type immutability:** File types stored in metadata never change when moved to different folders
+- **Rapid sequential creation:** Press Ctrl+N multiple times to create entities in seconds
+- Added `_infer_entity_type_from_context()` method for intelligent folder detection
+- Added comprehensive SMART_ENTITY_CREATION.md documentation
+
+### Combined with Earlier Enhancements from This Session:
+- UI tab reorganization (12 tabs → 4 visible + More Tools dropdown)
+- Power/Progression extract to dedicated tab
+- Character column added to progression tables
+- 10 blank rows auto-generated for new progressions
+
+**Version: 0.3.7**
+**GitHub Release:** https://github.com/darrellwolfe/The-Storyteller-Assistant/releases/tag/v0.3.7
+
 ## 2026-12-19 (Updated - Hotfix v2)
-
-- **Smart Entity Creation with Ctrl+N:**
-  - Removed entity type dialog entirely - no more popups
-  - Ctrl+N now creates entities based on current folder context
-  - If selected item is in Characters folder → creates Character
-  - If selected item is in Scenes folder → creates Scene
-  - If selected item is in a custom folder → creates Note
-  - Auto-generates entity name: "Scene 1", "Character 2", etc.
-  - Added `_infer_entity_type_from_context()` method to map folders to types
-  - File types are stored in metadata and never change when moved to different folders
-
-## 2026-12-19 (Updated - Hotfix)
 
 - **Scene Creation Hotfix:**
   - Fixed Ctrl+N to directly create scenes without showing entity type dialog
