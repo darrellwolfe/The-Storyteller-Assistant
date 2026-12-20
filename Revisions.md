@@ -868,3 +868,16 @@ order.
 - Confirmed the public download page and desktop updater both read GitHub
   Releases dynamically; v0.3.7 will appear after its failed Release workflow
   can publish the Windows installer and checksum assets.
+
+## 2026-12-19
+
+- Made Windows Authenticode signing optional so release builds can publish
+  unsigned installers when no certificate is configured.
+- Added manual release workflow dispatch for rebuilding an existing tag after
+  a failed release, and documented the unsigned installer warning.
+
+## 2026-12-19
+
+- Added a simple privacy page describing local project storage and the
+  optional GitHub, Ollama, and feedback connections.
+- Linked the privacy page from the landing page and footer.

@@ -100,14 +100,6 @@ if not ISCC.is_file():
 certificate_base64 = os.environ.get("WINDOWS_CERT_BASE64", "").strip()
 certificate_path: Path | None = None
 certificate_password = os.environ.get("WINDOWS_CERT_PASSWORD", "").strip()
-if os.environ.get("GITHUB_ACTIONS") == "true" and not certificate_base64:
-    raise SystemExit(
-        "WINDOWS_CERT_BASE64 is required for signed Windows releases."
-    )
-if os.environ.get("GITHUB_ACTIONS") == "true" and not certificate_password:
-    raise SystemExit(
-        "WINDOWS_CERT_PASSWORD is required for signed Windows releases."
-    )
 if certificate_base64:
     if not certificate_password:
         raise SystemExit("WINDOWS_CERT_PASSWORD is required for code signing.")

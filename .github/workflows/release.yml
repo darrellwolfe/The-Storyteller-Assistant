@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to build and publish (for example v0.3.7)
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -13,6 +19,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -21,24 +29,23 @@ jobs:
         run: python -m pip install -e ".[build]"
       - name: Verify release tag version
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           $version = python -c "from storyteller import __version__; print(__version__)"
-          if ($env:GITHUB_REF_NAME -ne "v$version") {
-            throw "Tag $env:GITHUB_REF_NAME does not match application version $version"
+          if ($env:RELEASE_TAG -ne "v$version") {
+            throw "Tag $env:RELEASE_TAG does not match application version $version"
           }
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
-      - name: Require Windows signing certificate
+      - name: Validate optional Windows signing credentials
         shell: pwsh
         env:
           WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
-          if (-not $env:WINDOWS_CERT_BASE64) {
-            throw "WINDOWS_CERT_BASE64 is required for signed Windows releases."
-          }
-          if (-not $env:WINDOWS_CERT_PASSWORD) {
-            throw "WINDOWS_CERT_PASSWORD is required for signed Windows releases."
+          if ($env:WINDOWS_CERT_BASE64 -and -not $env:WINDOWS_CERT_PASSWORD) {
+            throw "WINDOWS_CERT_PASSWORD is required when a signing certificate is configured."
           }
       - name: Build installer
         env:
@@ -63,6 +70,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -79,12 +88,13 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/storyteller-release.jks"
       - name: Build signed Android release
         env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/storyteller-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
           ./mobile/android/gradlew -p mobile/android assembleRelease \
             -PversionName="$VERSION" \
@@ -113,13 +123,14 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           RELEASE_ARGS=()
-          if [[ "$GITHUB_REF_NAME" == *-alpha* || "$GITHUB_REF_NAME" == *-beta* ]]; then
+          if [[ "$RELEASE_TAG" == *-alpha* || "$RELEASE_TAG" == *-beta* ]]; then
             RELEASE_ARGS+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" release/* \
+          gh release create "$RELEASE_TAG" release/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "The Storyteller Assistant $GITHUB_REF_NAME" \
+            --title "The Storyteller Assistant $RELEASE_TAG" \
             --generate-notes \
             "${RELEASE_ARGS[@]}"

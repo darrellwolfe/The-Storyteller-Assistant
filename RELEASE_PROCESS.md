@@ -22,7 +22,7 @@ GitHub Actions workflow. The public download site is served from the
    - `ANDROID_KEYSTORE_PASSWORD`: keystore password
    - `ANDROID_KEY_ALIAS`: release key alias
    - `ANDROID_KEY_PASSWORD`: release key password
-5. Optionally add:
+5. Optionally add these Windows code-signing secrets:
    - `WINDOWS_CERT_BASE64`: base64-encoded Authenticode PFX certificate
    - `WINDOWS_CERT_PASSWORD`: PFX password
 
@@ -32,8 +32,8 @@ Replacing the key prevents an installed Android build from upgrading to an
 APK signed by a different key.
 
 Without the optional Windows certificate, releases are still generated but
-Windows may display a SmartScreen reputation warning. Never commit a
-certificate or keystore.
+Windows may display an unknown-publisher or SmartScreen reputation warning.
+Never commit a certificate or keystore.
 
 ## Versioning
 
@@ -69,13 +69,17 @@ testing section. Desktop beta testers select **Help > Update Channel > Beta**.
    - `The-Storyteller-Assistant-Setup.exe`
    - `Storyteller-Android.apk`
    - `SHA256SUMS.txt`
-   - A Windows Authenticode signature is required. Configure
-     `WINDOWS_CERT_BASE64` and `WINDOWS_CERT_PASSWORD` in repository Actions
-     secrets before tagging a release. The workflow fails rather than publishing
-     an unsigned Windows installer.
+   - If `WINDOWS_CERT_BASE64` and `WINDOWS_CERT_PASSWORD` are configured in
+     repository Actions secrets, the installer receives an Authenticode
+     signature. Without them, the installer is published unsigned.
 5. Confirm the workflow, GitHub Release assets, checksums, and download site.
 6. Install the generated Windows installer and Android APK on at least one
    clean device before announcing the Release.
+
+To build a tag after its initial workflow failed, select **Actions > Release >
+Run workflow**, enter the existing tag (for example `v0.3.7`), and run it from
+the updated default branch. This manual path uses the updated release workflow
+and does not require recreating or moving the tag.
 
 Do not replace an APK with a build signed by another key or overwrite an
 existing release asset with a different binary.
