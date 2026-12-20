@@ -3509,6 +3509,10 @@ class MainWindow(QMainWindow):
                 self.exit_focus_mode()
             event.accept()
             return
+        if event.key() == Qt.Key.Key_N and event.modifiers() == Qt.KeyboardModifier.ControlModifier:
+            self.create_scene_quick()
+            event.accept()
+            return
         if self.current_media_path is not None and not event.modifiers():
             if event.key() == Qt.Key.Key_Left:
                 self.navigate_media_preview(-1)
@@ -5648,55 +5652,66 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Unable to save item", str(error))
 
     def create_entity_dialog(self) -> None:
+        """Create a new entity, inferring type from current folder context."""
         if not self.engine:
             QMessageBox.information(self, "Project required", "Create or open a project first.")
             return
-        entity_types = self.available_entity_types()
-        entity_type, accepted = QInputDialog.getItem(
-            self,
-            "Create Item",
-            "Item type:",
-            entity_types,
-            0,
-            False,
-        )
-        if not accepted:
-            return
         
-        is_scene = entity_type.strip().casefold().rstrip("s") == "scene"
-        if is_scene:
-            title, accepted = QInputDialog.getText(
-                self, 
-                "Create Scene", 
-                "Scene title (leave blank for auto-generated):",
-                QLineEdit.EchoMode.Normal,
-                ""
-            )
-            if not accepted:
-                return
-            if not title.strip():
-                existing_scenes = [
-                    entity.title for entity in self.engine.entities
-                    if entity.type.strip().casefold().rstrip("s") == "scene"
-                ]
-                scene_num = len(existing_scenes) + 1
-                title = f"Scene {scene_num}"
-        else:
-            title, accepted = QInputDialog.getText(self, "Create Item", "Title:")
-            if not accepted:
-                return
-            if not title.strip():
-                QMessageBox.information(self, "Title required", "Enter a title for the new item.")
-                return
+        entity_type = self._infer_entity_type_from_context()
         
-        self.search_input.clear()
         try:
-            entity = self.engine.create_entity(entity_type, title.strip())
+            existing = [
+                entity for entity in self.engine.entities
+                if entity.type.strip().casefold() == entity_type.casefold()
+            ]
+            entity_num = len(existing) + 1
+            title = f"{entity_type.title()} {entity_num}"
+            
+            entity = self.engine.create_entity(entity_type, title)
             self.refresh_project()
             self.project_navigator.select_path(entity.path)
+            self.search_input.clear()
         except (OSError, ValueError) as error:
-            self.logger.exception("Unable to create item")
-            QMessageBox.warning(self, "Unable to create item", str(error))
+            self.logger.exception("Unable to create entity")
+            QMessageBox.warning(self, "Unable to create entity", str(error))
+
+    def _infer_entity_type_from_context(self) -> str:
+        """Determine entity type from current navigator selection or default to 'note'."""
+        if not self.engine or not self.engine.project:
+            return "note"
+        
+        # Try to get the current item from the navigator
+        current_item = self.project_navigator.currentItem()
+        if current_item:
+            # Get the data path from the item
+            item_path = current_item.data(0, Qt.ItemDataRole.UserRole)
+            if item_path:
+                try:
+                    item_path = Path(item_path)
+                    # Get the relative path from project root
+                    rel_path = item_path.relative_to(self.engine.project.root)
+                    # Get the first folder in the path
+                    first_folder = rel_path.parts[0] if rel_path.parts else None
+                    
+                    if first_folder:
+                        # Map folder name to entity type
+                        for dir_name, entity_type in self.engine.project.directories.items():
+                            if dir_name.casefold() == first_folder.casefold():
+                                return entity_type
+                except (ValueError, IndexError):
+                    pass
+        
+        return "note"
+
+    def create_scene_quick(self) -> None:
+        """Quickly create a new entity with Ctrl+N (auto-generates name based on type)."""
+        if not self.engine:
+            QMessageBox.information(self, "Project required", "Create or open a project first.")
+            return
+        
+        self.create_entity_dialog()
+
+
 
     def create_folder(self) -> None:
         if not self.engine:

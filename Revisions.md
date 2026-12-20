@@ -3,6 +3,26 @@
 This document is append-only. Entries record project changes in chronological
 order.
 
+## 2026-12-19 (Updated - Hotfix v2)
+
+- **Smart Entity Creation with Ctrl+N:**
+  - Removed entity type dialog entirely - no more popups
+  - Ctrl+N now creates entities based on current folder context
+  - If selected item is in Characters folder → creates Character
+  - If selected item is in Scenes folder → creates Scene
+  - If selected item is in a custom folder → creates Note
+  - Auto-generates entity name: "Scene 1", "Character 2", etc.
+  - Added `_infer_entity_type_from_context()` method to map folders to types
+  - File types are stored in metadata and never change when moved to different folders
+
+## 2026-12-19 (Updated - Hotfix)
+
+- **Scene Creation Hotfix:**
+  - Fixed Ctrl+N to directly create scenes without showing entity type dialog
+  - Added `create_scene_quick()` method that bypasses the type-selection dialog
+  - Modified `keyPressEvent()` to intercept Ctrl+N and call quick scene creation
+  - Now users can press Ctrl+N multiple times in rapid succession to create scenes sequentially
+
 ## 2026-12-19 (Updated)
 
 - **UI Tab Reorganization:**
