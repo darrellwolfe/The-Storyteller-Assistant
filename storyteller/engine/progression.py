@@ -48,6 +48,7 @@ def _column_key(label: str, existing_keys: set[str]) -> str:
 
 def default_progression_columns() -> tuple[ProgressionColumn, ...]:
     return (
+        ProgressionColumn("character", "Character", "text"),
         ProgressionColumn("power", "Power", "rank"),
         ProgressionColumn("ability", "Ability", "text"),
     )
@@ -71,7 +72,17 @@ def build_character_progression(
 
     if entity is None:
         columns = default_progression_columns()
-        return CharacterProgression(character, None, columns, ())
+        blank_rows = tuple(
+            ProgressionRow(
+                title="",
+                story_day="",
+                scene="",
+                reason="",
+                values={column.key: "" for column in columns},
+            )
+            for _ in range(10)
+        )
+        return CharacterProgression(character, None, columns, blank_rows)
 
     raw_columns = entity.metadata.get("progression_columns")
     columns: list[ProgressionColumn] = []

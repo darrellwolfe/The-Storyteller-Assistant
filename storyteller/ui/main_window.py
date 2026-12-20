@@ -5662,12 +5662,33 @@ class MainWindow(QMainWindow):
         )
         if not accepted:
             return
-        title, accepted = QInputDialog.getText(self, "Create Item", "Title:")
-        if not accepted:
-            return
-        if not title.strip():
-            QMessageBox.information(self, "Title required", "Enter a title for the new item.")
-            return
+        
+        is_scene = entity_type.strip().casefold().rstrip("s") == "scene"
+        if is_scene:
+            title, accepted = QInputDialog.getText(
+                self, 
+                "Create Scene", 
+                "Scene title (leave blank for auto-generated):",
+                QLineEdit.EchoMode.Normal,
+                ""
+            )
+            if not accepted:
+                return
+            if not title.strip():
+                existing_scenes = [
+                    entity.title for entity in self.engine.entities
+                    if entity.type.strip().casefold().rstrip("s") == "scene"
+                ]
+                scene_num = len(existing_scenes) + 1
+                title = f"Scene {scene_num}"
+        else:
+            title, accepted = QInputDialog.getText(self, "Create Item", "Title:")
+            if not accepted:
+                return
+            if not title.strip():
+                QMessageBox.information(self, "Title required", "Enter a title for the new item.")
+                return
+        
         self.search_input.clear()
         try:
             entity = self.engine.create_entity(entity_type, title.strip())
