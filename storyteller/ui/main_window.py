@@ -558,36 +558,35 @@ class MainWindow(QMainWindow):
         self.editor_tabs.addTab(editor, "Editor")
         self.character_dashboard_tab = self._build_character_dashboard()
         self.editor_tabs.addTab(self.character_dashboard_tab, "Character Dashboard")
+        self.character_progression_tab = self._build_character_progression()
+        self.editor_tabs.addTab(self.character_progression_tab, "Power / Progression")
+        
+        self.optional_tabs = QTabWidget()
         self.relationship_explorer_tab = self._build_relationship_explorer()
-        self.editor_tabs.addTab(self.relationship_explorer_tab, "Relationship Explorer")
+        self.optional_tabs.addTab(self.relationship_explorer_tab, "Relationship Explorer")
         self.ai_analysis_tab = self._build_ai_analysis()
-        self.editor_tabs.addTab(self.ai_analysis_tab, "Story Coach")
+        self.optional_tabs.addTab(self.ai_analysis_tab, "Story Coach")
         self.review_mode_tab = self._build_review_mode()
-        self.editor_tabs.addTab(self.review_mode_tab, "Review Mode")
+        self.optional_tabs.addTab(self.review_mode_tab, "Review Mode")
         self.voice_capture_tab = self._build_voice_capture()
-        self.editor_tabs.addTab(self.voice_capture_tab, "Voice Capture")
+        self.optional_tabs.addTab(self.voice_capture_tab, "Voice Capture")
         self.media_browser_tab = QWidget()  # Placeholder, populated on project open
-        self.editor_tabs.addTab(self.media_browser_tab, "Media")
+        self.optional_tabs.addTab(self.media_browser_tab, "Media")
         self.story_wiki_tab = self._build_story_wiki()
-        self.editor_tabs.addTab(self.story_wiki_tab, "Story Wiki")
+        self.optional_tabs.addTab(self.story_wiki_tab, "Story Wiki")
         self.wiki_tab = self._build_wiki()
-        self.editor_tabs.addTab(self.wiki_tab, "Writer Reference")
+        self.optional_tabs.addTab(self.wiki_tab, "Writer Reference")
         self.statistics_tab = self._build_statistics()
-        self.editor_tabs.addTab(self.statistics_tab, "Statistics")
-        self.editor_tabs.addTab(timeline_widget, "Timeline")
+        self.optional_tabs.addTab(self.statistics_tab, "Statistics")
+        self.optional_tabs.addTab(timeline_widget, "Timeline")
         self.plotline_arcs_tab = self._build_plotline_arcs()
-        self.editor_tabs.addTab(self.plotline_arcs_tab, "Plotline Arcs")
+        self.optional_tabs.addTab(self.plotline_arcs_tab, "Plotline Arcs")
+        
+        self.editor_tabs.addTab(self.optional_tabs, "More Tools")
+        
         self.editor_tabs.setTabEnabled(1, False)
         self.editor_tabs.setTabEnabled(2, False)
         self.editor_tabs.setTabEnabled(3, False)
-        self.editor_tabs.setTabEnabled(4, False)
-        self.editor_tabs.setTabEnabled(5, False)
-        self.editor_tabs.setTabEnabled(6, False)
-        self.editor_tabs.setTabEnabled(7, True)
-        self.editor_tabs.setTabEnabled(8, True)
-        self.editor_tabs.setTabEnabled(9, True)
-        self.editor_tabs.setTabEnabled(10, False)
-        self.editor_tabs.setTabEnabled(11, False)
         self.update_editor_for_type(self.type_input.currentText())
 
         splitter.addWidget(left)
@@ -1483,17 +1482,22 @@ class MainWindow(QMainWindow):
         selector_layout.addWidget(QLabel("Character"))
         selector_layout.addWidget(self.character_dashboard_selector, 1)
         self.character_dashboard_title = QLabel("Select a character to view their dashboard.")
-        self.character_dashboard_title.setStyleSheet("font-size: 18px; font-weight: bold;")
+        self.character_dashboard_title.setStyleSheet("font-size: 16px; font-weight: bold;")
         self.character_dashboard_description = QLabel()
         self.character_dashboard_description.setWordWrap(True)
+        self.character_dashboard_description.setMaximumHeight(60)
         self.character_dashboard_biography = QPlainTextEdit()
         self.character_dashboard_biography.setReadOnly(True)
         self.character_dashboard_biography.setPlaceholderText("No biography written yet.")
+        self.character_dashboard_biography.setMaximumHeight(120)
         self.character_dashboard_appearances = QLabel()
+        self.character_dashboard_appearances.setMaximumHeight(50)
         self.character_dashboard_locations = QLabel()
         self.character_dashboard_locations.setWordWrap(True)
+        self.character_dashboard_locations.setMaximumHeight(60)
         self.character_dashboard_plotlines = QLabel()
         self.character_dashboard_plotlines.setWordWrap(True)
+        self.character_dashboard_plotlines.setMaximumHeight(60)
         self.character_dashboard_table = QTableWidget(0, 3)
         self.character_dashboard_table.setHorizontalHeaderLabels(["Story day", "Scene", "Role"])
         self.character_dashboard_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -1510,19 +1514,39 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel("Biography"))
         layout.addWidget(self.character_dashboard_biography)
         layout.addWidget(self.character_dashboard_appearances)
-        layout.addWidget(self.character_dashboard_table)
         layout.addWidget(QLabel("Locations visited"))
         layout.addWidget(self.character_dashboard_locations)
         layout.addWidget(QLabel("Plotlines"))
         layout.addWidget(self.character_dashboard_plotlines)
-        layout.addWidget(QLabel("Power / Progression"))
+        layout.addWidget(QLabel("Scene appearances"))
+        layout.addWidget(self.character_dashboard_table)
+        layout.addStretch()
+        return dashboard
+
+    def _build_character_progression(self) -> QWidget:
+        progression_widget = QWidget()
+        layout = QVBoxLayout(progression_widget)
+        
+        selector_layout = QHBoxLayout()
+        self.progression_character_selector = QComboBox()
+        self.progression_character_selector.setAccessibleName(
+            "Character Progression character"
+        )
+        self.progression_character_selector.currentIndexChanged.connect(
+            self.refresh_character_progression_from_selector
+        )
+        selector_layout.addWidget(QLabel("Character"))
+        selector_layout.addWidget(self.progression_character_selector, 1)
+        layout.addLayout(selector_layout)
+        
         self.progression_help_label = QLabel(
             "Select a character, then double-click a cell to edit. "
-            "Use Add Row for an upgrade or snapshot, Add Column for a new stat "
-            "or ability, and Save Table to write changes to Markdown."
+            "Use Add Row for an upgrade or snapshot, Add Column for a new stat or ability, "
+            "and Save Table to write changes to Markdown."
         )
         self.progression_help_label.setWordWrap(True)
         layout.addWidget(self.progression_help_label)
+        
         progression_controls = QHBoxLayout()
         self.progression_add_column_button = QPushButton("Add Column")
         self.progression_rename_column_button = QPushButton("Rename Column")
@@ -1543,6 +1567,7 @@ class MainWindow(QMainWindow):
         progression_controls_widget = QWidget()
         progression_controls_widget.setLayout(progression_controls)
         layout.addWidget(progression_controls_widget)
+        
         progression_filter_layout = QHBoxLayout()
         progression_filter_layout.addWidget(QLabel("Filter"))
         self.progression_filter_input = QLineEdit()
@@ -1551,6 +1576,7 @@ class MainWindow(QMainWindow):
         progression_filter_widget = QWidget()
         progression_filter_widget.setLayout(progression_filter_layout)
         layout.addWidget(progression_filter_widget)
+        
         self.character_progression_table = QTableWidget(0, 0)
         self.character_progression_table.setSelectionBehavior(
             QAbstractItemView.SelectionBehavior.SelectItems
@@ -1563,11 +1589,13 @@ class MainWindow(QMainWindow):
         self.character_progression_table.setAlternatingRowColors(True)
         self.character_progression_table.horizontalHeader().setSectionsMovable(True)
         layout.addWidget(self.character_progression_table)
+        
         self.progression_status_label = QLabel(
             "Select a character to view and edit progression."
         )
         self.progression_status_label.setWordWrap(True)
         layout.addWidget(self.progression_status_label)
+        
         self.progression_add_column_button.clicked.connect(
             self.add_progression_column
         )
@@ -1589,7 +1617,8 @@ class MainWindow(QMainWindow):
         self.progression_filter_input.textChanged.connect(
             self.filter_character_progression
         )
-        return dashboard
+        
+        return progression_widget
 
     def _build_relationship_explorer(self) -> QWidget:
         explorer = QWidget()
@@ -3044,6 +3073,17 @@ class MainWindow(QMainWindow):
             )
             else None
         )
+        self.refresh_character_progression_selector(
+            str(self.current_entity.path)
+            if (
+                self.current_entity is not None
+                and self.current_entity.type.strip().casefold() in {
+                    "character",
+                    "characters",
+                }
+            )
+            else None
+        )
         self.refresh_relationship_explorer_selector(
             str(self.current_entity.path) if self.current_entity is not None else None
         )
@@ -3753,6 +3793,7 @@ class MainWindow(QMainWindow):
             self.body_editor.setHidden(False)
             self.media_preview_scroll.setHidden(True)
             self.refresh_character_dashboard_selector()
+            self.refresh_character_progression_selector()
             self.refresh_relationship_explorer_selector()
             return
         if path.is_dir():
@@ -3833,6 +3874,9 @@ class MainWindow(QMainWindow):
         self.body_editor.setPlainText(entity.body)
         self.update_editor_for_type(entity.type)
         self.refresh_character_dashboard_selector(
+            str(entity.path) if is_character else None
+        )
+        self.refresh_character_progression_selector(
             str(entity.path) if is_character else None
         )
         self.refresh_relationship_explorer_selector(str(entity.path))
@@ -3951,21 +3995,6 @@ class MainWindow(QMainWindow):
         self.character_dashboard_locations.clear()
         self.character_dashboard_plotlines.clear()
         self.character_dashboard_table.setRowCount(0)
-        self.character_progression_table.setRowCount(0)
-        self.character_progression_table.setColumnCount(0)
-        self.progression_filter_input.clear()
-        self.progression_status_label.setText(
-            "Select a character to view and edit progression."
-        )
-        for button in (
-            self.progression_add_column_button,
-            self.progression_rename_column_button,
-            self.progression_hide_column_button,
-            self.progression_remove_column_button,
-            self.progression_add_row_button,
-            self.progression_save_button,
-        ):
-            button.setEnabled(False)
 
     def refresh_character_dashboard_selector(
         self,
@@ -4344,6 +4373,91 @@ class MainWindow(QMainWindow):
                         visible = True
                         break
             self.character_progression_table.setRowHidden(row, not visible)
+
+    def refresh_character_progression_selector(
+        self,
+        preferred_path: str | None = None,
+    ) -> None:
+        if not self.engine:
+            self.progression_character_selector.blockSignals(True)
+            self.progression_character_selector.clear()
+            self.progression_character_selector.setEnabled(False)
+            self.progression_character_selector.blockSignals(False)
+            self.editor_tabs.setTabEnabled(2, False)
+            self.clear_progression_display()
+            return
+
+        characters = sorted(
+            (
+                item
+                for item in self.engine.entities
+                if item.type.strip().casefold().rstrip("s") == "character"
+            ),
+            key=lambda item: (item.title.casefold(), str(item.path).casefold()),
+        )
+        selected_path = preferred_path or self.progression_character_selector.currentData()
+        self.progression_character_selector.blockSignals(True)
+        self.progression_character_selector.clear()
+        for character in characters:
+            self.progression_character_selector.addItem(
+                character.title,
+                str(character.path),
+            )
+        if selected_path:
+            index = self.progression_character_selector.findData(str(selected_path))
+            if index >= 0:
+                self.progression_character_selector.setCurrentIndex(index)
+        elif characters:
+            self.progression_character_selector.setCurrentIndex(0)
+        self.progression_character_selector.setEnabled(bool(characters))
+        self.progression_character_selector.blockSignals(False)
+
+        self.editor_tabs.setTabEnabled(2, bool(characters))
+        if characters:
+            self.refresh_character_progression_from_selector(
+                self.progression_character_selector.currentIndex()
+            )
+        else:
+            self.clear_progression_display()
+
+    def refresh_character_progression_from_selector(self, index: int) -> None:
+        if not self.engine or index < 0:
+            self.clear_progression_display()
+            return
+        path = self.progression_character_selector.itemData(index)
+        if not isinstance(path, str):
+            self.clear_progression_display()
+            return
+        character = next(
+            (
+                item
+                for item in self.engine.entities
+                if str(item.path) == path
+                and item.type.strip().casefold().rstrip("s") == "character"
+            ),
+            None,
+        )
+        if character is None:
+            self.clear_progression_display()
+            return
+        self.refresh_character_progression(character)
+
+    def clear_progression_display(self) -> None:
+        self.character_progression_table.setRowCount(0)
+        self.character_progression_table.setColumnCount(0)
+        self.progression_filter_input.clear()
+        self.progression_status_label.setText(
+            "Select a character to view and edit progression."
+        )
+        for button in (
+            self.progression_add_column_button,
+            self.progression_rename_column_button,
+            self.progression_hide_column_button,
+            self.progression_remove_column_button,
+            self.progression_add_row_button,
+            self.progression_save_button,
+        ):
+            button.setEnabled(False)
 
     def clear_relationship_explorer(self) -> None:
         self.relationship_explorer_title.setText(

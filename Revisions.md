@@ -3,6 +3,16 @@
 This document is append-only. Entries record project changes in chronological
 order.
 
+## 2026-12-19
+
+- Reorganized main editor tabs for better UX and reduced visual clutter:
+  - Separated Power / Progression into its own dedicated tab (from Character Dashboard)
+  - Compacted Character Dashboard display: reduced font size, removed progression section, added height constraints to collapse unnecessary space
+  - Consolidated optional tools (Relationship Explorer, Story Coach, Review Mode, Voice Capture, Media, Story Wiki, Writer Reference, Statistics, Timeline, Plotline Arcs) into a single "More Tools" tab with nested tabs for quick access
+  - Reduced main tab bar to 3 visible tabs: Editor, Character Dashboard, Power / Progression, with optional tools accessible via "More Tools" dropdown tab
+  - Updated progression tab with dedicated character selector and full-screen progression editing interface
+  - Synchronized progression selector with dashboard selector for consistent character navigation
+
 ## 2026-12-18
 
 - Improved Power / Progression discoverability in the Character Dashboard:
