@@ -881,3 +881,35 @@ order.
 - Added a simple privacy page describing local project storage and the
   optional GitHub, Ollama, and feedback connections.
 - Linked the privacy page from the landing page and footer.
+
+## 2026-12-19
+
+- Reduced the full-window blur radius used by Focus Mode to make opening the
+  writing overlay less expensive.
+- Preserved the active text cursor and selection while moving the shared
+  editor into and out of the Focus Mode overlay.
+- Preserved the text cursor and selection after autosave refreshes and reloads
+  the currently edited document.
+- Removed the full project reindex and UI refresh from routine autosaves so
+  typing can resume immediately after a pause.
+- Added a bulk save of all indexed project Markdown entities when closing a
+  project or exiting the application, followed by one index refresh.
+- Debounced live active-scene statistics and stopped recalculating full
+  manuscript statistics synchronously on every editor keystroke.
+- Removed automatic statistics updates during typing; statistics now refresh
+  on saves and when the Statistics tab is opened.
+- Prevented routine autosaves from reindexing the project and removed
+  automatic live spelling scans/highlight rebuilds from the typing path.
+- Replaced full-file reads in editor and review-note change checks with
+  modification-time and size checks to keep autosave checks lightweight.
+- Stopped starting automatic spelling scans when loading a scene; spelling
+  remains available through the explicit check and suggestion actions.
+- Suppressed project-watcher refreshes caused by the app's own Markdown saves,
+  avoiding a second project reindex immediately after autosave.
+
+## 2026-12-19
+
+- Prepared stable release v0.3.8 with the Focus Mode cursor and typing
+  responsiveness fixes, bulk close save, and matching version metadata.
+- Added user-facing v0.3.8 release notes; the landing page and desktop updater
+  resolve stable releases and their download assets through GitHub Releases.

@@ -218,7 +218,7 @@ are retained across reindexing and travel with the project folder.
 - Use **View > Check Spelling** to scan the selected item offline. Custom words
   can be added to a project dictionary or the personal dictionary stored under
   your user profile. Spelling data never leaves the computer.
-- Open the **Statistics** tab for live scene and manuscript counts. Scene
+- Open the **Statistics** tab or save to refresh scene and manuscript counts. Scene
   statistics cover the selected scene; manuscript statistics include all
   Scene documents and update after writing or project changes.
 - Set a project target in **Statistics**. The target is stored in

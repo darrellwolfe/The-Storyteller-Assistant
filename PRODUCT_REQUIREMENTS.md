@@ -86,8 +86,8 @@ The About dialog displays the current replaceable placeholder logo.
 
 ## Phase 5 Writing Statistics and Publishing
 
-The application reports live scene and manuscript statistics for scene
-Markdown bodies. Counts include words, characters, paragraphs, sentences,
+The application reports scene and manuscript statistics for scene Markdown
+bodies when the user opens the Statistics tab or saves. Counts include words, characters, paragraphs, sentences,
 average paragraph and sentence length, the top 20 common words, and reading
 time. Manuscript totals exclude frontmatter and non-scene entity bodies.
 

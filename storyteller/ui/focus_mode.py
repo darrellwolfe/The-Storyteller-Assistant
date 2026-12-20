@@ -26,6 +26,7 @@ class FocusModeOverlay(QWidget):
         self.setObjectName("focusModeOverlay")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._editor: QPlainTextEdit | None = None
+        self._saved_cursor = None
         self._background_opacity = 78
 
         root_layout = QVBoxLayout(self)
@@ -103,6 +104,9 @@ class FocusModeOverlay(QWidget):
         settings: dict[str, Any],
     ) -> None:
         self._editor = editor
+        # Reparenting a text widget can make Qt move its cursor to the start.
+        # Retain the complete cursor state, including any selection.
+        self._saved_cursor = editor.textCursor()
         for widget, value in (
             (
                 self.width_slider,
@@ -144,6 +148,8 @@ class FocusModeOverlay(QWidget):
         self._update_layout()
         self.show()
         self.raise_()
+        if self._saved_cursor is not None:
+            editor.setTextCursor(self._saved_cursor)
         editor.setFocus()
 
     def attach_read_aloud(self, widget: QWidget) -> None:
@@ -161,11 +167,15 @@ class FocusModeOverlay(QWidget):
         editor = self._editor
         if editor is None:
             return None
+        self._saved_cursor = editor.textCursor()
         self.paper_layout.removeWidget(editor)
+        if self._saved_cursor is not None:
+            editor.setTextCursor(self._saved_cursor)
         editor.setProperty("focusMode", False)
         editor.style().unpolish(editor)
         editor.style().polish(editor)
         self._editor = None
+        self._saved_cursor = None
         self.hide()
         return editor
 

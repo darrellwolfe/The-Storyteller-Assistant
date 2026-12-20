@@ -180,7 +180,7 @@ class MainWindow(QMainWindow):
         self.engine: StoryEngine | None = None
         self.watcher: ProjectFileWatcher | None = None
         self.current_entity: StoryEntity | None = None
-        self.loaded_entity_signature: bytes | None = None
+        self.loaded_entity_signature: tuple[int, int] | None = None
         self.editor_dirty = False
         self.loading_editor = False
         self.refreshing_project = False
@@ -256,6 +256,7 @@ class MainWindow(QMainWindow):
         self.live_spelling_timer.setSingleShot(True)
         self.live_spelling_timer.setInterval(650)
         self.live_spelling_timer.timeout.connect(self.refresh_live_spelling)
+        self.optional_tabs.currentChanged.connect(self._optional_tab_changed)
         self.voice_capture_timer = QTimer(self)
         self.voice_capture_timer.setInterval(100)
         self.voice_capture_timer.timeout.connect(self._write_voice_input)
@@ -2925,6 +2926,16 @@ class MainWindow(QMainWindow):
         self.media_browser = None
         
         engine = self.engine
+        try:
+            engine.save_all_entities()
+        except (OSError, ValueError) as error:
+            self.logger.exception("Unable to save project before closing")
+            QMessageBox.warning(
+                self,
+                "Unable to save project",
+                f"The project could not be fully saved, so it remains open.\n\n{error}",
+            )
+            return
         self.engine = None
         engine.close()
         self.clear_live_spelling()
@@ -3890,7 +3901,6 @@ class MainWindow(QMainWindow):
         self.save_status_label.setText("")
         self.loading_editor = False
         self.refresh_statistics()
-        self.refresh_live_spelling()
 
     def refresh_plotline_arcs(self) -> None:
         if not self.engine:
@@ -4979,9 +4989,10 @@ class MainWindow(QMainWindow):
         return "" if value is None else str(value)
 
     @staticmethod
-    def _file_signature(path: Path) -> bytes | None:
+    def _file_signature(path: Path) -> tuple[int, int] | None:
         try:
-            return path.read_bytes()
+            file_stat = path.stat()
+            return file_stat.st_mtime_ns, file_stat.st_size
         except OSError:
             return None
 
@@ -5004,7 +5015,7 @@ class MainWindow(QMainWindow):
                 widget.textChanged.connect(self._mark_editor_dirty)
             if hasattr(widget, "currentTextChanged"):
                 widget.currentTextChanged.connect(self._mark_editor_dirty)
-        self.body_editor.textChanged.connect(self.schedule_live_spelling)
+        # Spelling runs on explicit user action so it cannot interrupt typing.
         self.characters_input.model().itemChanged.connect(self._mark_editor_dirty)
         self.locations_input.model().itemChanged.connect(self._mark_editor_dirty)
         self.plotlines_input.model().itemChanged.connect(self._mark_editor_dirty)
@@ -5302,10 +5313,13 @@ class MainWindow(QMainWindow):
             from PySide6.QtWidgets import QGraphicsBlurEffect
 
             central_blur = QGraphicsBlurEffect(self)
-            central_blur.setBlurRadius(18)
+            # A large blur radius is expensive for the full, widget-heavy
+            # application window. A smaller radius keeps the background soft
+            # while making Focus Mode open more quickly.
+            central_blur.setBlurRadius(8)
             central_widget.setGraphicsEffect(central_blur)
             menu_blur = QGraphicsBlurEffect(self)
-            menu_blur.setBlurRadius(18)
+            menu_blur.setBlurRadius(8)
             self.menuBar().setGraphicsEffect(menu_blur)
         self.focus_overlay.update_geometry(self.rect())
         self.focus_overlay.show_editor(self.body_editor, self.app_settings)
@@ -5434,6 +5448,10 @@ class MainWindow(QMainWindow):
             f"{target_text}"
         )
 
+    def _optional_tab_changed(self, _index: int) -> None:
+        if self.optional_tabs.currentWidget() is self.statistics_tab:
+            self.refresh_statistics()
+
     def _apply_theme_selector_font(self) -> None:
         theme_font = self.theme_input.font()
         theme_font.setPointSize(14)
@@ -5446,7 +5464,6 @@ class MainWindow(QMainWindow):
         self.editor_dirty = True
         self.save_status_label.setText("Unsaved...")
         self.autosave_timer.start()
-        self.refresh_statistics()
 
     def autosave_current(self) -> None:
         if not self.editor_dirty or not self.current_entity:
@@ -5458,7 +5475,7 @@ class MainWindow(QMainWindow):
                 self._handle_external_change(self.current_entity)
                 return
         self.save_status_label.setText("Saving...")
-        self.save_current()
+        self.save_current(refresh_project=False)
 
     def clear_current_editor(self) -> None:
         self.loading_editor = True
@@ -5574,9 +5591,12 @@ class MainWindow(QMainWindow):
             self.logger.warning("User deferred external edit conflict: %s", refreshed.path)
         self._external_conflict_prompted = False
 
-    def save_current(self) -> None:
+    def save_current(self, refresh_project: bool = True) -> None:
         if not self.engine or not self.current_entity:
             return
+        editor_cursor = self.body_editor.textCursor()
+        cursor_position = editor_cursor.position()
+        cursor_anchor = editor_cursor.anchor()
         try:
             entity = self.current_entity
             original_type = entity.type
@@ -5633,18 +5653,32 @@ class MainWindow(QMainWindow):
             if entity.type != original_type:
                 self.engine.reclassify_entity(entity, entity.type)
             else:
-                self.engine.save_entity(entity)
+                if self.watcher is not None:
+                    self.watcher.ignore_path(entity.path)
+                self.engine.save_entity(entity, reindex=refresh_project)
             self.loaded_entity_signature = self._file_signature(entity.path)
             self.editor_dirty = False
             self.logger.info("Saved entity %s", entity.path)
-            self.refresh_project()
-            self.project_navigator.select_path(entity.path)
+            if refresh_project:
+                self.refresh_project()
+                self.project_navigator.select_path(entity.path)
             self.editor_dirty = False
             self.autosave_timer.stop()
             if self.current_entity is not None:
                 self.loaded_entity_signature = self._file_signature(
                     self.current_entity.path
                 )
+            # refresh_project() and navigator selection may reload this same
+            # document with setPlainText(), which resets the cursor to zero.
+            # Restore the saved insertion point and selection after that reload.
+            restored_cursor = self.body_editor.textCursor()
+            document_end = max(0, self.body_editor.document().characterCount() - 1)
+            restored_cursor.setPosition(min(cursor_anchor, document_end))
+            restored_cursor.setPosition(
+                min(cursor_position, document_end),
+                QTextCursor.MoveMode.KeepAnchor,
+            )
+            self.body_editor.setTextCursor(restored_cursor)
             self.save_status_label.setText("Saved")
         except (OSError, ValueError) as error:
             self.logger.exception("Unable to save current entity")
@@ -5902,6 +5936,18 @@ class MainWindow(QMainWindow):
             return
         if self.watcher:
             self.watcher.stop()
+            self.watcher = None
         if self.engine:
+            try:
+                self.engine.save_all_entities()
+            except (OSError, ValueError) as error:
+                self.logger.exception("Unable to save project before application exit")
+                QMessageBox.warning(
+                    self,
+                    "Unable to save project",
+                    f"The project could not be fully saved, so the application remains open.\n\n{error}",
+                )
+                event.ignore()
+                return
             self.engine.close()
         super().closeEvent(event)

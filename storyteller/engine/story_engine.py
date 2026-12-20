@@ -481,7 +481,11 @@ class StoryEngine:
             self.project.target_word_count,
         )
 
-    def save_entity(self, entity: StoryEntity) -> StoryEntity:
+    def save_entity(
+        self,
+        entity: StoryEntity,
+        reindex: bool = True,
+    ) -> StoryEntity:
         if self.project.author_name:
             entity.metadata["last_edited_by"] = self.project.author_name
         entity.metadata["last_edited_at"] = (
@@ -491,8 +495,25 @@ class StoryEngine:
             .replace("+00:00", "Z")
         )
         self.parser.save(entity)
-        self.reindex()
+        if reindex:
+            self.reindex()
         return entity
+
+    def save_all_entities(self) -> int:
+        """Write every indexed Markdown entity, then rebuild the index once."""
+        edited_at = (
+            datetime.now(timezone.utc)
+            .replace(microsecond=0)
+            .isoformat()
+            .replace("+00:00", "Z")
+        )
+        for entity in self.entities:
+            if self.project.author_name:
+                entity.metadata["last_edited_by"] = self.project.author_name
+            entity.metadata["last_edited_at"] = edited_at
+            self.parser.save(entity)
+        self.reindex()
+        return len(self.entities)
 
     def reclassify_entity(self, entity: StoryEntity, entity_type: str) -> StoryEntity:
         entity_type = str(entity_type).strip().casefold()
