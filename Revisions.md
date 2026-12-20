@@ -861,3 +861,10 @@ order.
   right-click Copy/Rename/Delete actions, live spelling performance fixes,
   decimal story days, scene order and time metadata, in-app media preview,
   direct public download links, and removal of the unused StoryQL menu action.
+# 2026-12-19
+
+- Aligned the Python package metadata and Inno Setup fallback version with the
+  v0.3.7 application version so release packaging reports the correct version.
+- Confirmed the public download page and desktop updater both read GitHub
+  Releases dynamically; v0.3.7 will appear after its failed Release workflow
+  can publish the Windows installer and checksum assets.

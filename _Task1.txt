@@ -20,15 +20,6 @@ Ingore any '_Task... txt' files, those are where I will be placing notes for thi
 Task Begins:
 -----------------------------------------------------------------------------------------------
 
+I published v0.3.7 but my software isnt' recognizing the update and it is not showing on my landing page as updated. 
 
-The new power progession and skills chart is too far too low to see anything. I want that to be it's own tab.
-
-There are also too many tabs, I think we should collapse those and make them optional. Maybe a dropdown. Just the editor and one other tab as selected. 
-
-Also tighten the displays on each tab. 
-
-
-
-
-
-
+Please fix these two things, my friend. 
